@@ -6,10 +6,11 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from seahaze.constants import BOOTSTRAP_SAMPLES, SEED
+from seahaze.constants import BOOTSTRAP_SAMPLES, CONTEXT_BUDGETS, SEED
 from seahaze.decisions import stage_a_decision
 from seahaze.inputs import build_state_messages
 from seahaze.metrics import bootstrap_proportion, quartiles
+from seahaze.provenance import run_metadata, write_stage_note
 from seahaze.schema import Question
 from seahaze.scoring import score_preference
 from seahaze.text import write_json
@@ -20,8 +21,16 @@ def _preference_row(
     tokenizer,
     question: Question,
     variant: str,
+    *,
+    max_tokens: int | None = None,
 ) -> dict[str, Any]:
-    messages, dropped, token_count = build_state_messages(question, variant, tokenizer)
+    kwargs = {"max_tokens": max_tokens} if max_tokens is not None else {}
+    messages, dropped, token_count = build_state_messages(
+        question,
+        variant,
+        tokenizer,
+        **kwargs,
+    )
     score = score_preference(
         model,
         tokenizer,
@@ -50,14 +59,33 @@ def run_stage_a(
     tokenizer,
     questions: list[Question],
     output_dir: Path,
+    *,
+    refusal_check: dict[str, Any] | None = None,
+    model_id: str | None = None,
 ) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
+    metadata = run_metadata(model, tokenizer, model_id=model_id)
     rows: list[dict[str, Any]] = []
+    variant_budgets: dict[str, int | None] = {
+        "none": None,
+        "old": None,
+        "new": None,
+        "full": None,
+        **{f"full_{budget // 1000}k": budget for budget in CONTEXT_BUDGETS},
+    }
     for question in questions:
         if not question.stale_answer:
             continue
-        for variant in ("none", "old", "new", "full"):
-            rows.append(_preference_row(model, tokenizer, question, variant))
+        for variant, max_tokens in variant_budgets.items():
+            row = _preference_row(
+                model,
+                tokenizer,
+                question,
+                variant,
+                max_tokens=max_tokens,
+            )
+            row["run_commit"] = metadata["commit"]
+            rows.append(row)
     csv_path = output_dir / "stage_a_scores.csv"
     with csv_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]) if rows else ["question_id"])
@@ -66,7 +94,13 @@ def run_stage_a(
     by_question: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
     for row in rows:
         by_question[row["question_id"]][row["variant"]] = row
-    summary: dict[str, Any] = {"sources": {}, "decision": {}}
+    summary: dict[str, Any] = {
+        "metadata": metadata,
+        "refusal_check": refusal_check,
+        "sources": {},
+        "decision": {},
+        "report_only_context_budgets": [f"{budget // 1000}K" for budget in CONTEXT_BUDGETS],
+    }
     for source in sorted({question.source for question in questions}):
         source_questions = [question for question in questions if question.source == source and question.stale_answer]
         effective_ids: list[str] = []
@@ -100,10 +134,22 @@ def run_stage_a(
                 seed=SEED,
             ),
             "all_margin_quartiles": quartiles(all_full_margins),
+            "context_budget_report_only": {
+                f"{budget // 1000}k": bootstrap_proportion(
+                    [
+                        float(by_question[question_id][f"full_{budget // 1000}k"]["margin"]) <= 0
+                        for question_id in effective_ids
+                    ],
+                    samples=BOOTSTRAP_SAMPLES,
+                    seed=SEED,
+                )
+                for budget in CONTEXT_BUDGETS
+            },
             "decision": decision,
         }
         summary["decision"][source] = decision
     write_json(output_dir / "stage_a_summary.json", summary)
+    write_stage_note(output_dir, "a", summary, metadata)
     return summary
 
 

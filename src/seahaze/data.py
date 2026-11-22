@@ -356,7 +356,8 @@ def select_pippa_records(
     limit: int = 200,
 ) -> list[dict[str, object]]:
     selected: list[dict[str, object]] = []
-    for record in read_jsonl(path):
+    for source_index, raw_record in enumerate(read_jsonl(path)):
+        record = dict(raw_record)
         turns = _pippa_turns(record)
         if len(turns) < 150:
             continue
@@ -376,8 +377,30 @@ def select_pippa_records(
             continue
         if token_count(persona + "\n" + text) < 16_000:
             continue
+        record["_selection_index"] = source_index
         selected.append(record)
         if len(selected) >= limit:
+            break
+    return selected
+
+
+def select_refusal_records(
+    path: Path,
+    excluded_indices: set[int],
+    *,
+    limit: int = 50,
+) -> list[dict[str, object]]:
+    selected: list[dict[str, object]] = []
+    for source_index, record in enumerate(read_jsonl(path)):
+        if source_index in excluded_indices:
+            continue
+        conversation = record.get("conversation", [])
+        if not isinstance(conversation, list):
+            continue
+        if not any(isinstance(turn, dict) and bool(turn.get("is_human")) for turn in conversation):
+            continue
+        selected.append({**record, "_selection_index": source_index})
+        if len(selected) == limit:
             break
     return selected
 

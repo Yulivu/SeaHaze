@@ -193,20 +193,34 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("run_dir", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--stage", choices=["a", "b", "c", "d"])
+    parser.add_argument("--require-pass", action="store_true")
     args = parser.parse_args()
-    payload = {
+    all_payload = {
         "stage_a": stage_a(args.run_dir),
         "stage_b": stage_b(args.run_dir),
         "stage_c": stage_c(args.run_dir),
         "stage_d": stage_d(args.run_dir),
     }
+    payload = {f"stage_{args.stage}": all_payload[f"stage_{args.stage}"]} if args.stage else all_payload
+    metadata = {}
+    for stage_name in payload:
+        summary_path = args.run_dir / f"{stage_name}_summary.json"
+        if summary_path.exists():
+            summary_payload = json.loads(summary_path.read_text(encoding="utf-8"))
+            metadata[stage_name] = summary_payload.get("metadata", {})
+    output_payload = {**payload, "metadata": metadata}
     output = args.output or args.run_dir / "decisions.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(
-        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        json.dumps(output_payload, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-    print(json.dumps(payload, indent=2, sort_keys=True))
+    print(json.dumps(output_payload, indent=2, sort_keys=True))
+    if args.require_pass:
+        decisions = [source.get("decision", {}) for stage in payload.values() for source in stage.values()]
+        passed = any(bool(decision.get("passed")) for decision in decisions)
+        return 0 if passed else 2
     return 0
 
 

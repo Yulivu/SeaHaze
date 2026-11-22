@@ -40,3 +40,34 @@ bash "$CODE_ROOT/scripts/fetch_patchkv.sh"
 Run a two-question pipeline smoke on GPU0 or GPU1 after exporting the selected
 GPU UUID as `CUDA_VISIBLE_DEVICES`. The smoke output must be written under
 `$PROJECT_DATA/runs/smoke/<run-id>/`.
+
+## Formal run order after approval
+
+```bash
+eval "$(
+  "$PROJECT_DATA/envs/acl-seahaze/bin/python" \
+    "$CODE_ROOT/scripts/select_pro6000_gpu.py" --shell
+)"
+```
+
+Stage A is the only first compute stage. It selects the PIPPA refusal records
+and performs the 50-message refusal check before scoring:
+
+```bash
+"$PROJECT_DATA/envs/acl-seahaze/bin/python" -m seahaze.cli stage-a \
+  --model "$PROJECT_DATA/models/staging/qwen3-8b/b968826d9c46dd6066d109eabc6255188de91218" \
+  --prepared "$PROJECT_DATA/data/processed/p0b_questions.jsonl" \
+  --pippa "$RAW_DATA/pippa/6412b0cae4d879b678e7a33df3ba076b9581f4d4/pippa_deduped.jsonl" \
+  --output "$PROJECT_DATA/runs/stage_a/<run-id>"
+```
+
+After each stage, run the gate. Exit code `2` stops the sequence:
+
+```bash
+"$PROJECT_DATA/envs/acl-seahaze/bin/python" \
+  "$CODE_ROOT/scripts/decide_from_csv.py" \
+  "$PROJECT_DATA/runs/stage_a/<run-id>" --stage a --require-pass
+```
+
+If only one allowed GPU is free, run A -> B -> C -> D serially. If a second
+allowed GPU is free, run A on one and B1/B2 on the other. Never use GPU2/GPU3.

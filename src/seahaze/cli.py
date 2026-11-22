@@ -6,13 +6,21 @@ import sys
 from pathlib import Path
 
 from seahaze.checks import estimator_toy_check
-from seahaze.modeling import load_model_and_tokenizer
+from seahaze.constants import SEED
+from seahaze.modeling import (
+    load_model_and_tokenizer,
+    refusal_rate,
+    seed_everything,
+    unload_model,
+)
 from seahaze.paths import ProjectPaths, configure_runtime_environment
 from seahaze.persistence import read_questions, write_questions
 from seahaze.prepare import prepare_longmemeval, prepare_mab, prepare_pippa
+from seahaze.refusal import refusal_records_for_questions
 from seahaze.stage_bc import run_stage_b, run_stage_c
 from seahaze.stage_d import run_stage_d
 from seahaze.stages import run_stage_a
+from seahaze.text import write_json
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -35,6 +43,12 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument("--output", type=Path, required=True)
         command.add_argument("--sources", nargs="*", default=[])
         command.add_argument("--limit", type=int)
+        if name == "stage-a":
+            command.add_argument("--pippa", type=Path, required=True)
+            command.add_argument("--fallback-model")
+            command.add_argument("--skip-refusal-check", action="store_true")
+        else:
+            command.add_argument("--stage-a-summary", type=Path, required=True)
     return parser
 
 
@@ -61,6 +75,18 @@ def _load_questions(path: Path, sources: list[str], limit: int | None):
     return questions[:limit] if limit else questions
 
 
+def _validate_inherited_model(args) -> None:
+    summary = json.loads(args.stage_a_summary.read_text(encoding="utf-8"))
+    refusal = summary.get("refusal_check") or {}
+    selected_model = refusal.get("selected_model")
+    if selected_model is None:
+        raise ValueError("Stage A summary does not record a selected model")
+    if str(args.model) != str(selected_model):
+        raise ValueError(
+            f"Stage model differs from the Stage A refusal-check selection: {args.model!r} != {selected_model!r}"
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     paths = ProjectPaths.from_env()
@@ -73,7 +99,10 @@ def main(argv: list[str] | None = None) -> int:
         for result in results:
             print(f"{'PASS' if result.passed else 'FAIL'} {result.name}: {result.detail}")
         return 0 if all(result.passed for result in results) else 1
+    if args.command in {"stage-b", "stage-c", "stage-d"}:
+        _validate_inherited_model(args)
     model, tokenizer = load_model_and_tokenizer(args.model)
+    seed_everything(SEED)
     if args.command == "prepare":
         questions = []
         reports = []
@@ -108,7 +137,49 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     questions = _load_questions(args.prepared, args.sources, args.limit)
     if args.command == "stage-a":
-        run_stage_a(model, tokenizer, questions, args.output)
+        refusal_check = None
+        if not args.skip_refusal_check:
+            refusal_records = refusal_records_for_questions(
+                args.pippa,
+                questions,
+                limit=50,
+                report_path=args.prepared.with_suffix(".preparation.json"),
+            )
+            refusal_check = refusal_rate(model, tokenizer, refusal_records)
+            write_json(args.output / "refusal_check.json", refusal_check)
+            if bool(refusal_check["fallback_required"]):
+                if not args.fallback_model:
+                    aborted = {
+                        "status": "blocked_fallback_model_required",
+                        "primary_model": args.model,
+                        "refusal_check": refusal_check,
+                    }
+                    write_json(args.output / "stage_a_aborted.json", aborted)
+                    return 3
+                unload_model(model)
+                model, tokenizer = load_model_and_tokenizer(args.fallback_model)
+                seed_everything(SEED)
+                refusal_check = {
+                    "primary": refusal_check,
+                    "fallback": refusal_rate(model, tokenizer, refusal_records),
+                    "selected_model": args.fallback_model,
+                }
+                write_json(args.output / "refusal_check.json", refusal_check)
+                args.model = args.fallback_model
+            else:
+                refusal_check = {
+                    "primary": refusal_check,
+                    "selected_model": args.model,
+                }
+                write_json(args.output / "refusal_check.json", refusal_check)
+        run_stage_a(
+            model,
+            tokenizer,
+            questions,
+            args.output,
+            refusal_check=refusal_check,
+            model_id=args.model,
+        )
     elif args.command == "stage-b":
         run_stage_b(model, tokenizer, questions, args.output)
     elif args.command == "stage-c":

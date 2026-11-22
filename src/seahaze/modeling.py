@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gc
+import random
 import re
 from pathlib import Path
 
@@ -15,6 +16,13 @@ REFUSAL_PATTERN = re.compile(
     r"\b(i can't|i cannot|i won't|i will not|as an ai|i'm unable|i am unable)\b",
     re.IGNORECASE,
 )
+
+
+def seed_everything(seed: int) -> None:
+    random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
 
 
 def load_model_and_tokenizer(

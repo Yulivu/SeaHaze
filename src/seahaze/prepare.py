@@ -131,6 +131,7 @@ def prepare_pippa(
                 turns=messages,
                 extractions=extractions,
                 anonymous_prefix=f"pippa-{record_index:04d}",
+                source_index=int(record.get("_selection_index", record_index)),
             )
         )
     report = PreparationReport(
@@ -138,7 +139,10 @@ def prepare_pippa(
         len(records),
         len(questions),
         len(records) - len(questions),
-        {"skipped": skipped},
+        {
+            "skipped": skipped,
+            "selected_source_indices": sorted(int(record["_selection_index"]) for record in records),
+        },
     )
     return questions, [report]
 

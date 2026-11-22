@@ -17,6 +17,10 @@ The first run is intentionally staged:
 A failed gate stops the pipeline. Smoke success is an execution check, not
 paper evidence.
 
+Every code change is committed locally before a run. Stage result notes include
+the exact commit. The runner selects whichever of GPU0/GPU1 is free; if only
+one is free, stages run serially in A -> B -> C -> D order.
+
 ## Layout
 
 - `src/seahaze/`: implementation.

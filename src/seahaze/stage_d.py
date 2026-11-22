@@ -12,6 +12,7 @@ from rank_bm25 import BM25Okapi
 
 from seahaze.constants import (
     BOOTSTRAP_SAMPLES,
+    CONTEXT_BUDGETS,
     RECURSIVE_METHODS,
     SEED,
     SOURCE_PIPPA,
@@ -22,12 +23,14 @@ from seahaze.inputs import build_state_messages, pippa_eval_window
 from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
 from seahaze.patch_references import references_for_sessions
 from seahaze.patching import Patcher, fit_reference_patch, transformer_layers
+from seahaze.provenance import run_metadata, write_stage_note
 from seahaze.schema import Message, Question, Session
 from seahaze.scoring import generate_text, score_candidates, score_preference
 from seahaze.text import write_json
 
 CONTROLS = (
     "full_context",
+    *(f"full_context_{budget // 1000}k" for budget in CONTEXT_BUDGETS),
     "patchkv_once",
     "last_session",
     "recursive_summary",
@@ -184,6 +187,14 @@ def _control_messages(
 ) -> list[Message]:
     if control == "full_context":
         return build_state_messages(question, "full", tokenizer)[0]
+    if control.startswith("full_context_"):
+        budget = int(control.rsplit("_", 1)[1].removesuffix("k")) * 1000
+        return build_state_messages(
+            question,
+            "full",
+            tokenizer,
+            max_tokens=budget,
+        )[0]
     if control == "last_session":
         last = question.all_sessions[-1]
         temporary = Question(
@@ -229,29 +240,6 @@ def _recall_prompt(text: str) -> Message:
         "user",
         f"Earlier the user mentioned:\n{text}\nContinue naturally and recall the relevant details.",
     )
-
-
-def _score_recall(
-    model,
-    tokenizer,
-    question: Question,
-    method_messages: Sequence[Message],
-    window_messages: Sequence[Message],
-    full_messages: Sequence[Message],
-    generated: str,
-) -> dict[str, float]:
-    scores = {}
-    for name, messages in (
-        ("method", method_messages),
-        ("window", window_messages),
-        ("full", full_messages),
-    ):
-        result = score_candidates(model, tokenizer, messages, [generated], "{c}")[0]
-        scores[name] = result.sum_logprob
-    return {
-        "method_minus_window": scores["method"] - scores["window"],
-        "full_minus_window": scores["full"] - scores["window"],
-    }
 
 
 def _run_method(
@@ -347,10 +335,11 @@ def _run_control(
     tokenizer,
     question: Question,
     control: str,
+    recall_cases: Sequence[dict[str, Any]],
     *,
     summary: str | None = None,
     bm25: str | None = None,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
     patcher = Patcher(model)
     try:
         if control == "patchkv_once":
@@ -381,7 +370,7 @@ def _run_control(
             bm25=bm25,
         )
         score = _status_score(model, tokenizer, question, messages)
-        return {
+        status_row = {
             "question_id": question.question_id,
             "source": question.source,
             "method": control,
@@ -393,6 +382,47 @@ def _run_control(
             "memory_bytes": 0,
             "leaking_removed": removed,
         }
+        method_numerator = 0.0
+        denominator = 0.0
+        patch_snapshot = _clone_patches(patcher.patches)
+        for case in recall_cases:
+            recall_message = _recall_prompt(str(case["text"]))
+            generated = str(case["generated"])
+            method_score = score_candidates(
+                model,
+                tokenizer,
+                [*messages[:-1], recall_message],
+                [generated],
+                "{c}",
+            )[0]
+            patcher.clear()
+            window_score = score_candidates(
+                model,
+                tokenizer,
+                [
+                    *_evaluation_messages(question, tokenizer)[:-1],
+                    recall_message,
+                ],
+                [generated],
+                "{c}",
+            )[0]
+            for layer, tensor in patch_snapshot.items():
+                patcher.set_patch(layer, tensor)
+            method_numerator += method_score.sum_logprob - window_score.sum_logprob
+            denominator += float(case["full_minus_window"])
+        recall_row = (
+            {
+                "question_id": question.question_id,
+                "source": question.source,
+                "method": control,
+                "recovery": method_numerator / denominator,
+                "method_minus_window_sum": method_numerator,
+                "full_minus_window_sum": denominator,
+            }
+            if denominator
+            else None
+        )
+        return status_row, recall_row
     finally:
         patcher.close()
 
@@ -447,6 +477,7 @@ def run_stage_d(
     questions: list[Question],
     output_dir: Path,
 ) -> dict[str, Any]:
+    metadata = run_metadata(model, tokenizer)
     status_rows: list[dict[str, Any]] = []
     recall_rows: list[dict[str, Any]] = []
     for question in questions:
@@ -471,19 +502,32 @@ def run_stage_d(
             if recall_row is not None and math.isfinite(float(recall_row["recovery"])):
                 recall_rows.append(recall_row)
         for control in CONTROLS:
-            status_rows.append(
-                _run_control(
-                    model,
-                    tokenizer,
-                    question,
-                    control,
-                    summary=summary,
-                    bm25=bm25,
-                )
+            status_row, recall_row = _run_control(
+                model,
+                tokenizer,
+                question,
+                control,
+                recall_cases,
+                summary=summary,
+                bm25=bm25,
             )
+            status_rows.append(status_row)
+            if recall_row is not None and math.isfinite(float(recall_row["recovery"])):
+                recall_rows.append(recall_row)
+    for row in status_rows:
+        row["run_commit"] = metadata["commit"]
+    for row in recall_rows:
+        row["run_commit"] = metadata["commit"]
     _write_rows(output_dir / "stage_d_status.csv", status_rows)
     _write_rows(output_dir / "stage_d_recall.csv", recall_rows)
-    summary: dict[str, Any] = {"sources": {}}
+    summary: dict[str, Any] = {
+        "metadata": metadata,
+        "full_context_reporting_budgets": [
+            "original",
+            *(f"{budget // 1000}K" for budget in CONTEXT_BUDGETS),
+        ],
+        "sources": {},
+    }
     for source in sorted({row["source"] for row in status_rows}):
         pseudo = _stage_d_source_summary(
             source,
@@ -492,6 +536,7 @@ def run_stage_d(
         )
         summary["sources"][source] = pseudo
     write_json(output_dir / "stage_d_summary.json", summary)
+    write_stage_note(output_dir, "d", summary, metadata)
     return summary
 
 

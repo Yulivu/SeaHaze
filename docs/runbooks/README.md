@@ -24,3 +24,25 @@ bash scripts/pro6000_preflight.sh
 
 The first compute action is a tiny smoke job on GPU0 or GPU1 after the model,
 data, environment, and GPU UUID are recorded.
+
+At each launch:
+
+```bash
+eval "$(
+  "$PROJECT_DATA/envs/acl-seahaze/bin/python" \
+    "$CODE_ROOT/scripts/select_pro6000_gpu.py" --shell
+)"
+```
+
+If both GPU0 and GPU1 are free, use either; the selector prefers GPU1 but never
+uses GPU2/GPU3. If no allowed GPU is free, wait. Never preempt another job.
+
+After every stage:
+
+```bash
+python "$CODE_ROOT/scripts/decide_from_csv.py" "$RUN_DIR" \
+  --stage a --require-pass
+```
+
+Exit code `2` stops the pipeline. Stage A must first run the 50-message refusal
+check and write `refusal_check.json`.

@@ -17,6 +17,24 @@ MAX_INPUT_TOKENS = 24_000
 MAX_HISTORY_TOKENS = 16_000
 PIPPA_PERSONA_TOKENS = 1_024
 BOOTSTRAP_SAMPLES = 1_000
+MIN_EFFECTIVE_N = 20
+CONTEXT_BUDGETS = (4_000, 8_000, 16_000)
+
+PATCHKV_IMPLEMENTATION_DETAILS = {
+    "reference_construction": (
+        "joint construction: repeat-context plus generated self-study; "
+        "repeat-context reconstructs context, while self-study uses fixed "
+        "summary/fact/JSON tasks and generated questions answered with context"
+    ),
+    "keys": "input to each layer mlp.down_proj after gate/up activation",
+    "targets": "teacher block output minus student block output on aligned suffix tokens",
+    "lambda": {
+        "formula": "lambda0 * ||H.T H||_F^2 / trace(H.T H)",
+        "default_lambda0": PATCHKV_LAMBDA0,
+    },
+    "sequential_fitting": True,
+    "layer_order": "shallow to deep; install each solved layer before fitting the next",
+}
 
 SOURCE_LONGMEM_ORACLE = "knowledge_update_oracle"
 SOURCE_LONGMEM_DISTRACTOR = "knowledge_update_distractor"

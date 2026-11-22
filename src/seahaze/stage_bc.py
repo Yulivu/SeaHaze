@@ -11,6 +11,7 @@ from seahaze.inputs import build_state_messages
 from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
 from seahaze.patch_references import references_for_sessions
 from seahaze.patching import Patcher, fit_reference_patch
+from seahaze.provenance import run_metadata, write_stage_note
 from seahaze.schema import Message, Question
 from seahaze.scoring import score_candidates, score_preference
 from seahaze.text import write_json
@@ -85,6 +86,7 @@ def run_stage_b(
     *,
     side_effect_prompts: Sequence[tuple[Sequence[Message], str]] = (),
 ) -> dict[str, Any]:
+    metadata = run_metadata(model, tokenizer)
     rows: list[dict[str, Any]] = []
     for question in questions:
         if not question.stale_answer:
@@ -121,12 +123,13 @@ def run_stage_b(
                     "patch_input_tokens": none_tokens,
                     "context_input_tokens": old_tokens,
                     "fallbacks": sum(bool(stat.fallback) for stat in patch_result.stats),
+                    "run_commit": metadata["commit"],
                 }
             )
         finally:
             patcher.close()
     _write_rows(output_dir / "stage_b_scores.csv", rows)
-    summary: dict[str, Any] = {"sources": {}}
+    summary: dict[str, Any] = {"metadata": metadata, "sources": {}}
     for source in sorted({row["source"] for row in rows}):
         selected = [row for row in rows if row["source"] == source]
         patch_interval = bootstrap_mean(
@@ -154,6 +157,7 @@ def run_stage_b(
             "decision": decision,
         }
     write_json(output_dir / "stage_b_summary.json", summary)
+    write_stage_note(output_dir, "b", summary, metadata)
     return summary
 
 
@@ -183,6 +187,7 @@ def run_stage_c(
     questions: list[Question],
     output_dir: Path,
 ) -> dict[str, Any]:
+    metadata = run_metadata(model, tokenizer)
     rows: list[dict[str, Any]] = []
     recall_rows: list[dict[str, Any]] = []
     for question in questions:
@@ -275,6 +280,7 @@ def run_stage_c(
                     "b_minus_a": scores["b"].margin - scores["a"].margin,
                     "a_stale_b_current": int(scores["a"].margin <= 0 < scores["b"].margin),
                     "a_current_b_stale": int(scores["a"].margin > 0 >= scores["b"].margin),
+                    "run_commit": metadata["commit"],
                 }
             )
             patch_numerator = sum(item["patch_minus_window_sum"] for item in q_recall)
@@ -289,13 +295,14 @@ def run_stage_c(
                         "rec_d": no_prior_numerator / denominator,
                         "patch_minus_window_sum": patch_numerator,
                         "full_minus_window_sum": denominator,
+                        "run_commit": metadata["commit"],
                     }
                 )
         finally:
             patcher.close()
     _write_rows(output_dir / "stage_c_status.csv", rows)
     _write_rows(output_dir / "stage_c_recall.csv", recall_rows)
-    summary: dict[str, Any] = {"sources": {}}
+    summary: dict[str, Any] = {"metadata": metadata, "sources": {}}
     for source in sorted({row["source"] for row in rows}):
         source_rows = [row for row in rows if row["source"] == source]
         source_recall = [row for row in recall_rows if row["source"] == source]
@@ -322,6 +329,7 @@ def run_stage_c(
             "decision": decision,
         }
     write_json(output_dir / "stage_c_summary.json", summary)
+    write_stage_note(output_dir, "c", summary, metadata)
     return summary
 
 

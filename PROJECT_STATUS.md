@@ -13,6 +13,11 @@ Phase: setup-complete-waiting-experiment-approval
 - Seed: `20261122`.
 - Attention: SDPA unless a later approved run explicitly selects FA2.
 - Hyperparameters are not tuned.
+- Effective-question threshold: 20.
+- Stage A includes the 50-message PIPPA refusal check.
+- Stage A and D include report-only 4K/8K/16K context budgets.
+- Every code change is committed locally before execution; result notes record
+  the commit.
 
 ## Current work
 
@@ -20,8 +25,9 @@ Local implementation and synthetic tests are passing. The Pro6000 setup is
 complete: code, project environment, datasets, official PatchKV code, and both
 Qwen3 models are installed and manifest-verified.
 
-No Stage A-D experiment or model forward run has started. Research experiments
-remain forbidden until separate approval.
+No Stage A-D experiment or model forward run has started. Scheduling policy
+selects whichever allowed GPU is free; if only one is free, A -> B -> C -> D
+runs serially. Research experiments remain forbidden until separate approval.
 
 ## Next allowed action
 

@@ -39,7 +39,7 @@ def build_state_messages(
         sessions = question.old_sessions
     elif variant == "new":
         sessions = question.new_sessions
-    elif variant == "full":
+    elif variant == "full" or variant.startswith("full_"):
         sessions = question.all_sessions
     else:
         raise ValueError(f"Unknown history variant: {variant}")

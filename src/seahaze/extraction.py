@@ -199,6 +199,7 @@ def pippa_questions_from_extractions(
     turns: Sequence[Message],
     extractions: Sequence[dict[str, object]],
     anonymous_prefix: str,
+    source_index: int | None = None,
 ) -> list[Question]:
     questions: list[Question] = []
     for index, extraction in enumerate(extractions):
@@ -216,7 +217,7 @@ def pippa_questions_from_extractions(
                 old_sessions=old,
                 new_sessions=new,
                 candidate_frame="(OOC: We are at {c}.)",
-                notes={"kind": "location"},
+                notes={"kind": "location", "selection_index": source_index},
             )
         )
         if extraction.get("time_valid"):
@@ -234,7 +235,7 @@ def pippa_questions_from_extractions(
                     new_sessions=new,
                     candidate_frame="(OOC: It is {c}.)",
                     candidates=["morning", "afternoon", "evening", "night"],
-                    notes={"kind": "time"},
+                    notes={"kind": "time", "selection_index": source_index},
                 )
             )
     return questions

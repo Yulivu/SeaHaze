@@ -9,7 +9,8 @@ Code root: `/home/wml/Yuli/ACL_SeaHaze` (currently absent on Pro6000)
 Code revision:
 
 ```text
-Git commit: none (the local repository has no commit yet)
+Baseline setup commit: 538e772b450801b7bf87fcdabaabe14906a0aa34
+Supplementary pre-run commit: resolve from `git rev-parse HEAD`
 Working-tree manifest: see `docs/project/LOCAL_CODE_MANIFEST.json`
 Manifest file: docs/project/LOCAL_CODE_MANIFEST.json
 ```
@@ -89,10 +90,11 @@ GPU1  GPU-c2bb592a-88ad-a45a-fdb7-f174dbdc81d9
 ```
 
 GPU2 and GPU3 are forbidden. At the 2026-11-22 read-only preflight, GPU0 was
-carrying a vLLM engine and GPU1 was carrying the FERMATA environment. Both are
-heavy jobs. Formal execution is blocked until a later preflight finds an
-allowed GPU without a heavy process; this project will not kill or preempt
-anyone else's process.
+carrying a vLLM engine; GPU1 later became free. At each experiment launch,
+select whichever of GPU0/GPU1 is free. A later preflight must still confirm
+clean state. If only one allowed GPU is free, run A -> B -> C -> D serially; if
+two are free, run A on one and B1/B2 on the other. This project will not kill
+or preempt anyone else's process.
 
 Environment lock: project venv at
 `/data/yuli/projects/ACL_SeaHaze/envs/acl-seahaze`, with package and CUDA
@@ -123,6 +125,8 @@ never tracked. The shared Pro6000 machine is not shut down by this project.
 - Publish approved model versions under `/data/yuli/weights`.
 - Run code tests and infrastructure checks that do not perform the research
   experiment.
+- Include the 50-message PIPPA refusal check at the start of Stage A.
+- Record the Git commit in every stage result note.
 
 Experiments A, B, C, and D remain blocked pending separate approval.
 

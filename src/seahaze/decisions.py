@@ -2,15 +2,18 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 
+from seahaze.constants import MIN_EFFECTIVE_N
+
 
 def stage_a_decision(
     *,
     effective_n: int,
     stale_rate: float,
     stale_low: float,
+    min_effective_n: int = MIN_EFFECTIVE_N,
 ) -> dict[str, object]:
     checks = {
-        "effective_n_ge_30": effective_n >= 30,
+        f"effective_n_ge_{min_effective_n}": effective_n >= min_effective_n,
         "stale_rate_ge_0.15": stale_rate >= 0.15,
         "interval_low_ge_0.08": stale_low >= 0.08,
     }
