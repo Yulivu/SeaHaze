@@ -13,6 +13,8 @@
 
 - Local tests after scheduling, refusal, gate, and context-budget changes:
   `15 passed`
+- Pro6000 tests after the same changes: `15 passed`
 - CPU estimator toy gate: all four assertions passed
 - Research experiments: not started
-- Commit: resolve from `git rev-parse HEAD` after the supplementary commit
+- Supplementary commit: `6b35658238212fc810a289cf533cf5c43e394887`
+- Setup-audit provenance commit: `9285f14974b7a15b45c6fbaf593c6d31f4b5e60d`

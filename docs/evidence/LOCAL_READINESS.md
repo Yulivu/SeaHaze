@@ -21,14 +21,14 @@ Date: 2026-11-22
 - Transformers: 4.57.1
 - Datasets: 4.4.1
 - Accelerate: 1.12.0
-- Remote tests: 10 passed before the supplementary pre-run changes
+- Remote tests after the supplementary pre-run changes: 15 passed
 - Remote Ruff and estimator toy checks: passed
 - Official PatchKV commit:
   `fd9f49063b905aea22b2d6d3cc429795fd1bea5b`
 - Official `RidgeAccumulator` import: passed
 - Four pinned datasets: downloaded, parsed, hashed, and published to raw
 - Qwen3-4B and Qwen3-8B: downloaded, hashed, and published to shared weights
-- Code working-tree manifest matches between local and remote
+- Code working-tree manifest and Git commit match between local and remote
 
 ## Experiment boundary
 
@@ -41,5 +41,5 @@ Experiment execution still requires explicit user approval.
 
 The supplementary pre-run rules add the refusal check, 20-question threshold,
 context-budget ladders, commit-bearing result notes, free-GPU scheduling, and
-per-stage gate exits. These changes must be re-tested and committed locally
-before any experiment launch.
+per-stage gate exits. They are implemented, committed, and tested locally and
+on Pro6000.

@@ -36,14 +36,14 @@
       "sha256": "738a7f989835d2d61a492c94dc4a35c58123f21c977fc732ca2b4d48e865b6ed"
     },
     {
-      "bytes": 1529,
+      "bytes": 1525,
       "path": "docs/evidence/LOCAL_READINESS.md",
-      "sha256": "15aaef77e2f24bdf7dfa05251fe4381e68311a5e2015080cd6c586e43748b515"
+      "sha256": "ebb8deb4648c30b2b8b1dd7e7f4c83e7f141091cb5ae150d85ff94db8cd6e23d"
     },
     {
-      "bytes": 662,
+      "bytes": 782,
       "path": "docs/experiments/EXPERIMENT_LOG.md",
-      "sha256": "b814b5e06c88bb4ba16818881d2aeeb3fa1cd5a7c52d1e2521923fd5d056b3f4"
+      "sha256": "5f657731d9e6d4b17d6268c1fb611dd9645168b0323e2f541b5d7b7f6a600650"
     },
     {
       "bytes": 13,
@@ -396,5 +396,5 @@
       "sha256": "2981ff0374640c98cb6b5a8adb225d0b9bcdbf306f689c4a2b316224451233e9"
     }
   ],
-  "tree_sha256": "b2efe67cdfb4c99db7c5e0485907fefca004a197cc47a18168ea46ab8675928d"
+  "tree_sha256": "3961ff2f12dd2ae0397d58adb4bde7a89d5bca83e9cd473b2191b3d13da5aff2"
 }
