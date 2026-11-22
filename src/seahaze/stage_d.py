@@ -1,0 +1,561 @@
+from __future__ import annotations
+
+import csv
+import math
+import statistics
+from collections import defaultdict
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from rank_bm25 import BM25Okapi
+
+from seahaze.constants import (
+    BOOTSTRAP_SAMPLES,
+    RECURSIVE_METHODS,
+    SEED,
+    SOURCE_PIPPA,
+)
+from seahaze.decisions import stage_d_decision
+from seahaze.estimator import EstimatorMemory
+from seahaze.inputs import build_state_messages, pippa_eval_window
+from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
+from seahaze.patch_references import references_for_sessions
+from seahaze.patching import Patcher, fit_reference_patch, transformer_layers
+from seahaze.schema import Message, Question, Session
+from seahaze.scoring import generate_text, score_candidates, score_preference
+from seahaze.text import write_json
+
+CONTROLS = (
+    "full_context",
+    "patchkv_once",
+    "last_session",
+    "recursive_summary",
+    "bm25_1024",
+)
+
+
+def _write_rows(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]) if rows else ["question_id"])
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def _memory_for(model) -> EstimatorMemory:
+    widths = {index: layer.mlp.down_proj.weight.shape[1] for index, layer in enumerate(transformer_layers(model))}
+    return EstimatorMemory(widths, storage="cpu")
+
+
+def _clone_patches(patches: dict[int, Any]) -> dict[int, Any]:
+    return {layer: tensor.detach().cpu().clone() for layer, tensor in patches.items()}
+
+
+def _clone_memory(memory: EstimatorMemory) -> EstimatorMemory:
+    return EstimatorMemory(
+        dimensions=dict(memory.dimensions),
+        storage="cpu",
+        values={layer: tensor.detach().cpu().clone() for layer, tensor in memory.values.items()},
+    )
+
+
+def _install_state(
+    patcher: Patcher,
+    memory: EstimatorMemory,
+    patches: dict[int, Any],
+    memory_state: EstimatorMemory,
+) -> None:
+    patcher.clear()
+    for layer, tensor in patches.items():
+        patcher.set_patch(layer, tensor.to(patcher.model.device))
+    memory.values = {layer: tensor.detach().cpu().clone() for layer, tensor in memory_state.values.items()}
+
+
+def _fit_session(
+    model,
+    tokenizer,
+    patcher: Patcher,
+    memory: EstimatorMemory,
+    question: Question,
+    session: Session,
+    method: str,
+):
+    references, removed = references_for_sessions(
+        model,
+        tokenizer,
+        [session],
+        system_prompt=question.system_prompt,
+        eval_question=question.question,
+        include_self_study=True,
+    )
+    if not references:
+        raise ValueError(f"No patch references after leakage filtering: {question.question_id}")
+    result = fit_reference_patch(
+        model,
+        tokenizer,
+        patcher,
+        references,
+        method=method,
+        memory=memory,
+    )
+    return result, removed
+
+
+def _evaluation_messages(question: Question, tokenizer) -> list[Message]:
+    if question.source == SOURCE_PIPPA:
+        return pippa_eval_window(question)
+    return build_state_messages(question, "none", tokenizer)[0]
+
+
+def _status_score(model, tokenizer, question: Question, messages: Sequence[Message]):
+    if not question.stale_answer:
+        raise ValueError("Stale answer required")
+    return score_preference(
+        model,
+        tokenizer,
+        messages,
+        question.current_answer,
+        question.stale_answer,
+        question.candidate_frame,
+    )
+
+
+def _summary_memory(model, tokenizer, question: Question) -> str:
+    memory = ""
+    for session in question.all_sessions:
+        session_text = "\n".join(
+            f"{'User' if message.role == 'user' else 'Assistant'}: {message.content}"
+            for message in session.messages
+            if message.role != "system"
+        )
+        prompt = f"""Here is the current memory about the user and the conversation so far:
+{memory}
+
+Here is a new conversation session:
+{session_text}
+
+Update the memory. Keep facts that are still true. When a fact has changed, replace the old value with the new one.
+Keep important events and how the relationship developed. Write at most 700 words."""
+        memory = generate_text(
+            model,
+            tokenizer,
+            [Message("user", prompt)],
+            max_new_tokens=1024,
+            temperature=0.0,
+        )
+    return memory
+
+
+def _bm25_memory(question: Question, tokenizer, *, budget: int = 1024) -> str:
+    messages = [
+        message for session in question.all_sessions for message in session.messages if message.role != "system"
+    ]
+    if not messages:
+        return ""
+    corpus = [message.content.casefold().split() for message in messages]
+    query = (f"{question.question} {question.stale_answer or ''} {question.current_answer}").casefold().split()
+    scores = BM25Okapi(corpus).get_scores(query)
+    ranking = sorted(range(len(messages)), key=lambda index: scores[index], reverse=True)
+    selected: list[int] = []
+    used = 0
+    for index in ranking:
+        tokens = len(tokenizer(messages[index].content, add_special_tokens=False).input_ids)
+        if selected and used + tokens > budget:
+            continue
+        selected.append(index)
+        used += tokens
+        if used >= budget:
+            break
+    return "\n".join(
+        f"{'User' if messages[index].role == 'user' else 'Assistant'}: {messages[index].content}"
+        for index in sorted(selected)
+    )
+
+
+def _control_messages(
+    model,
+    tokenizer,
+    question: Question,
+    control: str,
+    *,
+    summary: str | None = None,
+    bm25: str | None = None,
+) -> list[Message]:
+    if control == "full_context":
+        return build_state_messages(question, "full", tokenizer)[0]
+    if control == "last_session":
+        last = question.all_sessions[-1]
+        temporary = Question(
+            question_id=question.question_id,
+            source=question.source,
+            question=question.question,
+            current_answer=question.current_answer,
+            stale_answer=question.stale_answer,
+            system_prompt=question.system_prompt,
+            old_sessions=[],
+            new_sessions=[last],
+            question_date=question.question_date,
+            candidate_frame=question.candidate_frame,
+        )
+        return build_state_messages(temporary, "full", tokenizer)[0]
+    messages = _evaluation_messages(question, tokenizer)
+    if control == "recursive_summary":
+        system = messages[0]
+        system = Message("system", f"{system.content}\n\n{summary or ''}")
+        return [system, *messages[1:]]
+    if control == "bm25_1024":
+        system = messages[0]
+        system = Message("system", f"{system.content}\n\nRelevant earlier messages:\n{bm25 or ''}")
+        return [system, *messages[1:]]
+    if control == "patchkv_once":
+        return messages
+    raise ValueError(f"Unknown control: {control}")
+
+
+def _recall_texts(question: Question, upto: int, limit: int = 5) -> list[str]:
+    sessions = question.all_sessions[:upto]
+    values = [
+        message.content
+        for session in sessions
+        for message in session.messages
+        if message.role == "user" and not message.has_answer and message.content.strip()
+    ]
+    return values[-limit:]
+
+
+def _recall_prompt(text: str) -> Message:
+    return Message(
+        "user",
+        f"Earlier the user mentioned:\n{text}\nContinue naturally and recall the relevant details.",
+    )
+
+
+def _score_recall(
+    model,
+    tokenizer,
+    question: Question,
+    method_messages: Sequence[Message],
+    window_messages: Sequence[Message],
+    full_messages: Sequence[Message],
+    generated: str,
+) -> dict[str, float]:
+    scores = {}
+    for name, messages in (
+        ("method", method_messages),
+        ("window", window_messages),
+        ("full", full_messages),
+    ):
+        result = score_candidates(model, tokenizer, messages, [generated], "{c}")[0]
+        scores[name] = result.sum_logprob
+    return {
+        "method_minus_window": scores["method"] - scores["window"],
+        "full_minus_window": scores["full"] - scores["window"],
+    }
+
+
+def _run_method(
+    model,
+    tokenizer,
+    question: Question,
+    method: str,
+    shared_first: tuple[dict[int, Any], EstimatorMemory] | None,
+    recall_cases: Sequence[dict[str, Any]],
+) -> tuple[dict[str, Any], tuple[dict[int, Any], EstimatorMemory], dict[str, Any] | None]:
+    patcher = Patcher(model)
+    memory = _memory_for(model)
+    write_seconds: list[float] = []
+    removed_total = 0
+    try:
+        first_patches: dict[int, Any] = {}
+        first_memory = _clone_memory(memory)
+        for session_index, session in enumerate(question.all_sessions, start=1):
+            if session_index == 1 and shared_first is not None:
+                patches, memory_state = shared_first
+                _install_state(patcher, memory, patches, memory_state)
+                first_patches = _clone_patches(patcher.patches)
+                first_memory = _clone_memory(memory)
+                continue
+            result, removed = _fit_session(
+                model,
+                tokenizer,
+                patcher,
+                memory,
+                question,
+                session,
+                method if session_index > 1 else "patchkv",
+            )
+            write_seconds.append(result.elapsed_seconds)
+            removed_total += removed
+            if session_index == 1:
+                first_patches = _clone_patches(patcher.patches)
+                first_memory = _clone_memory(memory)
+        evaluation = _evaluation_messages(question, tokenizer)
+        status = _status_score(model, tokenizer, question, evaluation)
+        method_numerator = 0.0
+        denominator = 0.0
+        for case in recall_cases:
+            recall_message = _recall_prompt(str(case["text"]))
+            generated = str(case["generated"])
+            method_score = score_candidates(
+                model,
+                tokenizer,
+                [*evaluation[:-1], recall_message],
+                [generated],
+                "{c}",
+            )[0]
+            patches_snapshot = _clone_patches(patcher.patches)
+            patcher.clear()
+            window_score = score_candidates(
+                model,
+                tokenizer,
+                [*evaluation[:-1], recall_message],
+                [generated],
+                "{c}",
+            )[0]
+            _install_state(patcher, memory, patches_snapshot, memory)
+            method_numerator += method_score.sum_logprob - window_score.sum_logprob
+            denominator += float(case["full_minus_window"])
+        recovery = method_numerator / denominator if denominator else float("nan")
+        status_row = {
+            "question_id": question.question_id,
+            "source": question.source,
+            "method": method,
+            "sessions": len(question.all_sessions),
+            "margin": status.margin,
+            "stale_biased": int(status.stale_biased),
+            "write_seconds_mean": statistics.fmean(write_seconds) if write_seconds else 0.0,
+            "patch_bytes": patcher.bytes_used(),
+            "memory_bytes": memory.bytes_used(),
+            "leaking_removed": removed_total,
+        }
+        recall_row = {
+            "question_id": question.question_id,
+            "source": question.source,
+            "method": method,
+            "recovery": recovery,
+            "method_minus_window_sum": method_numerator,
+            "full_minus_window_sum": denominator,
+        }
+        return status_row, (first_patches, first_memory), recall_row
+    finally:
+        patcher.close()
+
+
+def _run_control(
+    model,
+    tokenizer,
+    question: Question,
+    control: str,
+    *,
+    summary: str | None = None,
+    bm25: str | None = None,
+) -> dict[str, Any]:
+    patcher = Patcher(model)
+    try:
+        if control == "patchkv_once":
+            references, removed = references_for_sessions(
+                model,
+                tokenizer,
+                question.all_sessions,
+                system_prompt=question.system_prompt,
+                eval_question=question.question,
+                include_self_study=True,
+            )
+            result = fit_reference_patch(
+                model,
+                tokenizer,
+                patcher,
+                references,
+                method="patchkv",
+            )
+        else:
+            removed = 0
+            result = None
+        messages = _control_messages(
+            model,
+            tokenizer,
+            question,
+            control,
+            summary=summary,
+            bm25=bm25,
+        )
+        score = _status_score(model, tokenizer, question, messages)
+        return {
+            "question_id": question.question_id,
+            "source": question.source,
+            "method": control,
+            "sessions": len(question.all_sessions),
+            "margin": score.margin,
+            "stale_biased": int(score.stale_biased),
+            "write_seconds_mean": result.elapsed_seconds if result else 0.0,
+            "patch_bytes": patcher.bytes_used(),
+            "memory_bytes": 0,
+            "leaking_removed": removed,
+        }
+    finally:
+        patcher.close()
+
+
+def _prepare_recall_cases(
+    model,
+    tokenizer,
+    question: Question,
+) -> list[dict[str, Any]]:
+    window_messages = _evaluation_messages(question, tokenizer)
+    full_messages = build_state_messages(question, "full", tokenizer)[0]
+    cases: list[dict[str, Any]] = []
+    for text in _recall_texts(question, len(question.all_sessions)):
+        recall_message = _recall_prompt(text)
+        generated = generate_text(
+            model,
+            tokenizer,
+            [*full_messages[:-1], recall_message],
+            max_new_tokens=48,
+            temperature=1.0,
+            do_sample=True,
+        )
+        if not generated:
+            continue
+        full_score = score_candidates(
+            model,
+            tokenizer,
+            [*full_messages[:-1], recall_message],
+            [generated],
+            "{c}",
+        )[0]
+        window_score = score_candidates(
+            model,
+            tokenizer,
+            [*window_messages[:-1], recall_message],
+            [generated],
+            "{c}",
+        )[0]
+        cases.append(
+            {
+                "text": text,
+                "generated": generated,
+                "full_minus_window": full_score.sum_logprob - window_score.sum_logprob,
+            }
+        )
+    return cases
+
+
+def run_stage_d(
+    model,
+    tokenizer,
+    questions: list[Question],
+    output_dir: Path,
+) -> dict[str, Any]:
+    status_rows: list[dict[str, Any]] = []
+    recall_rows: list[dict[str, Any]] = []
+    for question in questions:
+        if not question.stale_answer or not question.all_sessions:
+            continue
+        summary = _summary_memory(model, tokenizer, question)
+        bm25 = _bm25_memory(question, tokenizer)
+        recall_cases = _prepare_recall_cases(model, tokenizer, question)
+        shared_first: tuple[dict[int, Any], EstimatorMemory] | None = None
+        for method in RECURSIVE_METHODS:
+            row, first_state, recall_row = _run_method(
+                model,
+                tokenizer,
+                question,
+                method,
+                shared_first,
+                recall_cases,
+            )
+            if shared_first is None:
+                shared_first = first_state
+            status_rows.append(row)
+            if recall_row is not None and math.isfinite(float(recall_row["recovery"])):
+                recall_rows.append(recall_row)
+        for control in CONTROLS:
+            status_rows.append(
+                _run_control(
+                    model,
+                    tokenizer,
+                    question,
+                    control,
+                    summary=summary,
+                    bm25=bm25,
+                )
+            )
+    _write_rows(output_dir / "stage_d_status.csv", status_rows)
+    _write_rows(output_dir / "stage_d_recall.csv", recall_rows)
+    summary: dict[str, Any] = {"sources": {}}
+    for source in sorted({row["source"] for row in status_rows}):
+        pseudo = _stage_d_source_summary(
+            source,
+            [row for row in status_rows if row["source"] == source],
+            [row for row in recall_rows if row["source"] == source],
+        )
+        summary["sources"][source] = pseudo
+    write_json(output_dir / "stage_d_summary.json", summary)
+    return summary
+
+
+def _stage_d_source_summary(
+    source: str,
+    status_rows: list[dict[str, Any]],
+    recall_rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    by_method: dict[str, dict[str, float]] = defaultdict(dict)
+    for row in status_rows:
+        by_method[str(row["method"])][str(row["question_id"])] = float(row["margin"])
+    directional = by_method.get("directional_forget", {})
+    common_ids = sorted(
+        set(directional)
+        & set(by_method.get("full_context", {}))
+        & set(by_method.get("accumulate", {}))
+        & set(by_method.get("nullspace_hard", {}))
+    )
+    differences = {}
+    for baseline in ("full_context", "accumulate", "nullspace_hard"):
+        differences[baseline] = paired_bootstrap_difference(
+            [directional[question_id] for question_id in common_ids],
+            [by_method[baseline][question_id] for question_id in common_ids],
+            samples=BOOTSTRAP_SAMPLES,
+            seed=SEED,
+        )
+    directional_recovery = bootstrap_mean(
+        [float(row["recovery"]) for row in recall_rows if row["method"] == "directional_forget"],
+        samples=BOOTSTRAP_SAMPLES,
+        seed=SEED,
+    )
+    by_question_method: dict[str, dict[str, float]] = defaultdict(dict)
+    for row in recall_rows:
+        by_question_method[str(row["method"])][str(row["question_id"])] = float(row["recovery"])
+    d2_ids = sorted(
+        set(by_question_method.get("directional_forget", {}))
+        & set(by_question_method.get("accumulate", {}))
+        & set(by_question_method.get("no_prior", {}))
+    )
+    recovery_vs_accumulate = paired_bootstrap_difference(
+        [by_question_method["directional_forget"][question_id] for question_id in d2_ids],
+        [by_question_method["accumulate"][question_id] for question_id in d2_ids],
+        samples=BOOTSTRAP_SAMPLES,
+        seed=SEED,
+    )
+    recovery_vs_no_prior = paired_bootstrap_difference(
+        [by_question_method["directional_forget"][question_id] for question_id in d2_ids],
+        [by_question_method["no_prior"][question_id] for question_id in d2_ids],
+        samples=BOOTSTRAP_SAMPLES,
+        seed=SEED,
+    )
+    decision = stage_d_decision(
+        difference_high_vs_full=float(differences["full_context"]["high"]),
+        difference_high_vs_accumulate=float(differences["accumulate"]["high"]),
+        difference_high_vs_nullspace=float(differences["nullspace_hard"]["high"]),
+        directional_recovery_mean=float(directional_recovery["mean"]),
+        accumulate_recovery_mean=float(recovery_vs_accumulate["mean"]) + float(directional_recovery["mean"]),
+        recovery_difference_low_vs_no_prior=float(recovery_vs_no_prior["low"]),
+    )
+    return {
+        "source": source,
+        "paired_differences": differences,
+        "directional_recovery": directional_recovery,
+        "recovery_vs_accumulate": recovery_vs_accumulate,
+        "recovery_vs_no_prior": recovery_vs_no_prior,
+        "decision": decision,
+    }

@@ -1,0 +1,20 @@
+[project]
+slug = "acl-seahaze"
+title = "ACL SeaHaze: write-time version arbitration in long conversations"
+level = "standard"
+
+[resources]
+datasets = [
+  "longmemeval-cleaned",
+  "memoryagentbench",
+  "pippa",
+  "squad",
+]
+models = [
+  "Qwen/Qwen3-8B",
+  "Qwen/Qwen3-4B",
+  "meta-llama/Llama-3.1-8B-Instruct",
+]
+
+[paths]
+local_assets = "assets/local"

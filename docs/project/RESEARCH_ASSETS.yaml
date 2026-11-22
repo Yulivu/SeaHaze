@@ -1,0 +1,82 @@
+
+# Research Assets
+
+assets:
+  - id: longmemeval-cleaned
+    project: acl-seahaze
+    path: <RESEARCH_DATA_ROOT>/longmemeval-cleaned/<revision>
+    bytes: null
+    source: https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned
+    revision: main-at-download
+    checksum: manifest-at-download
+    recovery_method: redownload selected oracle and S JSON files
+    class: redownloadable
+    evidence: Public MIT dataset with stable Hugging Face source.
+    git_policy: ignore
+    backup_policy: none
+    related_runs: []
+  - id: memoryagentbench
+    project: acl-seahaze
+    path: <RESEARCH_DATA_ROOT>/memoryagentbench/<revision>
+    bytes: null
+    source: https://huggingface.co/datasets/ai-hyz/MemoryAgentBench
+    revision: main-at-download
+    checksum: manifest-at-download
+    recovery_method: redownload Conflict_Resolution parquet
+    class: redownloadable
+    evidence: Public MIT dataset with stable Hugging Face source.
+    git_policy: ignore
+    backup_policy: none
+    related_runs: []
+  - id: pippa-deduped
+    project: acl-seahaze
+    path: <RESEARCH_DATA_ROOT>/pippa/<revision>
+    bytes: null
+    source: https://huggingface.co/datasets/PygmalionAI/PIPPA
+    revision: main-at-download
+    checksum: manifest-at-download
+    recovery_method: redownload pippa_deduped.jsonl
+    class: redownloadable
+    evidence: Public Apache-2.0 dataset with stable source; contains adult content.
+    git_policy: ignore
+    backup_policy: none
+    related_runs: []
+  - id: squad
+    project: acl-seahaze
+    path: <RESEARCH_DATA_ROOT>/squad/<revision>
+    bytes: null
+    source: https://huggingface.co/datasets/rajpurkar/squad
+    revision: main-at-download
+    checksum: manifest-at-download
+    recovery_method: redownload plain-text train parquet
+    class: redownloadable
+    evidence: Public SQuAD dataset used only for owner reproduction.
+    git_policy: ignore
+    backup_policy: none
+    related_runs: []
+  - id: qwen3-8b
+    project: acl-seahaze
+    path: <PROJECT_DATA_ROOT>/models/Qwen3-8B/<revision>
+    bytes: null
+    source: https://huggingface.co/Qwen/Qwen3-8B
+    revision: main-at-download
+    checksum: manifest-at-download
+    recovery_method: redownload from Hugging Face
+    class: redownloadable
+    evidence: Public open-weight primary model.
+    git_policy: ignore
+    backup_policy: none
+    related_runs: []
+  - id: qwen3-4b
+    project: acl-seahaze
+    path: <PROJECT_DATA_ROOT>/models/Qwen3-4B/<revision>
+    bytes: null
+    source: https://huggingface.co/Qwen/Qwen3-4B
+    revision: main-at-download
+    checksum: manifest-at-download
+    recovery_method: redownload from Hugging Face
+    class: redownloadable
+    evidence: Public open-weight owner-reproduction model.
+    git_policy: ignore
+    backup_policy: none
+    related_runs: []
