@@ -8,6 +8,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from seahaze.paths import ProjectPaths
+from seahaze.provenance import git_state
 
 DATASETS = {
     "longmemeval-cleaned": "98d7416c24c778c2fee6e6f3006e7a073259d48f",
@@ -73,6 +74,7 @@ def main() -> int:
             "path": str(paths.code_root),
             "tree_sha256": code_manifest["tree_sha256"],
             "file_count": len(code_manifest["files"]),
+            "git": git_state(paths.code_root),
         },
         "environment": {
             "python": sys.version.split()[0],

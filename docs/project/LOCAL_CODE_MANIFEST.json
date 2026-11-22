@@ -201,9 +201,9 @@
       "sha256": "ac56dc17bcbca08d9bcb7473797b3a51c033c83783f27ebaec2ae86d8d0f9de1"
     },
     {
-      "bytes": 3741,
+      "bytes": 3829,
       "path": "scripts/pro6000_setup_audit.py",
-      "sha256": "991185e192a3ff709c9c2f5d8765a994dc45346d14e489f81acd2e1dd1ae8f7f"
+      "sha256": "c9d72bbc216f7527cd98abfc454a4d00ab832fd7777bf114af23d5e727460e97"
     },
     {
       "bytes": 2504,
@@ -396,5 +396,5 @@
       "sha256": "2981ff0374640c98cb6b5a8adb225d0b9bcdbf306f689c4a2b316224451233e9"
     }
   ],
-  "tree_sha256": "d8a4da58dd3a3f328271807ec6abcb0241c81482bf0d64c44e1344e4ddced85a"
+  "tree_sha256": "b2efe67cdfb4c99db7c5e0485907fefca004a197cc47a18168ea46ab8675928d"
 }
