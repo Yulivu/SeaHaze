@@ -5,9 +5,9 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from seahaze.prompts import patch_repeat_reference
-from seahaze.rules import rule_demo_reference
+from seahaze.rules import rule_demo_messages
 from seahaze.schema import Message, PatchReference, Question, Session
-from seahaze.scoring import generate_text
+from seahaze.scoring import generate_texts_shared_prefix
 from seahaze.text import jaccard
 
 SELF_STUDY_PROMPTS = (
@@ -27,33 +27,53 @@ def session_references(
     *,
     system_prompt: str = "You are a helpful assistant.",
     include_self_study: bool = True,
+    rule_question: Question | None = None,
+    include_rule_demo: bool = False,
 ) -> list[PatchReference]:
     teacher, student, suffix = patch_repeat_reference(session)
     teacher[0] = Message("system", system_prompt)
     student[0] = Message("system", system_prompt)
     references = [PatchReference(teacher, student, suffix, "repeat")]
+    generated_requests: list[tuple[list[Message], list[Message], str, int]] = []
     if include_self_study:
         history = [Message(message.role, message.content) for message in session.messages if message.role != "system"]
         for prompt in SELF_STUDY_PROMPTS:
             request = Message("user", prompt)
             teacher_messages = [Message("system", system_prompt), *history, request]
             student_messages = [Message("system", system_prompt), request]
-            answer = generate_text(
-                model,
-                tokenizer,
-                teacher_messages,
-                max_new_tokens=512,
-                temperature=0.0,
-            )
-            if answer:
-                references.append(
-                    PatchReference(
-                        teacher_messages,
-                        student_messages,
-                        answer,
-                        f"self_study:{prompt[:32]}",
-                    )
+            generated_requests.append(
+                (
+                    teacher_messages,
+                    student_messages,
+                    f"self_study:{prompt[:32]}",
+                    512,
                 )
+            )
+    if include_rule_demo and rule_question is not None:
+        teacher_messages, student_messages = rule_demo_messages(rule_question, session)
+        generated_requests.append((teacher_messages, student_messages, "rule_demo", 400))
+    if generated_requests:
+        answers = generate_texts_shared_prefix(
+            model,
+            tokenizer,
+            [request[0] for request in generated_requests],
+            max_new_tokens=[request[3] for request in generated_requests],
+            temperature=0.0,
+        )
+        references.extend(
+            PatchReference(
+                teacher_messages,
+                student_messages,
+                answer,
+                kind,
+            )
+            for (teacher_messages, student_messages, kind, _), answer in zip(
+                generated_requests,
+                answers,
+                strict=True,
+            )
+            if answer
+        )
     return references
 
 
@@ -69,9 +89,19 @@ def references_for_sessions(
     rule_question: Question | None = None,
     include_rule_demo: bool = False,
     cache_path: Path | None = None,
+    reuse_cache_path: Path | None = None,
 ) -> tuple[list[PatchReference], int]:
     if cache_path is not None and cache_path.exists():
         references = load_references(cache_path)
+        return references, 0
+    if reuse_cache_path is not None and reuse_cache_path.exists():
+        references = load_references(reuse_cache_path)
+        if not include_rule_demo:
+            references = [reference for reference in references if reference.kind != "rule_demo"]
+        elif not any(reference.kind == "rule_demo" for reference in references):
+            raise ValueError(f"Reusable cache does not contain rule demonstrations: {reuse_cache_path}")
+        if cache_path is not None:
+            save_references(cache_path, references)
         return references, 0
     references: list[PatchReference] = []
     removed = 0
@@ -82,18 +112,13 @@ def references_for_sessions(
             session,
             system_prompt=system_prompt,
             include_self_study=include_self_study,
+            rule_question=rule_question,
+            include_rule_demo=include_rule_demo,
         ):
             if jaccard(reference.suffix_text, eval_question) >= max_jaccard:
                 removed += 1
                 continue
             references.append(reference)
-        if include_rule_demo and rule_question is not None:
-            demo = rule_demo_reference(model, tokenizer, rule_question, session)
-            if demo is not None:
-                if jaccard(demo.suffix_text, eval_question) >= max_jaccard:
-                    removed += 1
-                else:
-                    references.append(demo)
     if cache_path is not None:
         save_references(cache_path, references)
     return references, removed

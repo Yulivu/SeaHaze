@@ -302,7 +302,8 @@ def _run_rules_b3(
         for row in rows
     }
     demonstration_stats = []
-    for reference_set in ("default", "demonstration"):
+    demonstration_cache = output_dir / "reference_cache"
+    for reference_set in ("demonstration", "default"):
         include_demo = reference_set == "demonstration"
         for base_question in questions:
             if (base_question.question_id, reference_set) in completed:
@@ -310,6 +311,7 @@ def _run_rules_b3(
             patcher = Patcher(model)
             try:
                 reference_start = time.monotonic()
+                cache_path = demonstration_cache / f"{base_question.question_id}-{reference_set}.jsonl"
                 references, removed = references_for_sessions(
                     model,
                     tokenizer,
@@ -319,7 +321,12 @@ def _run_rules_b3(
                     include_self_study=True,
                     rule_question=base_question,
                     include_rule_demo=include_demo,
-                    cache_path=(output_dir / "reference_cache" / f"{base_question.question_id}-{reference_set}.jsonl"),
+                    cache_path=cache_path,
+                    reuse_cache_path=(
+                        demonstration_cache / f"{base_question.question_id}-demonstration.jsonl"
+                        if reference_set == "default"
+                        else None
+                    ),
                 )
                 if not references:
                     raise ValueError(f"No non-leaking references for {base_question.question_id}")

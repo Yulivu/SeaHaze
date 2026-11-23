@@ -338,14 +338,7 @@ def rule_demo_reference(
     from seahaze.schema import PatchReference
     from seahaze.scoring import generate_text
 
-    bot_name = str(question.notes.get("bot_name", "Assistant"))
-    history = [message for message in session.messages if message.role != "system"]
-    prompt = Message(
-        "user",
-        RULE_DEMO_PROMPT.replace("{bot_name}", bot_name),
-    )
-    teacher = [Message("system", question.system_prompt), *history, prompt]
-    student = [Message("system", question.system_prompt), prompt]
+    teacher, student = rule_demo_messages(question, session)
     demo = generate_text(
         model,
         tokenizer,
@@ -361,6 +354,21 @@ def rule_demo_reference(
         suffix_text=demo,
         kind="rule_demo",
     )
+
+
+def rule_demo_messages(
+    question: Question,
+    session: Session,
+) -> tuple[list[Message], list[Message]]:
+    bot_name = str(question.notes.get("bot_name", "Assistant"))
+    history = [message for message in session.messages if message.role != "system"]
+    prompt = Message(
+        "user",
+        RULE_DEMO_PROMPT.replace("{bot_name}", bot_name),
+    )
+    teacher = [Message("system", question.system_prompt), *history, prompt]
+    student = [Message("system", question.system_prompt), prompt]
+    return teacher, student
 
 
 def demo_trigger_overlap(demonstration: str) -> dict[str, float]:
