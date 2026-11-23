@@ -318,7 +318,12 @@ def rule_trigger_variants(
                 new_sessions=question.new_sessions,
                 question_date=question.question_date,
                 candidate_frame=question.candidate_frame,
-                notes={**question.notes, "trigger_variant": label, "trigger": trigger},
+                notes={
+                    **question.notes,
+                    "trigger_variant": label,
+                    "trigger": trigger,
+                    "base_question_id": question.question_id,
+                },
             )
         )
     return values

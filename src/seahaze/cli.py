@@ -118,6 +118,15 @@ def _source_tiers(summary_path: Path) -> dict[str, str]:
     return tiers
 
 
+def _effective_ids(summary_path: Path) -> set[str]:
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    return {
+        str(question_id)
+        for values in summary.get("sources", {}).values()
+        for question_id in values.get("effective_ids", [])
+    }
+
+
 def _rules_reference_set(stage_b_summary: Path, override: str | None) -> str:
     if override:
         return override
@@ -163,6 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command in {"stage-b", "stage-c", "stage-d"}:
         _validate_inherited_model(args)
     source_tiers = _source_tiers(args.stage_a_summary) if args.command in {"stage-b", "stage-c", "stage-d"} else None
+    effective_ids = _effective_ids(args.stage_a_summary) if args.command in {"stage-b", "stage-c", "stage-d"} else None
     model, tokenizer = load_model_and_tokenizer(args.model)
     seed_everything(SEED)
     if args.command == "prepare":
@@ -258,6 +268,7 @@ def main(argv: list[str] | None = None) -> int:
             questions,
             args.output,
             source_tiers=source_tiers,
+            effective_ids=effective_ids,
         )
     elif args.command == "stage-c":
         selected_reference = _rules_reference_set(
@@ -271,6 +282,8 @@ def main(argv: list[str] | None = None) -> int:
             args.output,
             source_tiers=source_tiers,
             rules_reference_set=selected_reference,
+            effective_ids=effective_ids,
+            rules_patch_dir=args.stage_b_summary.parent / "patch_cache",
         )
     elif args.command == "stage-d":
         selected_reference = _rules_reference_set(
@@ -284,6 +297,7 @@ def main(argv: list[str] | None = None) -> int:
             args.output,
             source_tiers=source_tiers,
             rules_reference_set=selected_reference,
+            effective_ids=effective_ids,
         )
     return 0
 

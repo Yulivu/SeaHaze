@@ -181,6 +181,11 @@
       "sha256": "60e9d33170c75973451d1ea36958318011aebb94857fbc8ea2852ff1ee4103e1"
     },
     {
+      "bytes": 4087,
+      "path": "scripts/equivalence_fast.py",
+      "sha256": "80b006562bfc458145d6f9642b9ae5995fc1a860ab0c09388edebd617a2ea517"
+    },
+    {
       "bytes": 563,
       "path": "scripts/fetch_patchkv.sh",
       "sha256": "2ba1f821d60387c3ba4cba1d4c687dfa77c18703d4c5e09b4ddce145e02f392a"
@@ -261,9 +266,9 @@
       "sha256": "db3230952e65e2ce2c4ec92f00ca01f788c232a2c022ee7f91ee0e725086ca17"
     },
     {
-      "bytes": 11275,
+      "bytes": 11873,
       "path": "src/seahaze/cli.py",
-      "sha256": "9325153b85a8476373a84afc3980935a8f68885640f48d3ccf0712ab77ad4b6a"
+      "sha256": "641e541d6cbc2960945ee2667ab246976de2bc9112d9b7eaca0f026782b37c73"
     },
     {
       "bytes": 2169,
@@ -291,6 +296,11 @@
       "sha256": "8175b4823cea333e1c290a00dad2f4fad0d6dd518665c18147f906887b08c113"
     },
     {
+      "bytes": 7892,
+      "path": "src/seahaze/fast_patching.py",
+      "sha256": "a864505c2827d069e1a6e43ce59861c20cdf765861bb7bea8e5ad19cfe5a33ff"
+    },
+    {
       "bytes": 2775,
       "path": "src/seahaze/gpu_scheduler.py",
       "sha256": "635ab68f9b43f8632c284e406a02df7cce98103cfe738e37d6658d7de9339f0c"
@@ -311,9 +321,9 @@
       "sha256": "b8ec7bf04cdadf534b5ee40a5b9dd461cd97b08be90cd3af7354bd70dc86ab2a"
     },
     {
-      "bytes": 3411,
+      "bytes": 6403,
       "path": "src/seahaze/patch_references.py",
-      "sha256": "c079548cb143b131dc9c61b4bc2ffc325a8b83b6ce3895ea32da9856e540714b"
+      "sha256": "da3ef38caa0afab36133911a75b9e933740b38d99282e98ffc547522cdc12cb2"
     },
     {
       "bytes": 10652,
@@ -351,9 +361,9 @@
       "sha256": "7061d5fed0801b88aff93cecce94ef05d505571262dc624d7da0549c05d750bb"
     },
     {
-      "bytes": 13458,
+      "bytes": 13599,
       "path": "src/seahaze/rules.py",
-      "sha256": "904862c3e25cd4f7bf76aa7fdde3f16adffaaf71f2ad658881929584c0048604"
+      "sha256": "906ba99c8a3d1a77777ca02a7b98ac47091851df8f9deaed5448f1029c8d0a01"
     },
     {
       "bytes": 1837,
@@ -366,19 +376,19 @@
       "sha256": "d7aefed93b1d4c06ade589b402f877e4577e5e6802a2d0955db670c79069d024"
     },
     {
-      "bytes": 22741,
+      "bytes": 25554,
       "path": "src/seahaze/stage_bc.py",
-      "sha256": "3846837b46eedb34f06e7d2e61cf5b63123c8a23f07d9cc9a2646631ddc4c0eb"
+      "sha256": "59e0f843f8ed50c9293cf59bc3f83d3b481caa1da4c46a3981d6295d91a86880"
     },
     {
-      "bytes": 28342,
+      "bytes": 29525,
       "path": "src/seahaze/stage_d.py",
-      "sha256": "6bf4ee5b48a78137030723e83fa7e16fa0caf9e0c08ee8423bb30e56f4fc8b94"
+      "sha256": "0717e3b274c371111ce77227410d18547f2b4c55518db57d06111e191f27e79f"
     },
     {
-      "bytes": 12075,
+      "bytes": 12150,
       "path": "src/seahaze/stages.py",
-      "sha256": "de7f9dd2b7c2794cd479b60176263d3effd47c2ab8197934293e8a0a5d1fad1e"
+      "sha256": "a608a31cfc250f82bf497b230b5692aede1803b16d92fe77137605d08f92f219"
     },
     {
       "bytes": 3144,
@@ -431,5 +441,5 @@
       "sha256": "0da70fc217300fdad2c4a1394278dab276ed76fa418e5be60fbfc7dc3fe22ea5"
     }
   ],
-  "tree_sha256": "2324dc0ef88f27ed000c71d7d6ddf6fa47c6e5a86d9173c47b0ca222c700c2a1"
+  "tree_sha256": "2941e30dbae47d7b2487ddcbcdbfc509e4e51172d54d29ec9da2bd06e7739685"
 }

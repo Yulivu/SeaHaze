@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
+from pathlib import Path
 
 from seahaze.prompts import patch_repeat_reference
 from seahaze.rules import rule_demo_reference
@@ -66,7 +68,11 @@ def references_for_sessions(
     max_jaccard: float = 0.5,
     rule_question: Question | None = None,
     include_rule_demo: bool = False,
+    cache_path: Path | None = None,
 ) -> tuple[list[PatchReference], int]:
+    if cache_path is not None and cache_path.exists():
+        references = load_references(cache_path)
+        return references, 0
     references: list[PatchReference] = []
     removed = 0
     for session in sessions:
@@ -88,7 +94,77 @@ def references_for_sessions(
                     removed += 1
                 else:
                     references.append(demo)
+    if cache_path is not None:
+        save_references(cache_path, references)
     return references, removed
+
+
+def save_references(path: Path, references: Sequence[PatchReference]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as handle:
+        for reference in references:
+            handle.write(
+                json.dumps(
+                    {
+                        "kind": reference.kind,
+                        "suffix_text": reference.suffix_text,
+                        "teacher_messages": [
+                            {
+                                "role": message.role,
+                                "content": message.content,
+                                "turn_id": message.turn_id,
+                                "has_answer": message.has_answer,
+                            }
+                            for message in reference.teacher_messages
+                        ],
+                        "student_messages": [
+                            {
+                                "role": message.role,
+                                "content": message.content,
+                                "turn_id": message.turn_id,
+                                "has_answer": message.has_answer,
+                            }
+                            for message in reference.student_messages
+                        ],
+                    },
+                    ensure_ascii=True,
+                )
+            )
+            handle.write("\n")
+
+
+def load_references(path: Path) -> list[PatchReference]:
+    references = []
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            raw = json.loads(line)
+            references.append(
+                PatchReference(
+                    teacher_messages=[
+                        Message(
+                            role=item["role"],
+                            content=item["content"],
+                            turn_id=item.get("turn_id"),
+                            has_answer=bool(item.get("has_answer", False)),
+                        )
+                        for item in raw["teacher_messages"]
+                    ],
+                    student_messages=[
+                        Message(
+                            role=item["role"],
+                            content=item["content"],
+                            turn_id=item.get("turn_id"),
+                            has_answer=bool(item.get("has_answer", False)),
+                        )
+                        for item in raw["student_messages"]
+                    ],
+                    suffix_text=raw["suffix_text"],
+                    kind=raw["kind"],
+                )
+            )
+    return references
 
 
 def leak_check(question: Question, references: Sequence[PatchReference]) -> dict[str, int]:

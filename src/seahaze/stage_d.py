@@ -20,6 +20,7 @@ from seahaze.constants import (
 )
 from seahaze.decisions import stage_d_decision
 from seahaze.estimator import EstimatorMemory
+from seahaze.fast_patching import fit_references_fast
 from seahaze.inputs import build_state_messages, pippa_eval_window
 from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
 from seahaze.patch_references import references_for_sessions
@@ -80,6 +81,7 @@ def _fit_session(
     session: Session,
     method: str,
     include_rule_demo: bool = False,
+    cache_path: Path | None = None,
 ):
     references, removed = references_for_sessions(
         model,
@@ -90,16 +92,28 @@ def _fit_session(
         include_self_study=True,
         rule_question=question if question.source == SOURCE_RULES else None,
         include_rule_demo=include_rule_demo,
+        cache_path=cache_path,
     )
     if not references:
         raise ValueError(f"No patch references after leakage filtering: {question.question_id}")
-    result = fit_reference_patch(
-        model,
-        tokenizer,
-        patcher,
-        references,
-        method=method,
-        memory=memory,
+    result = (
+        fit_references_fast(
+            model,
+            tokenizer,
+            patcher,
+            references,
+            method=method,
+            memory=memory,
+        )
+        if model.device.type == "cuda"
+        else fit_reference_patch(
+            model,
+            tokenizer,
+            patcher,
+            references,
+            method=method,
+            memory=memory,
+        )
     )
     return result, removed
 
@@ -283,6 +297,7 @@ def _run_method(
     shared_first: tuple[dict[int, Any], EstimatorMemory] | None,
     recall_cases: Sequence[dict[str, Any]],
     include_rule_demo: bool = False,
+    reference_cache_dir: Path | None = None,
 ) -> tuple[dict[str, Any], tuple[dict[int, Any], EstimatorMemory], dict[str, Any] | None]:
     patcher = Patcher(model)
     memory = _memory_for(model)
@@ -311,6 +326,11 @@ def _run_method(
                     session,
                     "no_prior",
                     include_rule_demo=include_rule_demo,
+                    cache_path=(
+                        reference_cache_dir / f"{question.question_id}-s{session_index}-{method}.jsonl"
+                        if reference_cache_dir is not None
+                        else None
+                    ),
                 )
                 write_seconds.append(result.elapsed_seconds)
                 removed_total += removed
@@ -338,6 +358,11 @@ def _run_method(
                     session,
                     method if session_index > 1 else "patchkv",
                     include_rule_demo=include_rule_demo,
+                    cache_path=(
+                        reference_cache_dir / f"{question.question_id}-s{session_index}-{method}.jsonl"
+                        if reference_cache_dir is not None
+                        else None
+                    ),
                 )
                 write_seconds.append(result.elapsed_seconds)
                 removed_total += removed
@@ -564,9 +589,12 @@ def run_stage_d(
     *,
     source_tiers: dict[str, str] | None = None,
     rules_reference_set: str = "default",
+    effective_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     metadata = run_metadata(model, tokenizer)
     questions = _stage_d_subset(questions)
+    if effective_ids is not None:
+        questions = [question for question in questions if question.question_id in effective_ids]
     questions = [
         *[
             variant
@@ -596,6 +624,7 @@ def run_stage_d(
                 shared_first,
                 recall_cases,
                 include_rule_demo=(question.source == SOURCE_RULES and rules_reference_set == "demonstration"),
+                reference_cache_dir=output_dir / "reference_cache",
             )
             if shared_first is None:
                 shared_first = first_state

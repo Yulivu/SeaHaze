@@ -312,6 +312,7 @@ def _summarize_rules_stage_a(
     return {
         "prepared_n": len(questions),
         "effective_n": len(effective),
+        "effective_ids": [question.question_id for question in effective],
         "effective_by_arrangement": {
             arrangement: sum(question.notes.get("arrangement") == arrangement for question in effective)
             for arrangement in ("hold", "modify", "withdraw")

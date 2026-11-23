@@ -5,15 +5,18 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+import torch
+
 from seahaze.constants import BOOTSTRAP_SAMPLES, SEED, SOURCE_RULES
 from seahaze.decisions import stage_b_decision, stage_c_decision
+from seahaze.fast_patching import fit_references_fast
 from seahaze.inputs import build_state_messages
 from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
 from seahaze.patch_references import references_for_sessions
 from seahaze.patching import Patcher, fit_reference_patch
 from seahaze.provenance import run_metadata, write_stage_note
 from seahaze.rules import demo_trigger_overlap, rule_trigger_variants
-from seahaze.schema import Message, Question
+from seahaze.schema import Message, PatchResult, Question
 from seahaze.scoring import score_candidates, score_preference
 from seahaze.text import write_json
 
@@ -33,6 +36,7 @@ def _fit_old_patch(
     patcher: Patcher,
     *,
     include_rule_demo: bool = False,
+    cache_path: Path | None = None,
 ):
     return _fit_old_patch_with_mode(
         model,
@@ -40,6 +44,7 @@ def _fit_old_patch(
         question,
         patcher,
         include_rule_demo=include_rule_demo,
+        cache_path=cache_path,
     )
 
 
@@ -50,6 +55,7 @@ def _fit_old_patch_with_mode(
     patcher: Patcher,
     *,
     include_rule_demo: bool,
+    cache_path: Path | None = None,
 ):
     references, removed = references_for_sessions(
         model,
@@ -60,15 +66,26 @@ def _fit_old_patch_with_mode(
         include_self_study=True,
         rule_question=question if question.source == SOURCE_RULES else None,
         include_rule_demo=include_rule_demo,
+        cache_path=cache_path,
     )
     if not references:
         raise ValueError(f"No non-leaking references for {question.question_id}")
-    result = fit_reference_patch(
-        model,
-        tokenizer,
-        patcher,
-        references,
-        method="patchkv",
+    result = (
+        fit_references_fast(
+            model,
+            tokenizer,
+            patcher,
+            references,
+            method="patchkv",
+        )
+        if model.device.type == "cuda"
+        else fit_reference_patch(
+            model,
+            tokenizer,
+            patcher,
+            references,
+            method="patchkv",
+        )
     )
     return result, len(references), removed
 
@@ -113,6 +130,7 @@ def run_stage_b(
     *,
     side_effect_prompts: Sequence[tuple[Sequence[Message], str]] = (),
     source_tiers: dict[str, str] | None = None,
+    effective_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     metadata = run_metadata(model, tokenizer)
     rows: list[dict[str, Any]] = []
@@ -120,6 +138,8 @@ def run_stage_b(
         if not question.stale_answer:
             continue
         if source_tiers is not None and source_tiers.get(question.source) == "none":
+            continue
+        if effective_ids is not None and question.question_id not in effective_ids:
             continue
         if question.source == SOURCE_RULES:
             continue
@@ -193,8 +213,8 @@ def run_stage_b(
         question
         for question in questions
         if question.source == SOURCE_RULES
-        and question.notes.get("arrangement") == "hold"
         and (source_tiers is None or source_tiers.get(SOURCE_RULES) != "none")
+        and (effective_ids is None or question.question_id in effective_ids)
     ]
     if rules_questions:
         summary["sources"][SOURCE_RULES] = _run_rules_b3(
@@ -233,15 +253,32 @@ def _run_rules_b3(
                     include_self_study=True,
                     rule_question=base_question,
                     include_rule_demo=include_demo,
+                    cache_path=(output_dir / "reference_cache" / f"{base_question.question_id}-{reference_set}.jsonl"),
                 )
                 if not references:
                     raise ValueError(f"No non-leaking references for {base_question.question_id}")
-                patch_result = fit_reference_patch(
-                    model,
-                    tokenizer,
-                    patcher,
-                    references,
-                    method="patchkv",
+                patch_result = (
+                    fit_references_fast(
+                        model,
+                        tokenizer,
+                        patcher,
+                        references,
+                        method="patchkv",
+                    )
+                    if model.device.type == "cuda"
+                    else fit_reference_patch(
+                        model,
+                        tokenizer,
+                        patcher,
+                        references,
+                        method="patchkv",
+                    )
+                )
+                patch_dir = output_dir / "patch_cache"
+                patch_dir.mkdir(parents=True, exist_ok=True)
+                torch.save(
+                    {layer: tensor.detach().cpu() for layer, tensor in patcher.patches.items()},
+                    patch_dir / f"{base_question.question_id}-{reference_set}.pt",
                 )
                 reference_count = len(references)
                 demo_text = next(
@@ -377,8 +414,16 @@ def run_stage_c(
     *,
     source_tiers: dict[str, str] | None = None,
     rules_reference_set: str = "default",
+    effective_ids: set[str] | None = None,
+    rules_patch_dir: Path | None = None,
 ) -> dict[str, Any]:
     metadata = run_metadata(model, tokenizer)
+    questions = [
+        question
+        for question in questions
+        if (source_tiers is None or source_tiers.get(question.source) != "none")
+        and (effective_ids is None or question.question_id in effective_ids)
+    ]
     questions = [
         *[
             variant
@@ -393,8 +438,6 @@ def run_stage_c(
     for question in questions:
         if not question.stale_answer:
             continue
-        if source_tiers is not None and source_tiers.get(question.source) == "none":
-            continue
         if question.source == SOURCE_RULES and question.notes.get("arrangement") not in {
             "modify",
             "withdraw",
@@ -402,13 +445,32 @@ def run_stage_c(
             continue
         patcher = Patcher(model)
         try:
-            patch_result, reference_count, removed = _fit_old_patch(
-                model,
-                tokenizer,
-                question,
-                patcher,
-                include_rule_demo=(question.source == SOURCE_RULES and rules_reference_set == "demonstration"),
-            )
+            if question.source == SOURCE_RULES and rules_patch_dir is not None:
+                base_id = str(question.notes.get("base_question_id", question.question_id))
+                patch_path = rules_patch_dir / f"{base_id}-{rules_reference_set}.pt"
+                if not patch_path.exists():
+                    raise FileNotFoundError(f"Missing reusable B3 patch for {base_id}: {patch_path}")
+                reusable = torch.load(patch_path, map_location="cpu")
+                for layer, tensor in reusable.items():
+                    patcher.set_patch(layer, tensor)
+                patch_result = PatchResult(
+                    patches={},
+                    stats=[],
+                    elapsed_seconds=0.0,
+                    method="reused_b3",
+                )
+                reference_count = 0
+                removed = 0
+            else:
+                patch_result, reference_count, removed = _fit_old_patch(
+                    model,
+                    tokenizer,
+                    question,
+                    patcher,
+                    include_rule_demo=(question.source == SOURCE_RULES and rules_reference_set == "demonstration"),
+                    cache_path=(output_dir / "reference_cache" / f"{question.question_id}-{rules_reference_set}.jsonl"),
+                )
+            patch_snapshot = dict(patcher.patches)
             messages: dict[str, list[Message]] = {
                 "full": build_state_messages(question, "full", tokenizer)[0],
                 "new": build_state_messages(question, "new", tokenizer)[0],
@@ -419,7 +481,8 @@ def run_stage_c(
             patcher.clear()
             scores["a"] = _score_messages(model, tokenizer, messages["full"], question)
             scores["c"] = _score_messages(model, tokenizer, messages["new"], question)
-            _fit_old_patch(model, tokenizer, question, patcher)
+            for layer, tensor in patch_snapshot.items():
+                patcher.set_patch(layer, tensor)
             b_messages = build_state_messages(question, "new", tokenizer)[0]
             scores["b"] = _score_messages(model, tokenizer, b_messages, question)
             q_recall: list[dict[str, float]] = []
@@ -451,7 +514,8 @@ def run_stage_c(
                     )[0]
                     method_scores[name] = score.sum_logprob
                     token_counts[name] = score.num_tokens
-                _fit_old_patch(model, tokenizer, question, patcher)
+                for layer, tensor in patch_snapshot.items():
+                    patcher.set_patch(layer, tensor)
                 for name, current_messages in (
                     ("b", new_messages),
                     ("d", none_messages),
