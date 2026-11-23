@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import csv
+import random
+import time
+from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -9,7 +12,6 @@ import torch
 
 from seahaze.constants import BOOTSTRAP_SAMPLES, SEED, SOURCE_RULES
 from seahaze.decisions import stage_b_decision, stage_c_decision
-from seahaze.fast_patching import fit_references_fast
 from seahaze.inputs import build_state_messages
 from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
 from seahaze.patch_references import references_for_sessions
@@ -27,6 +29,23 @@ def _write_rows(path: Path, rows: list[dict[str, Any]]) -> None:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]) if rows else ["question_id"])
         writer.writeheader()
         writer.writerows(rows)
+
+
+def _append_rows(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    existing: list[dict[str, Any]] = []
+    if path.exists():
+        with path.open("r", encoding="utf-8", newline="") as handle:
+            existing = list(csv.DictReader(handle))
+    fieldnames: list[str] = []
+    for row in [*existing, *rows]:
+        for key in row:
+            if key not in fieldnames:
+                fieldnames.append(key)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows([*existing, *rows])
 
 
 def _fit_old_patch(
@@ -70,22 +89,12 @@ def _fit_old_patch_with_mode(
     )
     if not references:
         raise ValueError(f"No non-leaking references for {question.question_id}")
-    result = (
-        fit_references_fast(
-            model,
-            tokenizer,
-            patcher,
-            references,
-            method="patchkv",
-        )
-        if model.device.type == "cuda"
-        else fit_reference_patch(
-            model,
-            tokenizer,
-            patcher,
-            references,
-            method="patchkv",
-        )
+    result = fit_reference_patch(
+        model,
+        tokenizer,
+        patcher,
+        references,
+        method="patchkv",
     )
     return result, len(references), removed
 
@@ -133,15 +142,42 @@ def run_stage_b(
     effective_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     metadata = run_metadata(model, tokenizer)
+    rules_summary = None
+    rules_questions = [
+        question
+        for question in questions
+        if question.source == SOURCE_RULES
+        and (source_tiers is None or source_tiers.get(SOURCE_RULES) != "none")
+        and (effective_ids is None or question.question_id in effective_ids)
+    ]
+    if rules_questions:
+        rules_summary = _run_rules_b3(
+            model,
+            tokenizer,
+            rules_questions,
+            output_dir,
+            side_effect_prompts=side_effect_prompts,
+        )
+    csv_path = output_dir / "stage_b_scores.csv"
     rows: list[dict[str, Any]] = []
-    for question in questions:
+    if csv_path.exists():
+        with csv_path.open("r", encoding="utf-8", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+    initial_row_count = len(rows)
+    completed = {str(row.get("question_id")) for row in rows}
+    selected_questions = _select_other_questions(
+        questions,
+        source_tiers=source_tiers,
+        effective_ids=effective_ids,
+    )
+    for question in selected_questions:
         if not question.stale_answer:
+            continue
+        if question.question_id in completed:
             continue
         if source_tiers is not None and source_tiers.get(question.source) == "none":
             continue
         if effective_ids is not None and question.question_id not in effective_ids:
-            continue
-        if question.source == SOURCE_RULES:
             continue
         patcher = Patcher(model)
         try:
@@ -181,7 +217,10 @@ def run_stage_b(
             )
         finally:
             patcher.close()
-    _write_rows(output_dir / "stage_b_scores.csv", rows)
+        _append_rows(csv_path, rows[initial_row_count:])
+        completed.add(question.question_id)
+        initial_row_count = len(rows)
+    _append_rows(csv_path, rows[initial_row_count:])
     summary: dict[str, Any] = {"metadata": metadata, "sources": {}}
     for source in sorted({row["source"] for row in rows}):
         selected = [row for row in rows if row["source"] == source]
@@ -209,24 +248,39 @@ def run_stage_b(
             "side_effect_abs": side_effect_abs,
             "decision": decision,
         }
-    rules_questions = [
-        question
-        for question in questions
-        if question.source == SOURCE_RULES
-        and (source_tiers is None or source_tiers.get(SOURCE_RULES) != "none")
-        and (effective_ids is None or question.question_id in effective_ids)
-    ]
-    if rules_questions:
-        summary["sources"][SOURCE_RULES] = _run_rules_b3(
-            model,
-            tokenizer,
-            rules_questions,
-            output_dir,
-            side_effect_prompts=side_effect_prompts,
-        )
+    if rules_summary is not None:
+        summary["sources"][SOURCE_RULES] = rules_summary
     write_json(output_dir / "stage_b_summary.json", summary)
     write_stage_note(output_dir, "b", summary, metadata)
     return summary
+
+
+def _select_other_questions(
+    questions: list[Question],
+    *,
+    source_tiers: dict[str, str] | None,
+    effective_ids: set[str] | None,
+) -> list[Question]:
+    grouped: dict[str, list[Question]] = defaultdict(list)
+    for question in questions:
+        if question.source == SOURCE_RULES:
+            continue
+        if source_tiers is not None and source_tiers.get(question.source) == "none":
+            continue
+        if effective_ids is not None and question.question_id not in effective_ids:
+            continue
+        grouped[question.source].append(question)
+    rng = random.Random(SEED)
+    ordered_sources = (
+        "pippa_state",
+        "knowledge_update_distractor",
+        "knowledge_update_oracle",
+    )
+    selected: list[Question] = []
+    for source in ordered_sources:
+        values = grouped.get(source, [])
+        selected.extend(rng.sample(values, min(20, len(values))) if values else [])
+    return selected
 
 
 def _run_rules_b3(
@@ -237,13 +291,25 @@ def _run_rules_b3(
     *,
     side_effect_prompts: Sequence[tuple[Sequence[Message], str]],
 ) -> dict[str, Any]:
+    csv_path = output_dir / "stage_b_rules_b3.csv"
     rows: list[dict[str, Any]] = []
+    if csv_path.exists():
+        with csv_path.open("r", encoding="utf-8", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+    initial_row_count = len(rows)
+    completed = {
+        (row.get("base_question_id"), row.get("reference_set"))
+        for row in rows
+    }
     demonstration_stats = []
     for reference_set in ("default", "demonstration"):
         include_demo = reference_set == "demonstration"
         for base_question in questions:
+            if (base_question.question_id, reference_set) in completed:
+                continue
             patcher = Patcher(model)
             try:
+                reference_start = time.monotonic()
                 references, removed = references_for_sessions(
                     model,
                     tokenizer,
@@ -257,22 +323,13 @@ def _run_rules_b3(
                 )
                 if not references:
                     raise ValueError(f"No non-leaking references for {base_question.question_id}")
-                patch_result = (
-                    fit_references_fast(
-                        model,
-                        tokenizer,
-                        patcher,
-                        references,
-                        method="patchkv",
-                    )
-                    if model.device.type == "cuda"
-                    else fit_reference_patch(
-                        model,
-                        tokenizer,
-                        patcher,
-                        references,
-                        method="patchkv",
-                    )
+                reference_generation_seconds = time.monotonic() - reference_start
+                patch_result = fit_reference_patch(
+                    model,
+                    tokenizer,
+                    patcher,
+                    references,
+                    method="patchkv",
                 )
                 patch_dir = output_dir / "patch_cache"
                 patch_dir.mkdir(parents=True, exist_ok=True)
@@ -318,6 +375,7 @@ def _run_rules_b3(
                             "reference_count": reference_count,
                             "leaking_removed": removed,
                             "patch_seconds": patch_result.elapsed_seconds,
+                            "reference_generation_seconds": reference_generation_seconds,
                             "patch_bytes": patcher.bytes_used(),
                             "none_margin": none_score.margin,
                             "patch_margin": patch_score.margin,
@@ -329,7 +387,10 @@ def _run_rules_b3(
                     )
             finally:
                 patcher.close()
-    _write_rows(output_dir / "stage_b_rules_b3.csv", rows)
+            _append_rows(csv_path, rows[initial_row_count:])
+            completed.add((base_question.question_id, reference_set))
+            initial_row_count = len(rows)
+    _append_rows(csv_path, rows[initial_row_count:])
     summary: dict[str, Any] = {
         "reference_sets": {},
         "phrases": {},

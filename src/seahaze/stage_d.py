@@ -20,7 +20,6 @@ from seahaze.constants import (
 )
 from seahaze.decisions import stage_d_decision
 from seahaze.estimator import EstimatorMemory
-from seahaze.fast_patching import fit_references_fast
 from seahaze.inputs import build_state_messages, pippa_eval_window
 from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
 from seahaze.patch_references import references_for_sessions
@@ -96,24 +95,13 @@ def _fit_session(
     )
     if not references:
         raise ValueError(f"No patch references after leakage filtering: {question.question_id}")
-    result = (
-        fit_references_fast(
-            model,
-            tokenizer,
-            patcher,
-            references,
-            method=method,
-            memory=memory,
-        )
-        if model.device.type == "cuda"
-        else fit_reference_patch(
-            model,
-            tokenizer,
-            patcher,
-            references,
-            method=method,
-            memory=memory,
-        )
+    result = fit_reference_patch(
+        model,
+        tokenizer,
+        patcher,
+        references,
+        method=method,
+        memory=memory,
     )
     return result, removed
 
