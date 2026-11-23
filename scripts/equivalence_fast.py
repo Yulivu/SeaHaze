@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 from pathlib import Path
 
@@ -60,6 +61,12 @@ def main() -> int:
                 question.stale_answer or "",
                 question.candidate_frame,
             )
+            old_patches = {layer: tensor.detach().cpu().clone() for layer, tensor in old_patcher.patches.items()}
+            old_seconds = old_result.elapsed_seconds
+        del old_result
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         with Patcher(model) as fast_patcher:
             fast_result = fit_references_fast(
                 model,
@@ -78,8 +85,8 @@ def main() -> int:
                 question.candidate_frame,
             )
         layer_errors = []
-        for layer in sorted(old_patcher.patches):
-            old = old_patcher.patches[layer].float()
+        for layer in sorted(old_patches):
+            old = old_patches[layer].float()
             new = fast_patcher.patches[layer].float()
             layer_errors.append(
                 {
@@ -93,7 +100,7 @@ def main() -> int:
             {
                 "question_id": question.question_id,
                 "source": question.source,
-                "old_seconds": old_result.elapsed_seconds,
+                "old_seconds": old_seconds,
                 "fast_seconds": fast_result.elapsed_seconds,
                 "max_patch_relative_error": max(row["relative_error"] for row in layer_errors),
                 "m_difference": fast_score.margin - old_score.margin,
