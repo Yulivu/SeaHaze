@@ -186,6 +186,11 @@
       "sha256": "2ba1f821d60387c3ba4cba1d4c687dfa77c18703d4c5e09b4ddce145e02f392a"
     },
     {
+      "bytes": 1207,
+      "path": "scripts/gpu_smoke.py",
+      "sha256": "f6c5b3acc2be859d6fbce462194b280589d268967dfbcf3c7f6e3659247021c3"
+    },
+    {
       "bytes": 1713,
       "path": "scripts/make_code_manifest.py",
       "sha256": "abff36acdcbd093a4013be3b086e3bd285490fbf8289d066043ddddfa3f98171"
@@ -421,5 +426,5 @@
       "sha256": "2981ff0374640c98cb6b5a8adb225d0b9bcdbf306f689c4a2b316224451233e9"
     }
   ],
-  "tree_sha256": "cbe50cf473e87a1f03bdc582d1d1d1260c1529d22ab2f3c6f67c601cd0adcb9c"
+  "tree_sha256": "34f347038879c4c0b01b7ba6a56d780f1f5e918cc7b5c0e5e76a596d4850be61"
 }
