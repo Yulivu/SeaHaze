@@ -310,7 +310,12 @@ def _run_rules_b3(
     demonstration_cache = output_dir / "reference_cache"
     for reference_set in ("demonstration", "default"):
         include_demo = reference_set == "demonstration"
-        for base_question in questions:
+        reference_questions = (
+            questions
+            if include_demo
+            else [question for question in questions if question.notes.get("arrangement") == "hold"]
+        )
+        for base_question in reference_questions:
             if (base_question.question_id, reference_set) in completed:
                 continue
             patcher = Patcher(model)
@@ -415,6 +420,7 @@ def _run_rules_b3(
     }
     for reference_set in ("default", "demonstration"):
         selected = [row for row in rows if row["reference_set"] == reference_set]
+        segment_count = len({row["base_question_id"] for row in selected})
         paraphrase = [row for row in selected if str(row["trigger_variant"]).startswith("paraphrase-")]
         all_rows = selected
         patch_mean = bootstrap_mean(
@@ -444,6 +450,7 @@ def _run_rules_b3(
             side_effect_abs=0.0,
         )
         summary["reference_sets"][reference_set] = {
+            "segment_count": segment_count,
             "all": {
                 "delta_patch": patch_mean,
                 "delta_context": context_mean,
