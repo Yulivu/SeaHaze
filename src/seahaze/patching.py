@@ -83,11 +83,12 @@ class Patcher:
             return
         if patch.ndim != 2:
             raise ValueError("patch must be a matrix")
-        self.patches[layer] = patch.float()
+        self.patches[layer] = patch.to(device=self.model.device, dtype=torch.float32)
 
     def add_patch(self, layer: int, delta: torch.Tensor) -> None:
         current = self.patches.get(layer)
-        self.patches[layer] = delta.float() if current is None else (current + delta.float())
+        value = delta.to(device=self.model.device, dtype=torch.float32)
+        self.patches[layer] = value if current is None else (current + value)
 
     def clear(self) -> None:
         self.patches.clear()
