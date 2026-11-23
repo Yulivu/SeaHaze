@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from seahaze.constants import BOOTSTRAP_SAMPLES, SEED
+from seahaze.constants import BOOTSTRAP_SAMPLES, SEED, SOURCE_RULES
 from seahaze.decisions import stage_b_decision, stage_c_decision
 from seahaze.inputs import build_state_messages
 from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
@@ -85,11 +85,16 @@ def run_stage_b(
     output_dir: Path,
     *,
     side_effect_prompts: Sequence[tuple[Sequence[Message], str]] = (),
+    source_tiers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     metadata = run_metadata(model, tokenizer)
     rows: list[dict[str, Any]] = []
     for question in questions:
         if not question.stale_answer:
+            continue
+        if source_tiers is not None and source_tiers.get(question.source) == "none":
+            continue
+        if question.source == SOURCE_RULES and question.notes.get("arrangement") != "hold":
             continue
         patcher = Patcher(model)
         try:
@@ -124,6 +129,7 @@ def run_stage_b(
                     "context_input_tokens": old_tokens,
                     "fallbacks": sum(bool(stat.fallback) for stat in patch_result.stats),
                     "run_commit": metadata["commit"],
+                    "source_tier": (source_tiers or {}).get(question.source, "unclassified"),
                 }
             )
         finally:
@@ -186,12 +192,21 @@ def run_stage_c(
     tokenizer,
     questions: list[Question],
     output_dir: Path,
+    *,
+    source_tiers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     metadata = run_metadata(model, tokenizer)
     rows: list[dict[str, Any]] = []
     recall_rows: list[dict[str, Any]] = []
     for question in questions:
         if not question.stale_answer:
+            continue
+        if source_tiers is not None and source_tiers.get(question.source) == "none":
+            continue
+        if question.source == SOURCE_RULES and question.notes.get("arrangement") not in {
+            "modify",
+            "withdraw",
+        }:
             continue
         patcher = Patcher(model)
         try:
@@ -281,6 +296,7 @@ def run_stage_c(
                     "a_stale_b_current": int(scores["a"].margin <= 0 < scores["b"].margin),
                     "a_current_b_stale": int(scores["a"].margin > 0 >= scores["b"].margin),
                     "run_commit": metadata["commit"],
+                    "source_tier": (source_tiers or {}).get(question.source, "unclassified"),
                 }
             )
             patch_numerator = sum(item["patch_minus_window_sum"] for item in q_recall)
@@ -296,6 +312,7 @@ def run_stage_c(
                         "patch_minus_window_sum": patch_numerator,
                         "full_minus_window_sum": denominator,
                         "run_commit": metadata["commit"],
+                        "source_tier": (source_tiers or {}).get(question.source, "unclassified"),
                     }
                 )
         finally:

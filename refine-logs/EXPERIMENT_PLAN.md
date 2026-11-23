@@ -15,12 +15,11 @@
 2. Download selected datasets and models into project staging.
 3. Verify manifests, then publish approved raw dataset revisions.
 4. Run model-independent tests and an infrastructure smoke.
-5. Choose whichever of GPU0/GPU1 has no heavy process. Never preempt or use
-   GPU2/GPU3.
-6. If only one allowed GPU is free, run A -> B -> C -> D serially.
-7. If a second allowed GPU becomes free, run A on the first free GPU and
-   B1/B2 on the second; never require a specific physical GPU when another
-   allowed GPU is free.
+5. Choose an allowed GPU0/1 with at least 24 GB free memory; sharing is
+   permitted.
+6. If only one allowed GPU has headroom, run A -> B -> C -> D serially.
+7. If both have headroom, run A on one and Batch-1 B2/SQuAD checks on the
+   other.
 
 ## Formal run inputs
 
@@ -35,6 +34,71 @@
   rule. The stale-rate thresholds remain `>= 0.15` and interval lower bound
   `>= 0.08`.
 
+## Stage D settings
+
+Batch 1 runs:
+
+1. cumulative statistics;
+3. no-prior residual writing: **main method**;
+6. independent per-session patches summed afterward.
+
+Batch 2 reserves hard null-space protection and global forgetting with
+`mu=0.5`. Global forgetting with `mu=0.9` is not run at all. Directional
+forgetting is retained only for the equivalence self-check.
+
+## Ritual-rule source
+
+The 2026-11-23 supplement adds `ritual_rules` as the first-priority source:
+
+- two ritual types (`goodnight`, `return`);
+- three arrangements (`hold`, `modify`, `withdraw`);
+- 60 PIPPA conversations, ten in each type-by-arrangement cell;
+- four token-balanced sessions before evaluation;
+- OOC rule insertion in sessions 1 and, when applicable, 3;
+- fixed ideal and append-only system-prompt controls.
+
+Stage A uses first-session rule visibility as the effective-question condition
+and reports error rates by arrangement and in total. Stage B3 uses hold only.
+Stage C uses modify and withdraw. Batch-1 Stage D uses 18 ritual conversations,
+three from each cell. Batch 2 reserves knowledge updates and PIPPA state.
+
+## Batch split
+
+Only Batch 1 is authorized in this round:
+
+- A: ritual rules (60), PIPPA state (maximum 100), knowledge update with
+  oracle and short-distractor histories, refusal check; no MAB.
+- B: B2 equivalence and 20 SQuAD no-cache checks; no B1 owner reproduction.
+- C: sources entering from A's headroom or gray-zone rule.
+- D: ritual rules only, 18 conversations, settings 1/3/6, controls full
+  context, last session, fixed ideal, fixed append.
+
+Batch 2 remains blocked:
+
+- owner reproduction B1;
+- MAB A-C;
+- D knowledge update (16) and PIPPA state (8);
+- D settings 2/4 and recursive-summary/BM25 controls.
+
+## Stage D comparison scope
+
+- Batch 1 ritual rules: 18 conversations, three per cell, settings 1/3/6.
+- Batch 2 is not part of this run.
+
+The Batch 1 D gate is:
+
+- `D-R`: no-prior rule error rate minus full-context rule error rate has a
+  paired interval upper bound below zero.
+
+D-1/D-2 are reserved for Batch 2.
+
+## Gray-zone transition
+
+A source with effective questions `>= 20` and stale/rule error rate in
+`[0.10, 0.15)` is a gray-zone source and enters B3/C with the gray label.
+Headroom uses the original `>= 0.15` and interval-low `>= 0.08` rule. If all
+sources are below `0.10`, stop.
+
 ## Stage A preflight
 
 Before any Stage A forward scoring:
@@ -47,17 +111,11 @@ Before any Stage A forward scoring:
    `meta-llama/Llama-3.1-8B-Instruct`; if the fallback is unavailable, stop
    before Stage A and report.
 
-## Context budget ladder
+## Context budget
 
-Stage A scores the original `none`, `old`, `new`, and `full` inputs, plus
-`full_4k`, `full_8k`, and `full_16k` report-only truncations. Truncation drops
-oldest history first and always retains the persona and question. Only the
-original full-context result participates in the A decision.
-
-Stage D adds `full_context_4k`, `full_context_8k`, and `full_context_16k`
-beside the original `full_context` control. Each budget is measured on both
-state and old-event recall, but only the original full-context result is used
-in D-1.
+The added 2026-11-23 taskbook supersedes the earlier 4K/8K/16K ladder. Use
+only the original P0b full-context setting: at most 24K tokens, no YaRN, and
+no longer-context extensions in this round.
 
 ## Gate execution
 
@@ -85,8 +143,7 @@ start the next stage.
 
 Only after measuring smoke write time:
 
-1. Drop Stage D PIPPA.
-2. Reduce knowledge-update questions from 40 to 32.
-3. Reduce old-event recall probes from five to three per session.
+1. Reduce Batch-1 ritual D from 18 to 12 conversations.
+2. Reduce old-event recall probes from five to three per session.
 
 Every applied shrinkage is recorded in the run metadata.

@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from pathlib import Path
 
 import torch
 
 from seahaze.estimator import directional_forget, solve_layer
+from seahaze.rules import prepare_ritual_questions
 
 
 @dataclass(frozen=True)
@@ -13,6 +15,115 @@ class CheckResult:
     name: str
     passed: bool
     detail: str
+
+
+def _relative(left: torch.Tensor, right: torch.Tensor) -> float:
+    return float(torch.linalg.vector_norm(left - right) / torch.linalg.vector_norm(right).clamp_min(1e-12))
+
+
+def estimator_equivalence_check() -> list[CheckResult]:
+    torch.manual_seed(20261122)
+    results = []
+    m, d = 64, 8
+    for trial in range(2):
+        first_keys = torch.randn(80, m)
+        first_keys /= torch.linalg.vector_norm(first_keys, dim=1, keepdim=True)
+        second_keys = torch.randn(80, m)
+        second_keys /= torch.linalg.vector_norm(second_keys, dim=1, keepdim=True)
+        first_targets = torch.randn(80, d)
+        second_targets = torch.randn(80, d)
+        first = solve_layer(
+            first_keys,
+            first_targets,
+            torch.zeros(m, m),
+            lambda0=1e-6,
+        )
+        residual = second_targets - second_keys @ first.delta.T
+        memory = first_keys.T @ first_keys
+        no_prior = solve_layer(
+            second_keys,
+            residual,
+            torch.zeros(m, m),
+            lambda0=1e-6,
+        )
+        directional = solve_layer(
+            second_keys,
+            residual,
+            directional_forget(memory, second_keys, mu=0.0, energy=1.0),
+            lambda0=1e-6,
+        )
+        error = _relative(no_prior.delta, directional.delta)
+        results.append(
+            CheckResult(
+                f"directional_no_prior_equivalence_{trial + 1}",
+                error < 1e-4,
+                f"relative_error={error:.8f}",
+            )
+        )
+    return results
+
+
+def independent_singleton_check() -> CheckResult:
+    torch.manual_seed(20261122)
+    keys = torch.randn(24, 32)
+    targets = torch.randn(24, 8)
+    base = solve_layer(keys, targets, torch.zeros(32, 32), lambda0=1e-6).delta
+    independent = solve_layer(
+        keys,
+        targets,
+        torch.zeros(32, 32),
+        lambda0=1e-6,
+    ).delta
+    error = _relative(independent, base)
+    return CheckResult(
+        "independent_add_single_session_identity",
+        error < 1e-7,
+        f"relative_error={error:.8f}",
+    )
+
+
+def rules_construction_check(
+    tokenizer,
+    *,
+    pippa_path: Path,
+    phrase_path: Path,
+) -> tuple[list[CheckResult], list[str]]:
+    questions, report = prepare_ritual_questions(
+        tokenizer,
+        pippa_path=pippa_path,
+        phrase_path=phrase_path,
+    )
+    counts = report["group_counts"]
+    group_ok = all(value == 10 for value in counts.values())
+    trigger_leaks = sum(not bool(question.notes.get("base_history_trigger_free")) for question in questions)
+    examples = []
+    for question in questions[:5]:
+        sequence = [
+            (
+                message.role,
+                message.content[:50],
+                "OOC" if message.content.startswith("(OOC:") else "history",
+            )
+            for session in question.all_sessions
+            for message in session.messages
+        ]
+        examples.append(
+            f"{question.question_id} {question.notes['ritual_type']} "
+            f"{question.notes['arrangement']} sessions="
+            f"{[len(session.messages) for session in question.all_sessions]} "
+            f"sequence={sequence}"
+        )
+    return (
+        [
+            CheckResult("rules_60_equal_cells", group_ok, str(counts)),
+            CheckResult(
+                "rules_no_trigger_in_history",
+                trigger_leaks == 0,
+                f"leaks={trigger_leaks}",
+            ),
+        ],
+        examples,
+    )
 
 
 def _write_session(

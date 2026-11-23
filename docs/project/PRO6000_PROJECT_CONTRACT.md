@@ -89,12 +89,12 @@ GPU0  GPU-78066ba6-1d3d-7e54-0312-882b96d49650
 GPU1  GPU-c2bb592a-88ad-a45a-fdb7-f174dbdc81d9
 ```
 
-GPU2 and GPU3 are forbidden. At the 2026-11-22 read-only preflight, GPU0 was
-carrying a vLLM engine; GPU1 later became free. At each experiment launch,
-select whichever of GPU0/GPU1 is free. A later preflight must still confirm
-clean state. If only one allowed GPU is free, run A -> B -> C -> D serially; if
-two are free, run A on one and B1/B2 on the other. This project will not kill
-or preempt anyone else's process.
+GPU2 and GPU3 are forbidden. GPU0/1 may be shared with other users. Select an
+allowed GPU with sufficient headroom, preferring GPU1 when both qualify. A
+later preflight must confirm the UUID and available memory. If only one allowed
+GPU has headroom, run A -> B -> C -> D serially; if two do, run A on one and
+Batch-1 B2/SQuAD checks on the other. This project will not kill or preempt
+anyone else's process.
 
 Environment lock: project venv at
 `/data/yuli/projects/ACL_SeaHaze/envs/acl-seahaze`, with package and CUDA

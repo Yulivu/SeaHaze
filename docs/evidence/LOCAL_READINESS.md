@@ -7,7 +7,7 @@ Date: 2026-11-22
 - Python: 3.12.16
 - PyTorch: 2.6.0 (CPU on macOS)
 - Transformers: 4.57.1
-- Tests: 15 passed
+- Tests: 20 passed
 - Ruff, compileall, workspace validation, and portable-path scan passed
 - Directional estimator toy test: four of four assertions passed
 - Tiny-model zero-patch hook identity: passed
@@ -21,7 +21,8 @@ Date: 2026-11-22
 - Transformers: 4.57.1
 - Datasets: 4.4.1
 - Accelerate: 1.12.0
-- Remote tests after the supplementary pre-run changes: 15 passed
+- Remote tests after the previous pre-run changes: 15 passed; the latest
+  Batch-1-only changes are not yet synced or run remotely.
 - Remote Ruff and estimator toy checks: passed
 - Official PatchKV commit:
   `fd9f49063b905aea22b2d6d3cc429795fd1bea5b`
@@ -39,7 +40,7 @@ Date: 2026-11-22
 
 Experiment execution still requires explicit user approval.
 
-The supplementary pre-run rules add the refusal check, 20-question threshold,
-context-budget ladders, commit-bearing result notes, free-GPU scheduling, and
-per-stage gate exits. They are implemented, committed, and tested locally and
-on Pro6000.
+The latest Batch-1 changes add ritual-rule construction, no-prior main-method
+selection, gray-zone transition, first-batch D controls, shared-GPU headroom
+scheduling, and two new preflight checks. They are implemented and tested
+locally but are not yet synced to Pro6000.

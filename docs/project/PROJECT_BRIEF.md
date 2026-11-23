@@ -26,6 +26,8 @@ behavior, or arbitrary model families.
 - LongMemEval cleaned: knowledge-update questions, oracle and 115K histories.
 - MemoryAgentBench: FactConsolidation single-hop, shortest length.
 - PIPPA deduplicated: state-change location and time questions.
+- Triggered ritual-rule source derived from PIPPA: 60 conversations, two ritual
+  types by three arrangements, with fixed-system-prompt controls.
 - SQuAD: owner reproduction and transfer only.
 - PatchKV official code: `cusasak/PatchKV`, commit pinned in the project
   configuration.

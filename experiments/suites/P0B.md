@@ -58,6 +58,7 @@ and performs the 50-message refusal check before scoring:
   --model "$PROJECT_DATA/models/staging/qwen3-8b/b968826d9c46dd6066d109eabc6255188de91218" \
   --prepared "$PROJECT_DATA/data/processed/p0b_questions.jsonl" \
   --pippa "$RAW_DATA/pippa/6412b0cae4d879b678e7a33df3ba076b9581f4d4/pippa_deduped.jsonl" \
+  --sources ritual_rules pippa_state knowledge_update_oracle knowledge_update_distractor \
   --output "$PROJECT_DATA/runs/stage_a/<run-id>"
 ```
 
@@ -69,5 +70,6 @@ After each stage, run the gate. Exit code `2` stops the sequence:
   "$PROJECT_DATA/runs/stage_a/<run-id>" --stage a --require-pass
 ```
 
-If only one allowed GPU is free, run A -> B -> C -> D serially. If a second
-allowed GPU is free, run A on one and B1/B2 on the other. Never use GPU2/GPU3.
+If only one allowed GPU has headroom, run A -> B -> C -> D serially. If two
+do, run A on one and Batch-1 B2/SQuAD checks on the other. B1 is Batch 2.
+Never use GPU2/GPU3.

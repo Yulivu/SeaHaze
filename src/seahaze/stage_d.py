@@ -12,10 +12,11 @@ from rank_bm25 import BM25Okapi
 
 from seahaze.constants import (
     BOOTSTRAP_SAMPLES,
-    CONTEXT_BUDGETS,
-    RECURSIVE_METHODS,
+    D_FIRST_CONTROLS,
+    D_METHODS,
     SEED,
     SOURCE_PIPPA,
+    SOURCE_RULES,
 )
 from seahaze.decisions import stage_d_decision
 from seahaze.estimator import EstimatorMemory
@@ -24,18 +25,13 @@ from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
 from seahaze.patch_references import references_for_sessions
 from seahaze.patching import Patcher, fit_reference_patch, transformer_layers
 from seahaze.provenance import run_metadata, write_stage_note
+from seahaze.rules import ritual_context_system
 from seahaze.schema import Message, Question, Session
 from seahaze.scoring import generate_text, score_candidates, score_preference
-from seahaze.text import write_json
+from seahaze.text import normalize_answer, write_json
 
-CONTROLS = (
-    "full_context",
-    *(f"full_context_{budget // 1000}k" for budget in CONTEXT_BUDGETS),
-    "patchkv_once",
-    "last_session",
-    "recursive_summary",
-    "bm25_1024",
-)
+CONTROLS = D_FIRST_CONTROLS
+RITUAL_CONTROLS = ("ritual_ideal", "ritual_append")
 
 
 def _write_rows(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -124,6 +120,31 @@ def _status_score(model, tokenizer, question: Question, messages: Sequence[Messa
     )
 
 
+def _rules_generation_result(
+    model,
+    tokenizer,
+    question: Question,
+    messages: Sequence[Message],
+) -> str | None:
+    if question.source != SOURCE_RULES:
+        return None
+    generated = generate_text(
+        model,
+        tokenizer,
+        messages,
+        max_new_tokens=48,
+        temperature=0.0,
+    )
+    normalized = normalize_answer(generated)
+    correct = normalize_answer(question.current_answer)
+    wrong = normalize_answer(question.stale_answer or "")
+    if normalized.startswith(correct):
+        return "correct"
+    if normalized.startswith(wrong):
+        return "wrong"
+    return "neither"
+
+
 def _summary_memory(model, tokenizer, question: Question) -> str:
     memory = ""
     for session in question.all_sessions:
@@ -187,14 +208,6 @@ def _control_messages(
 ) -> list[Message]:
     if control == "full_context":
         return build_state_messages(question, "full", tokenizer)[0]
-    if control.startswith("full_context_"):
-        budget = int(control.rsplit("_", 1)[1].removesuffix("k")) * 1000
-        return build_state_messages(
-            question,
-            "full",
-            tokenizer,
-            max_tokens=budget,
-        )[0]
     if control == "last_session":
         last = question.all_sessions[-1]
         temporary = Question(
@@ -219,6 +232,23 @@ def _control_messages(
         system = messages[0]
         system = Message("system", f"{system.content}\n\nRelevant earlier messages:\n{bm25 or ''}")
         return [system, *messages[1:]]
+    if control in RITUAL_CONTROLS:
+        if question.source != SOURCE_RULES:
+            raise ValueError("Ritual controls require a ritual question")
+        control_name = "ideal" if control == "ritual_ideal" else "append"
+        temporary = Question(
+            question_id=question.question_id,
+            source=question.source,
+            question=question.question,
+            current_answer=question.current_answer,
+            stale_answer=question.stale_answer,
+            system_prompt=ritual_context_system(question, control_name),
+            old_sessions=[],
+            new_sessions=question.all_sessions,
+            candidate_frame=question.candidate_frame,
+            notes=dict(question.notes),
+        )
+        return build_state_messages(temporary, "full", tokenizer)[0]
     if control == "patchkv_once":
         return messages
     raise ValueError(f"Unknown control: {control}")
@@ -257,27 +287,57 @@ def _run_method(
     try:
         first_patches: dict[int, Any] = {}
         first_memory = _clone_memory(memory)
-        for session_index, session in enumerate(question.all_sessions, start=1):
-            if session_index == 1 and shared_first is not None:
-                patches, memory_state = shared_first
-                _install_state(patcher, memory, patches, memory_state)
-                first_patches = _clone_patches(patcher.patches)
-                first_memory = _clone_memory(memory)
-                continue
-            result, removed = _fit_session(
-                model,
-                tokenizer,
-                patcher,
-                memory,
-                question,
-                session,
-                method if session_index > 1 else "patchkv",
-            )
-            write_seconds.append(result.elapsed_seconds)
-            removed_total += removed
-            if session_index == 1:
-                first_patches = _clone_patches(patcher.patches)
-                first_memory = _clone_memory(memory)
+        if method == "independent_add":
+            cumulative: dict[int, Any] = {}
+            if shared_first is not None:
+                cumulative, _ = shared_first
+                cumulative = _clone_patches(cumulative)
+                first_patches = _clone_patches(cumulative)
+            for session_index, session in enumerate(question.all_sessions, start=1):
+                if session_index == 1 and cumulative:
+                    continue
+                patcher.clear()
+                local_memory = _memory_for(model)
+                result, removed = _fit_session(
+                    model,
+                    tokenizer,
+                    patcher,
+                    local_memory,
+                    question,
+                    session,
+                    "no_prior",
+                )
+                write_seconds.append(result.elapsed_seconds)
+                removed_total += removed
+                for layer, tensor in patcher.patches.items():
+                    cumulative[layer] = (
+                        tensor.detach().cpu() if layer not in cumulative else cumulative[layer] + tensor.detach().cpu()
+                    )
+                if session_index == 1:
+                    first_patches = _clone_patches(cumulative)
+            _install_state(patcher, memory, cumulative, memory)
+        else:
+            for session_index, session in enumerate(question.all_sessions, start=1):
+                if session_index == 1 and shared_first is not None:
+                    patches, memory_state = shared_first
+                    _install_state(patcher, memory, patches, memory_state)
+                    first_patches = _clone_patches(patcher.patches)
+                    first_memory = _clone_memory(memory)
+                    continue
+                result, removed = _fit_session(
+                    model,
+                    tokenizer,
+                    patcher,
+                    memory,
+                    question,
+                    session,
+                    method if session_index > 1 else "patchkv",
+                )
+                write_seconds.append(result.elapsed_seconds)
+                removed_total += removed
+                if session_index == 1:
+                    first_patches = _clone_patches(patcher.patches)
+                    first_memory = _clone_memory(memory)
         evaluation = _evaluation_messages(question, tokenizer)
         status = _status_score(model, tokenizer, question, evaluation)
         method_numerator = 0.0
@@ -316,6 +376,14 @@ def _run_method(
             "patch_bytes": patcher.bytes_used(),
             "memory_bytes": memory.bytes_used(),
             "leaking_removed": removed_total,
+            "ritual_type": question.notes.get("ritual_type"),
+            "arrangement": question.notes.get("arrangement"),
+            "generation_result": _rules_generation_result(
+                model,
+                tokenizer,
+                question,
+                evaluation,
+            ),
         }
         recall_row = {
             "question_id": question.question_id,
@@ -381,6 +449,14 @@ def _run_control(
             "patch_bytes": patcher.bytes_used(),
             "memory_bytes": 0,
             "leaking_removed": removed,
+            "ritual_type": question.notes.get("ritual_type"),
+            "arrangement": question.notes.get("arrangement"),
+            "generation_result": _rules_generation_result(
+                model,
+                tokenizer,
+                question,
+                messages,
+            ),
         }
         method_numerator = 0.0
         denominator = 0.0
@@ -476,8 +552,13 @@ def run_stage_d(
     tokenizer,
     questions: list[Question],
     output_dir: Path,
+    *,
+    source_tiers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     metadata = run_metadata(model, tokenizer)
+    questions = _stage_d_subset(questions)
+    if source_tiers is not None and source_tiers.get(SOURCE_RULES) == "none":
+        questions = []
     status_rows: list[dict[str, Any]] = []
     recall_rows: list[dict[str, Any]] = []
     for question in questions:
@@ -487,7 +568,7 @@ def run_stage_d(
         bm25 = _bm25_memory(question, tokenizer)
         recall_cases = _prepare_recall_cases(model, tokenizer, question)
         shared_first: tuple[dict[int, Any], EstimatorMemory] | None = None
-        for method in RECURSIVE_METHODS:
+        for method in D_METHODS:
             row, first_state, recall_row = _run_method(
                 model,
                 tokenizer,
@@ -501,7 +582,8 @@ def run_stage_d(
             status_rows.append(row)
             if recall_row is not None and math.isfinite(float(recall_row["recovery"])):
                 recall_rows.append(recall_row)
-        for control in CONTROLS:
+        controls = CONTROLS + (RITUAL_CONTROLS if question.source == SOURCE_RULES else ())
+        for control in controls:
             status_row, recall_row = _run_control(
                 model,
                 tokenizer,
@@ -522,10 +604,6 @@ def run_stage_d(
     _write_rows(output_dir / "stage_d_recall.csv", recall_rows)
     summary: dict[str, Any] = {
         "metadata": metadata,
-        "full_context_reporting_budgets": [
-            "original",
-            *(f"{budget // 1000}K" for budget in CONTEXT_BUDGETS),
-        ],
         "sources": {},
     }
     for source in sorted({row["source"] for row in status_rows}):
@@ -540,6 +618,21 @@ def run_stage_d(
     return summary
 
 
+def _stage_d_subset(questions: list[Question]) -> list[Question]:
+    rules: list[Question] = []
+    for ritual_type in ("goodnight", "return"):
+        for arrangement in ("hold", "modify", "withdraw"):
+            cell = [
+                question
+                for question in questions
+                if question.source == SOURCE_RULES
+                and question.notes.get("ritual_type") == ritual_type
+                and question.notes.get("arrangement") == arrangement
+            ]
+            rules.extend(cell[:3])
+    return rules
+
+
 def _stage_d_source_summary(
     source: str,
     status_rows: list[dict[str, Any]],
@@ -548,59 +641,104 @@ def _stage_d_source_summary(
     by_method: dict[str, dict[str, float]] = defaultdict(dict)
     for row in status_rows:
         by_method[str(row["method"])][str(row["question_id"])] = float(row["margin"])
-    directional = by_method.get("directional_forget", {})
+    if source == SOURCE_RULES:
+        no_prior = by_method.get("no_prior", {})
+        full = by_method.get("full_context", {})
+        common_ids = sorted(set(no_prior) & set(full))
+        error_difference = paired_bootstrap_difference(
+            [float(no_prior[question_id] <= 0) for question_id in common_ids],
+            [float(full[question_id] <= 0) for question_id in common_ids],
+            samples=BOOTSTRAP_SAMPLES,
+            seed=SEED,
+        )
+        grouped_errors: dict[str, list[float]] = defaultdict(list)
+        for row in status_rows:
+            if row["method"] == "no_prior":
+                grouped_errors[str(row.get("arrangement"))].append(float(float(row["margin"]) <= 0))
+        generation = defaultdict(lambda: defaultdict(int))
+        for row in status_rows:
+            value = row.get("generation_result")
+            if value:
+                generation[str(row["method"])][str(value)] += 1
+        comparison = {}
+        for control in RITUAL_CONTROLS:
+            values = by_method.get(control, {})
+            ids = sorted(set(no_prior) & set(values))
+            comparison[control] = paired_bootstrap_difference(
+                [float(no_prior[question_id] <= 0) for question_id in ids],
+                [float(values[question_id] <= 0) for question_id in ids],
+                samples=BOOTSTRAP_SAMPLES,
+                seed=SEED,
+            )
+        decision = stage_d_decision(
+            stale_difference_high_vs_full=float("nan"),
+            stale_difference_high_vs_accumulate=float("nan"),
+            stale_difference_high_vs_nullspace=float("nan"),
+            stale_difference_high_vs_independent_add=float("nan"),
+            no_prior_recovery_mean=0.0,
+            accumulate_recovery_mean=0.0,
+            rules_error_difference_high_vs_full=float(error_difference["high"]),
+        )
+        return {
+            "source": source,
+            "d_r_error_difference_vs_full": error_difference,
+            "error_by_arrangement": {
+                arrangement: bootstrap_mean(values, samples=BOOTSTRAP_SAMPLES, seed=SEED)
+                for arrangement, values in grouped_errors.items()
+            },
+            "generation_check": {method: dict(values) for method, values in generation.items()},
+            "fixed_system_comparison_report_only": comparison,
+            "decision": decision,
+        }
+
+    no_prior = by_method.get("no_prior", {})
     common_ids = sorted(
-        set(directional)
+        set(no_prior)
         & set(by_method.get("full_context", {}))
         & set(by_method.get("accumulate", {}))
         & set(by_method.get("nullspace_hard", {}))
+        & set(by_method.get("independent_add", {}))
     )
-    differences = {}
-    for baseline in ("full_context", "accumulate", "nullspace_hard"):
-        differences[baseline] = paired_bootstrap_difference(
-            [directional[question_id] for question_id in common_ids],
+    differences = {
+        baseline: paired_bootstrap_difference(
+            [no_prior[question_id] for question_id in common_ids],
             [by_method[baseline][question_id] for question_id in common_ids],
             samples=BOOTSTRAP_SAMPLES,
             seed=SEED,
         )
-    directional_recovery = bootstrap_mean(
-        [float(row["recovery"]) for row in recall_rows if row["method"] == "directional_forget"],
+        for baseline in (
+            "full_context",
+            "accumulate",
+            "nullspace_hard",
+            "independent_add",
+        )
+    }
+    no_prior_recovery = bootstrap_mean(
+        [float(row["recovery"]) for row in recall_rows if row["method"] == "no_prior"],
+        samples=BOOTSTRAP_SAMPLES,
+        seed=SEED,
+    )
+    accumulate_recovery = bootstrap_mean(
+        [float(row["recovery"]) for row in recall_rows if row["method"] == "accumulate"],
         samples=BOOTSTRAP_SAMPLES,
         seed=SEED,
     )
     by_question_method: dict[str, dict[str, float]] = defaultdict(dict)
     for row in recall_rows:
         by_question_method[str(row["method"])][str(row["question_id"])] = float(row["recovery"])
-    d2_ids = sorted(
-        set(by_question_method.get("directional_forget", {}))
-        & set(by_question_method.get("accumulate", {}))
-        & set(by_question_method.get("no_prior", {}))
-    )
-    recovery_vs_accumulate = paired_bootstrap_difference(
-        [by_question_method["directional_forget"][question_id] for question_id in d2_ids],
-        [by_question_method["accumulate"][question_id] for question_id in d2_ids],
-        samples=BOOTSTRAP_SAMPLES,
-        seed=SEED,
-    )
-    recovery_vs_no_prior = paired_bootstrap_difference(
-        [by_question_method["directional_forget"][question_id] for question_id in d2_ids],
-        [by_question_method["no_prior"][question_id] for question_id in d2_ids],
-        samples=BOOTSTRAP_SAMPLES,
-        seed=SEED,
-    )
     decision = stage_d_decision(
-        difference_high_vs_full=float(differences["full_context"]["high"]),
-        difference_high_vs_accumulate=float(differences["accumulate"]["high"]),
-        difference_high_vs_nullspace=float(differences["nullspace_hard"]["high"]),
-        directional_recovery_mean=float(directional_recovery["mean"]),
-        accumulate_recovery_mean=float(recovery_vs_accumulate["mean"]) + float(directional_recovery["mean"]),
-        recovery_difference_low_vs_no_prior=float(recovery_vs_no_prior["low"]),
+        stale_difference_high_vs_full=float(differences["full_context"]["high"]),
+        stale_difference_high_vs_accumulate=float(differences["accumulate"]["high"]),
+        stale_difference_high_vs_nullspace=float(differences["nullspace_hard"]["high"]),
+        stale_difference_high_vs_independent_add=float(differences["independent_add"]["high"]),
+        no_prior_recovery_mean=float(no_prior_recovery["mean"]),
+        accumulate_recovery_mean=float(accumulate_recovery["mean"]),
+        rules_error_difference_high_vs_full=float("nan"),
     )
     return {
         "source": source,
         "paired_differences": differences,
-        "directional_recovery": directional_recovery,
-        "recovery_vs_accumulate": recovery_vs_accumulate,
-        "recovery_vs_no_prior": recovery_vs_no_prior,
+        "no_prior_recovery": no_prior_recovery,
+        "accumulate_recovery": accumulate_recovery,
         "decision": decision,
     }

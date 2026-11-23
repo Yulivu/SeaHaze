@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 import torch
-from datasets import load_dataset
 
 from seahaze.constants import PATCHKV_LAMBDA0, SEED
 from seahaze.modeling import load_model_and_tokenizer, model_device
@@ -21,8 +20,17 @@ from seahaze.schema import Message, PatchReference
 from seahaze.text import write_json
 
 
-def squad_references(limit: int, tokenizer) -> list[PatchReference]:
-    dataset = load_dataset("rajpurkar/squad", split="train")
+def squad_references(
+    limit: int,
+    tokenizer,
+    *,
+    squad_path: Path | None = None,
+) -> list[PatchReference]:
+    if squad_path is None:
+        raise ValueError("--squad-path is required for the offline Batch-1 B2 check")
+    import pandas as pd
+
+    dataset = pd.read_parquet(squad_path).to_dict(orient="records")
     references = []
     seen: set[str] = set()
     for row in dataset:
@@ -30,7 +38,8 @@ def squad_references(limit: int, tokenizer) -> list[PatchReference]:
         if context in seen:
             continue
         seen.add(context)
-        answer = str(row["answers"]["text"][0])
+        answers = row["answers"]
+        answer = str(answers["text"][0] if isinstance(answers, dict) else answers[0])
         question = str(row["question"])
         request = Message("user", question)
         teacher = [Message("system", "You are a helpful assistant."), Message("user", context), request]
@@ -54,13 +63,18 @@ def main() -> int:
     parser.add_argument("--patchkv-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--contexts", type=int, default=3)
+    parser.add_argument("--squad-path", type=Path)
     args = parser.parse_args()
     sys.path.insert(0, str(args.patchkv_root.resolve()))
     from patching.patch import RidgeAccumulator
 
     torch.manual_seed(SEED)
     model, tokenizer = load_model_and_tokenizer(args.model, attention="sdpa")
-    references = squad_references(args.contexts, tokenizer)
+    references = squad_references(
+        args.contexts,
+        tokenizer,
+        squad_path=args.squad_path,
+    )
     if len(references) != args.contexts:
         raise RuntimeError(f"Expected {args.contexts} contexts, found {len(references)}")
     rows = []

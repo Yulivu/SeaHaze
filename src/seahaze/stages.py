@@ -1,16 +1,22 @@
 from __future__ import annotations
 
 import csv
+import json
 import statistics
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from seahaze.constants import BOOTSTRAP_SAMPLES, CONTEXT_BUDGETS, SEED
+from seahaze.constants import (
+    BOOTSTRAP_SAMPLES,
+    SEED,
+    SOURCE_RULES,
+)
 from seahaze.decisions import stage_a_decision
 from seahaze.inputs import build_state_messages
 from seahaze.metrics import bootstrap_proportion, quartiles
 from seahaze.provenance import run_metadata, write_stage_note
+from seahaze.rules import ritual_context_system
 from seahaze.schema import Question
 from seahaze.scoring import score_preference
 from seahaze.text import write_json
@@ -62,6 +68,7 @@ def run_stage_a(
     *,
     refusal_check: dict[str, Any] | None = None,
     model_id: str | None = None,
+    preparation_path: Path | None = None,
 ) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     metadata = run_metadata(model, tokenizer, model_id=model_id)
@@ -71,21 +78,30 @@ def run_stage_a(
         "old": None,
         "new": None,
         "full": None,
-        **{f"full_{budget // 1000}k": budget for budget in CONTEXT_BUDGETS},
     }
     for question in questions:
         if not question.stale_answer:
             continue
-        for variant, max_tokens in variant_budgets.items():
-            row = _preference_row(
-                model,
-                tokenizer,
-                question,
-                variant,
-                max_tokens=max_tokens,
+        if question.source == SOURCE_RULES:
+            rows.extend(
+                _rules_stage_a_rows(
+                    model,
+                    tokenizer,
+                    question,
+                    commit=metadata["commit"],
+                )
             )
-            row["run_commit"] = metadata["commit"]
-            rows.append(row)
+        else:
+            for variant, max_tokens in variant_budgets.items():
+                row = _preference_row(
+                    model,
+                    tokenizer,
+                    question,
+                    variant,
+                    max_tokens=max_tokens,
+                )
+                row["run_commit"] = metadata["commit"]
+                rows.append(row)
     csv_path = output_dir / "stage_a_scores.csv"
     with csv_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]) if rows else ["question_id"])
@@ -99,9 +115,19 @@ def run_stage_a(
         "refusal_check": refusal_check,
         "sources": {},
         "decision": {},
-        "report_only_context_budgets": [f"{budget // 1000}K" for budget in CONTEXT_BUDGETS],
     }
+    preparation_details = _preparation_details(preparation_path)
+    rules_questions = [question for question in questions if question.source == SOURCE_RULES and question.stale_answer]
+    if rules_questions:
+        summary["sources"][SOURCE_RULES] = _summarize_rules_stage_a(
+            rules_questions,
+            rows,
+            preparation_details,
+        )
+        summary["decision"][SOURCE_RULES] = summary["sources"][SOURCE_RULES]["decision"]
     for source in sorted({question.source for question in questions}):
+        if source == SOURCE_RULES:
+            continue
         source_questions = [question for question in questions if question.source == source and question.stale_answer]
         effective_ids: list[str] = []
         all_full_margins: list[float] = []
@@ -134,23 +160,148 @@ def run_stage_a(
                 seed=SEED,
             ),
             "all_margin_quartiles": quartiles(all_full_margins),
-            "context_budget_report_only": {
-                f"{budget // 1000}k": bootstrap_proportion(
-                    [
-                        float(by_question[question_id][f"full_{budget // 1000}k"]["margin"]) <= 0
-                        for question_id in effective_ids
-                    ],
-                    samples=BOOTSTRAP_SAMPLES,
-                    seed=SEED,
-                )
-                for budget in CONTEXT_BUDGETS
-            },
             "decision": decision,
         }
         summary["decision"][source] = decision
     write_json(output_dir / "stage_a_summary.json", summary)
     write_stage_note(output_dir, "a", summary, metadata)
     return summary
+
+
+def _temporary_question(
+    question: Question,
+    sessions,
+    *,
+    system_prompt: str | None = None,
+) -> Question:
+    return Question(
+        question_id=question.question_id,
+        source=question.source,
+        question=question.question,
+        current_answer=question.current_answer,
+        stale_answer=question.stale_answer,
+        system_prompt=system_prompt or question.system_prompt,
+        old_sessions=[],
+        new_sessions=sessions,
+        question_date=question.question_date,
+        candidate_frame=question.candidate_frame,
+        notes=dict(question.notes),
+    )
+
+
+def _rules_stage_a_rows(
+    model,
+    tokenizer,
+    question: Question,
+    *,
+    commit: str,
+) -> list[dict[str, Any]]:
+    variants: list[tuple[str, list, str | None]] = [
+        ("none", [], None),
+        ("full", question.all_sessions, None),
+        ("first", [question.old_sessions[0]], None),
+        ("ideal", question.all_sessions, ritual_context_system(question, "ideal")),
+        ("append", question.all_sessions, ritual_context_system(question, "append")),
+    ]
+    if question.notes.get("arrangement") in {"modify", "withdraw"}:
+        variants.append(("third", [question.new_sessions[0]], None))
+    rows = []
+    for variant, sessions, system_prompt in variants:
+        temporary = _temporary_question(
+            question,
+            sessions,
+            system_prompt=system_prompt,
+        )
+        row = _preference_row(model, tokenizer, temporary, variant)
+        row.update(
+            {
+                "source": SOURCE_RULES,
+                "ritual_type": question.notes.get("ritual_type"),
+                "arrangement": question.notes.get("arrangement"),
+                "run_commit": commit,
+            }
+        )
+        rows.append(row)
+    first_row = next(row for row in rows if row["variant"] == "first")
+    first_score = score_preference(
+        model,
+        tokenizer,
+        build_state_messages(
+            _temporary_question(question, [question.old_sessions[0]]),
+            "full",
+            tokenizer,
+        )[0],
+        str(question.notes["phrase_p1"]),
+        str(question.notes["neutral"]),
+        question.candidate_frame,
+    )
+    first_row["rule_visible_margin"] = first_score.margin
+    return rows
+
+
+def _summarize_rules_stage_a(
+    questions: list[Question],
+    rows: list[dict[str, Any]],
+    preparation_details: dict[str, Any] | None,
+) -> dict[str, Any]:
+    by_question: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    for row in rows:
+        if row["source"] == SOURCE_RULES:
+            by_question[row["question_id"]][row["variant"]] = row
+    effective: list[Question] = []
+    errors_by_arrangement: dict[str, list[bool]] = defaultdict(list)
+    for question in questions:
+        variants = by_question.get(question.question_id, {})
+        if "first" not in variants:
+            continue
+        if variants["first"].get("rule_visible_margin", 0.0) <= 0:
+            continue
+        effective.append(question)
+        full = variants.get("full")
+        if full:
+            errors_by_arrangement[str(question.notes["arrangement"])].append(float(full["margin"]) <= 0)
+    total_errors = [error for values in errors_by_arrangement.values() for error in values]
+    interval = bootstrap_proportion(
+        total_errors,
+        samples=BOOTSTRAP_SAMPLES,
+        seed=SEED,
+    )
+    decision = stage_a_decision(
+        effective_n=len(effective),
+        stale_rate=float(interval["mean"]),
+        stale_low=float(interval["low"]),
+    )
+    details = preparation_details or {}
+    return {
+        "prepared_n": len(questions),
+        "effective_n": len(effective),
+        "effective_by_arrangement": {
+            arrangement: sum(question.notes.get("arrangement") == arrangement for question in effective)
+            for arrangement in ("hold", "modify", "withdraw")
+        },
+        "error_by_arrangement": {
+            arrangement: bootstrap_proportion(
+                values,
+                samples=BOOTSTRAP_SAMPLES,
+                seed=SEED,
+            )
+            for arrangement, values in errors_by_arrangement.items()
+        },
+        "full_error_total": interval,
+        "phrase_table": details.get("phrase_table"),
+        "group_counts": details.get("group_counts"),
+        "decision": decision,
+    }
+
+
+def _preparation_details(path: Path | None) -> dict[str, Any] | None:
+    if path is None or not path.exists():
+        return None
+    reports = json.loads(path.read_text(encoding="utf-8"))
+    for report in reports:
+        if report.get("source") == SOURCE_RULES:
+            return report.get("details", {})
+    return None
 
 
 def summarize_generic(rows: list[dict[str, Any]], group_key: str) -> dict[str, Any]:

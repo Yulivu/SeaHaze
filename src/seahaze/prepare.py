@@ -9,6 +9,7 @@ from seahaze.constants import (
     SOURCE_LONGMEM_ORACLE,
     SOURCE_MAB,
     SOURCE_PIPPA,
+    SOURCE_RULES,
 )
 from seahaze.data import (
     build_longmemeval_questions,
@@ -25,6 +26,7 @@ from seahaze.extraction import (
     pippa_questions_from_extractions,
 )
 from seahaze.prompts import pippa_persona
+from seahaze.rules import prepare_ritual_questions
 from seahaze.schema import Message, Question
 
 
@@ -87,7 +89,7 @@ def prepare_pippa(
     tokenizer,
     *,
     path: Path,
-    limit: int = 200,
+    limit: int = 100,
 ) -> tuple[list[Question], list[PreparationReport]]:
     records = select_pippa_records(path, _token_counter(tokenizer), limit=limit)
     rng = random.Random(20261122)
@@ -192,3 +194,25 @@ def prepare_mab(
         {"rejections": reasons},
     )
     return questions, [report]
+
+
+def prepare_rules(
+    tokenizer,
+    *,
+    pippa_path: Path,
+    phrase_path: Path,
+) -> tuple[list[Question], list[PreparationReport]]:
+    questions, details = prepare_ritual_questions(
+        tokenizer,
+        pippa_path=pippa_path,
+        phrase_path=phrase_path,
+    )
+    return questions, [
+        PreparationReport(
+            SOURCE_RULES,
+            len(details["selected_source_indices"]),
+            len(questions),
+            len(details["selected_source_indices"]) - len(questions),
+            details,
+        )
+    ]

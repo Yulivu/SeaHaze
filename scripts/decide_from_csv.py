@@ -142,48 +142,58 @@ def stage_d(run_dir: Path) -> dict[str, object]:
         recoveries[row["source"]][row["method"]][row["question_id"]] = float_value(row, "recovery")
     result = {}
     for source, methods in margins.items():
-        directional = methods.get("directional_forget", {})
+        no_prior = methods.get("no_prior", {})
+        if source == "ritual_rules":
+            full = methods.get("full_context", {})
+            ids = sorted(set(no_prior) & set(full))
+            rules_difference = paired_bootstrap_difference(
+                [float(no_prior[question_id] <= 0) for question_id in ids],
+                [float(full[question_id] <= 0) for question_id in ids],
+                samples=BOOTSTRAP_SAMPLES,
+                seed=SEED,
+            )
+            result[source] = {
+                "d_r_rules_error_difference": rules_difference,
+                "decision": stage_d_decision(
+                    stale_difference_high_vs_full=float("nan"),
+                    stale_difference_high_vs_accumulate=float("nan"),
+                    stale_difference_high_vs_nullspace=float("nan"),
+                    stale_difference_high_vs_independent_add=float("nan"),
+                    no_prior_recovery_mean=0.0,
+                    accumulate_recovery_mean=0.0,
+                    rules_error_difference_high_vs_full=float(rules_difference["high"]),
+                ),
+            }
+            continue
         paired = {}
-        for baseline in ("full_context", "accumulate", "nullspace_hard"):
-            ids = sorted(set(directional) & set(methods.get(baseline, {})))
+        for baseline in ("full_context", "accumulate", "nullspace_hard", "independent_add"):
+            ids = sorted(set(no_prior) & set(methods.get(baseline, {})))
             paired[baseline] = paired_bootstrap_difference(
-                [directional[question_id] for question_id in ids],
+                [no_prior[question_id] for question_id in ids],
                 [methods[baseline][question_id] for question_id in ids],
                 samples=BOOTSTRAP_SAMPLES,
                 seed=SEED,
             )
         method_recall = recoveries.get(source, {})
-        d2_ids = sorted(
-            set(method_recall.get("directional_forget", {}))
-            & set(method_recall.get("accumulate", {}))
-            & set(method_recall.get("no_prior", {}))
-        )
-        directional_mean = (
-            sum(method_recall["directional_forget"][value] for value in d2_ids) / len(d2_ids)
-            if d2_ids
-            else float("nan")
+        d2_ids = sorted(set(method_recall.get("no_prior", {})) & set(method_recall.get("accumulate", {})))
+        no_prior_mean = (
+            sum(method_recall["no_prior"][value] for value in d2_ids) / len(d2_ids) if d2_ids else float("nan")
         )
         accumulate_mean = (
             sum(method_recall["accumulate"][value] for value in d2_ids) / len(d2_ids) if d2_ids else float("nan")
         )
-        no_prior_difference = paired_bootstrap_difference(
-            [method_recall["directional_forget"][value] for value in d2_ids],
-            [method_recall["no_prior"][value] for value in d2_ids],
-            samples=BOOTSTRAP_SAMPLES,
-            seed=SEED,
-        )
         result[source] = {
             "paired_status_differences": paired,
-            "directional_recovery_mean": directional_mean,
+            "no_prior_recovery_mean": no_prior_mean,
             "accumulate_recovery_mean": accumulate_mean,
-            "recovery_vs_no_prior": no_prior_difference,
             "decision": stage_d_decision(
-                difference_high_vs_full=float(paired["full_context"]["high"]),
-                difference_high_vs_accumulate=float(paired["accumulate"]["high"]),
-                difference_high_vs_nullspace=float(paired["nullspace_hard"]["high"]),
-                directional_recovery_mean=directional_mean,
+                stale_difference_high_vs_full=float(paired["full_context"]["high"]),
+                stale_difference_high_vs_accumulate=float(paired["accumulate"]["high"]),
+                stale_difference_high_vs_nullspace=float(paired["nullspace_hard"]["high"]),
+                stale_difference_high_vs_independent_add=float(paired["independent_add"]["high"]),
+                no_prior_recovery_mean=no_prior_mean,
                 accumulate_recovery_mean=accumulate_mean,
-                recovery_difference_low_vs_no_prior=float(no_prior_difference["low"]),
+                rules_error_difference_high_vs_full=float("nan"),
             ),
         }
     return result
@@ -219,7 +229,7 @@ def main() -> int:
     print(json.dumps(output_payload, indent=2, sort_keys=True))
     if args.require_pass:
         decisions = [source.get("decision", {}) for stage in payload.values() for source in stage.values()]
-        passed = any(bool(decision.get("passed")) for decision in decisions)
+        passed = any(bool(decision.get("passed") or decision.get("continue_pipeline")) for decision in decisions)
         return 0 if passed else 2
     return 0
 

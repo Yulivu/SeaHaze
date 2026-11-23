@@ -12,12 +12,20 @@ def stage_a_decision(
     stale_low: float,
     min_effective_n: int = MIN_EFFECTIVE_N,
 ) -> dict[str, object]:
-    checks = {
+    headroom_checks = {
         f"effective_n_ge_{min_effective_n}": effective_n >= min_effective_n,
         "stale_rate_ge_0.15": stale_rate >= 0.15,
         "interval_low_ge_0.08": stale_low >= 0.08,
     }
-    return {"checks": checks, "passed": all(checks.values())}
+    headroom = all(headroom_checks.values())
+    gray = effective_n >= min_effective_n and 0.10 <= stale_rate < 0.15
+    return {
+        "checks": headroom_checks,
+        "headroom": headroom,
+        "gray": gray,
+        "continue_pipeline": headroom or gray,
+        "passed": headroom,
+    }
 
 
 def stage_b_decision(
@@ -50,21 +58,37 @@ def stage_c_decision(
 
 def stage_d_decision(
     *,
-    difference_high_vs_full: float,
-    difference_high_vs_accumulate: float,
-    difference_high_vs_nullspace: float,
-    directional_recovery_mean: float,
+    stale_difference_high_vs_full: float,
+    stale_difference_high_vs_accumulate: float,
+    stale_difference_high_vs_nullspace: float,
+    stale_difference_high_vs_independent_add: float,
+    no_prior_recovery_mean: float,
     accumulate_recovery_mean: float,
-    recovery_difference_low_vs_no_prior: float,
+    rules_error_difference_high_vs_full: float,
 ) -> dict[str, object]:
-    checks = {
-        "stale_lower_than_full": difference_high_vs_full < 0,
-        "stale_lower_than_accumulate": difference_high_vs_accumulate < 0,
-        "stale_lower_than_nullspace": difference_high_vs_nullspace < 0,
-        "recovery_within_0.05_of_accumulate": (directional_recovery_mean >= accumulate_recovery_mean - 0.05),
-        "recovery_above_no_prior": recovery_difference_low_vs_no_prior > 0,
+    d1_checks = {
+        "stale_lower_than_full": stale_difference_high_vs_full < 0,
+        "stale_lower_than_accumulate": stale_difference_high_vs_accumulate < 0,
+        "stale_lower_than_nullspace": stale_difference_high_vs_nullspace < 0,
+        "stale_lower_than_independent_add": stale_difference_high_vs_independent_add < 0,
     }
-    return {"checks": checks, "passed": all(checks.values())}
+    d2_checks = {
+        "recovery_within_0.05_of_accumulate": (no_prior_recovery_mean >= accumulate_recovery_mean - 0.05),
+    }
+    rules_checks = {
+        "rules_error_lower_than_full": rules_error_difference_high_vs_full < 0,
+    }
+    return {
+        "checks": {
+            "d1": d1_checks,
+            "d2": d2_checks,
+            "d_r": rules_checks,
+        },
+        "d1_passed": all(d1_checks.values()),
+        "d2_passed": all(d2_checks.values()),
+        "d_r_passed": all(rules_checks.values()),
+        "passed": all(rules_checks.values()) or (all(d1_checks.values()) and all(d2_checks.values())),
+    }
 
 
 def any_source_has_headroom(decisions: Iterable[dict[str, object]]) -> bool:

@@ -84,6 +84,9 @@ def main() -> int:
                 "write_seconds_mean": row["write_seconds_mean"],
                 "patch_bytes": row["patch_bytes"],
                 "statistics_bytes": row["memory_bytes"],
+                "ritual_type": row.get("ritual_type", ""),
+                "arrangement": row.get("arrangement", ""),
+                "generation_result": row.get("generation_result", ""),
             }
         )
 
@@ -117,6 +120,9 @@ def main() -> int:
         "write_seconds_mean",
         "patch_bytes",
         "statistics_bytes",
+        "ritual_type",
+        "arrangement",
+        "generation_result",
         "delta_patch",
         "delta_context",
     ]

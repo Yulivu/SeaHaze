@@ -11,10 +11,11 @@
   "max_input_tokens": 24000,
   "max_short_distractor_tokens": 16000,
   "min_effective_n": 20,
-  "stage_a_context_budgets": [4000, 8000, 16000],
-  "stage_d_full_context_budgets": [4000, 8000, 16000],
   "refusal_check_count": 50,
   "refusal_threshold": 0.05,
+  "pippa_state_limit": 100,
+  "ritual_count": 60,
+  "ritual_first_batch_d_count": 18,
   "bootstrap_samples": 1000,
   "gpu_indexes": [0, 1],
   "cpu_threads": 24

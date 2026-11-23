@@ -18,3 +18,10 @@
 - Research experiments: not started
 - Supplementary commit: `6b35658238212fc810a289cf533cf5c43e394887`
 - Setup-audit provenance commit: `9285f14974b7a15b45c6fbaf593c6d31f4b5e60d`
+
+## 2026-11-23: Batch-1 preparation
+
+- Batch 1 only: ritual rules, PIPPA state, knowledge update, B2/B3/C, and
+  ritual-only D.
+- Local tests: `20 passed`
+- Preflight self-check code: implemented; no experiment execution.

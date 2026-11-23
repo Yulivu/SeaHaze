@@ -305,7 +305,7 @@ def fit_reference_patch(
                 fallback=result.fallback,
             )
         )
-        if memory is not None:
+        if memory is not None and method not in {"no_prior", "independent_add"}:
             memory.update(layer_index, keys_all)
         del key_parts, target_parts, keys_all, targets_all, previous, prior, result
         if torch.cuda.is_available():

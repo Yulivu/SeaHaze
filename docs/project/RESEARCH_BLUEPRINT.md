@@ -9,10 +9,9 @@ inference time and therefore leaves stale-state failures.
 ## Method thesis
 
 At each write, place the accumulated old state in an MLP patch and only the new
-session in context. Fit a low-cost incremental patch by matching the behavior
-of that recursive teacher with a no-history student. Use directional forgetting
-so repeatedly touched state directions are overwritable while unrelated old
-experience is retained.
+session in context. Fit a low-cost residual patch by matching that recursive
+teacher with a no-history student. The teacher supplies the prior, so the main
+method uses no estimator-memory matrix.
 
 ## Estimator
 
@@ -24,8 +23,8 @@ R <- R + H.T H
 R_tilde = R - (1 - mu) R V (V.T R V)^+ V.T R
 ```
 
-`V` is the leading right-singular subspace of `H` containing at least 99% of
-its squared singular energy.
+Directional forgetting remains implemented for an equivalence self-check but
+is not a main-run setting.
 
 ## Sequential gates
 
@@ -34,8 +33,8 @@ its squared singular energy.
    memory transfer.
 3. C: old state in patch plus new state in context must reduce stale bias and
    retain old conversational content.
-4. D: recursive directional forgetting must satisfy paired stale-rate and
-   recall gates against controls.
+4. D: recursive residual writing must satisfy paired stale-rate and recall
+   gates, with ritual-rule validity as the first-priority source.
 
 No later stage is run after a failed prior gate.
 

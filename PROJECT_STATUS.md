@@ -15,9 +15,14 @@ Phase: setup-complete-waiting-experiment-approval
 - Hyperparameters are not tuned.
 - Effective-question threshold: 20.
 - Stage A includes the 50-message PIPPA refusal check.
-- Stage A and D include report-only 4K/8K/16K context budgets.
+- The 2026-11-23 supplement removes the 4K/8K/16K context ladder; full context
+  stays capped at 24K tokens.
 - Every code change is committed locally before execution; result notes record
   the commit.
+- The 2026-11-23 supplement makes recursive no-prior residual writing the main
+  method and adds ritual-rule validity as the first-priority Stage D source.
+- The latest 2026-11-23 supplement limits this round to Batch 1: rituals,
+  PIPPA state, knowledge update, B2/B3/C, and 18 ritual D items only.
 
 ## Current work
 
@@ -25,9 +30,10 @@ Local implementation and synthetic tests are passing. The Pro6000 setup is
 complete: code, project environment, datasets, official PatchKV code, and both
 Qwen3 models are installed and manifest-verified.
 
-No Stage A-D experiment or model forward run has started. Scheduling policy
-selects whichever allowed GPU is free; if only one is free, A -> B -> C -> D
-runs serially. Research experiments remain forbidden until separate approval.
+No Stage A-D experiment or model forward run has started. The code is being
+updated for Batch 1. Scheduling policy selects an allowed GPU with sufficient
+shared memory; if only one has headroom, A -> B -> C -> D runs serially. The
+user has not yet authorized the launch after this latest revision.
 
 ## Next allowed action
 

@@ -5,8 +5,13 @@ import json
 import sys
 from pathlib import Path
 
-from seahaze.checks import estimator_toy_check
-from seahaze.constants import SEED
+from seahaze.checks import (
+    estimator_equivalence_check,
+    estimator_toy_check,
+    independent_singleton_check,
+    rules_construction_check,
+)
+from seahaze.constants import PIPPA_STATE_LIMIT, SEED
 from seahaze.modeling import (
     load_model_and_tokenizer,
     refusal_rate,
@@ -15,7 +20,7 @@ from seahaze.modeling import (
 )
 from seahaze.paths import ProjectPaths, configure_runtime_environment
 from seahaze.persistence import read_questions, write_questions
-from seahaze.prepare import prepare_longmemeval, prepare_mab, prepare_pippa
+from seahaze.prepare import prepare_longmemeval, prepare_mab, prepare_pippa, prepare_rules
 from seahaze.refusal import refusal_records_for_questions
 from seahaze.stage_bc import run_stage_b, run_stage_c
 from seahaze.stage_d import run_stage_d
@@ -28,14 +33,19 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor")
     sub.add_parser("toy-check")
+    preflight = sub.add_parser("preflight-check")
+    preflight.add_argument("--tokenizer", required=True)
+    preflight.add_argument("--pippa", type=Path, required=True)
+    preflight.add_argument("--ritual-phrases", type=Path, required=True)
     prepare = sub.add_parser("prepare")
     prepare.add_argument("--model", required=True)
     prepare.add_argument("--oracle", type=Path)
     prepare.add_argument("--s", type=Path)
     prepare.add_argument("--mab", type=Path)
     prepare.add_argument("--pippa", type=Path)
+    prepare.add_argument("--ritual-phrases", type=Path)
     prepare.add_argument("--output", type=Path, required=True)
-    prepare.add_argument("--pippa-limit", type=int, default=200)
+    prepare.add_argument("--pippa-limit", type=int, default=PIPPA_STATE_LIMIT)
     for name in ("stage-a", "stage-b", "stage-c", "stage-d"):
         command = sub.add_parser(name)
         command.add_argument("--model", required=True)
@@ -87,6 +97,20 @@ def _validate_inherited_model(args) -> None:
         )
 
 
+def _source_tiers(summary_path: Path) -> dict[str, str]:
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    tiers = {}
+    for source, values in summary.get("sources", {}).items():
+        decision = values.get("decision", {})
+        if decision.get("headroom"):
+            tiers[source] = "headroom"
+        elif decision.get("gray"):
+            tiers[source] = "gray"
+        else:
+            tiers[source] = "none"
+    return tiers
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     paths = ProjectPaths.from_env()
@@ -99,8 +123,29 @@ def main(argv: list[str] | None = None) -> int:
         for result in results:
             print(f"{'PASS' if result.passed else 'FAIL'} {result.name}: {result.detail}")
         return 0 if all(result.passed for result in results) else 1
+    if args.command == "preflight-check":
+        from transformers import AutoTokenizer
+
+        tokenizer = AutoTokenizer.from_pretrained(args.tokenizer, local_files_only=True)
+        results = [
+            *estimator_equivalence_check(),
+            independent_singleton_check(),
+        ]
+        rules_results, examples = rules_construction_check(
+            tokenizer,
+            pippa_path=args.pippa,
+            phrase_path=args.ritual_phrases,
+        )
+        results.extend(rules_results)
+        for result in results:
+            print(f"{'PASS' if result.passed else 'FAIL'} {result.name}: {result.detail}")
+        print("Ritual construction examples:")
+        for example in examples:
+            print(example)
+        return 0 if all(result.passed for result in results) else 1
     if args.command in {"stage-b", "stage-c", "stage-d"}:
         _validate_inherited_model(args)
+    source_tiers = _source_tiers(args.stage_a_summary) if args.command in {"stage-b", "stage-c", "stage-d"} else None
     model, tokenizer = load_model_and_tokenizer(args.model)
     seed_everything(SEED)
     if args.command == "prepare":
@@ -125,6 +170,14 @@ def main(argv: list[str] | None = None) -> int:
                 tokenizer,
                 path=args.pippa,
                 limit=args.pippa_limit,
+            )
+            questions.extend(prepared)
+            reports.extend(report)
+            phrase_path = args.ritual_phrases or (paths.code_root / "experiments/configs/ritual_phrases.json")
+            prepared, report = prepare_rules(
+                tokenizer,
+                pippa_path=args.pippa,
+                phrase_path=phrase_path,
             )
             questions.extend(prepared)
             reports.extend(report)
@@ -179,13 +232,32 @@ def main(argv: list[str] | None = None) -> int:
             args.output,
             refusal_check=refusal_check,
             model_id=args.model,
+            preparation_path=args.prepared.with_suffix(".preparation.json"),
         )
     elif args.command == "stage-b":
-        run_stage_b(model, tokenizer, questions, args.output)
+        run_stage_b(
+            model,
+            tokenizer,
+            questions,
+            args.output,
+            source_tiers=source_tiers,
+        )
     elif args.command == "stage-c":
-        run_stage_c(model, tokenizer, questions, args.output)
+        run_stage_c(
+            model,
+            tokenizer,
+            questions,
+            args.output,
+            source_tiers=source_tiers,
+        )
     elif args.command == "stage-d":
-        run_stage_d(model, tokenizer, questions, args.output)
+        run_stage_d(
+            model,
+            tokenizer,
+            questions,
+            args.output,
+            source_tiers=source_tiers,
+        )
     return 0
 
 

@@ -20,7 +20,7 @@ def selected_pippa_indices(
     if report_path is not None and report_path.exists():
         reports = json.loads(report_path.read_text(encoding="utf-8"))
         for report in reports:
-            if report.get("source") != "pippa_state":
+            if report.get("source") not in {"pippa_state", "ritual_rules"}:
                 continue
             values.update(
                 int(value)

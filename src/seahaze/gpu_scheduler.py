@@ -16,8 +16,11 @@ class GPUStatus:
     compute_pids: tuple[int, ...]
 
     @property
-    def free(self) -> bool:
+    def exclusive_free(self) -> bool:
         return self.memory_used_mib <= 1_024 and not self.compute_pids
+
+    def has_headroom(self, min_free_mib: int) -> bool:
+        return self.memory_total_mib - self.memory_used_mib >= min_free_mib
 
 
 def _nvidia_csv(args: list[str]) -> str:
@@ -68,12 +71,24 @@ def select_allowed_gpu(
     statuses: list[GPUStatus],
     *,
     preferred: tuple[int, ...] = (1, 0),
+    min_free_mib: int = 24_000,
+    allow_shared: bool = True,
 ) -> GPUStatus:
     allowed = {0, 1}
-    available = {status.index: status for status in statuses if status.index in allowed and status.free}
+    available = {}
+    for status in statuses:
+        if status.index not in allowed:
+            continue
+        if allow_shared and status.has_headroom(min_free_mib):
+            available[status.index] = status
+        elif not allow_shared and status.exclusive_free:
+            available[status.index] = status
     for index in preferred:
         if index in available:
             return available[index]
-    for index in sorted(available):
-        return available[index]
-    raise RuntimeError("No free allowed GPU (GPU0/GPU1); do not preempt other jobs")
+    if available:
+        return max(
+            available.values(),
+            key=lambda status: status.memory_total_mib - status.memory_used_mib,
+        )
+    raise RuntimeError("No allowed GPU with sufficient headroom (GPU0/GPU1); do not preempt other jobs")

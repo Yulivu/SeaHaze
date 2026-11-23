@@ -8,9 +8,10 @@ without erasing unrelated conversational history.
 
 ## Frozen method
 
-Recursive teacher/student MLP patches plus directional-forgetting RLS. The
-first run uses no hyperparameter tuning. All alternative estimators and
-controls are those listed in the P0b taskbook.
+Recursive teacher/student MLP residual patches with no estimator prior. The
+teacher carries previous sessions, so the main write is the former
+no-prior-residual setting. Directional forgetting is retained only for the
+required equivalence self-check.
 
 ## Frozen claim boundary
 

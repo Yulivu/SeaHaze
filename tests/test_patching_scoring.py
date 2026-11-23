@@ -101,8 +101,6 @@ def test_stage_a_smoke(tmp_path):
     summary = run_stage_a(model, tokenizer, [question], tmp_path)
     assert "knowledge_update_oracle" in summary["sources"]
     assert summary["metadata"]["commit"]
-    assert summary["sources"]["knowledge_update_oracle"]["context_budget_report_only"]
-    assert {"4k", "8k", "16k"} <= set(summary["sources"]["knowledge_update_oracle"]["context_budget_report_only"])
     assert (tmp_path / "stage_a_scores.csv").exists()
     note = (tmp_path / "RESULT_NOTE.md").read_text(encoding="utf-8")
     assert summary["metadata"]["commit"] in note

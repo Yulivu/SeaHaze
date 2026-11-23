@@ -34,8 +34,10 @@ eval "$(
 )"
 ```
 
-If both GPU0 and GPU1 are free, use either; the selector prefers GPU1 but never
-uses GPU2/GPU3. If no allowed GPU is free, wait. Never preempt another job.
+GPU0/1 may be shared with other users. The selector chooses an allowed GPU with
+at least 24 GB free by default and prefers GPU1 when both qualify. It never
+uses GPU2/GPU3. If neither allowed GPU has headroom, wait. Never preempt another
+job.
 
 After every stage:
 

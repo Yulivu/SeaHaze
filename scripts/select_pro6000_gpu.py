@@ -10,10 +10,16 @@ from seahaze.gpu_scheduler import query_gpus, select_allowed_gpu
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--shell", action="store_true")
+    parser.add_argument("--exclusive", action="store_true")
+    parser.add_argument("--min-free-mib", type=int, default=24_000)
     args = parser.parse_args()
     statuses = query_gpus()
     try:
-        selected = select_allowed_gpu(statuses)
+        selected = select_allowed_gpu(
+            statuses,
+            min_free_mib=args.min_free_mib,
+            allow_shared=not args.exclusive,
+        )
     except RuntimeError as exc:
         print(str(exc))
         return 3

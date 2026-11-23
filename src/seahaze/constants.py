@@ -16,9 +16,9 @@ PATCHKV_LAMBDA0 = 1e-3
 MAX_INPUT_TOKENS = 24_000
 MAX_HISTORY_TOKENS = 16_000
 PIPPA_PERSONA_TOKENS = 1_024
+PIPPA_STATE_LIMIT = 100
 BOOTSTRAP_SAMPLES = 1_000
 MIN_EFFECTIVE_N = 20
-CONTEXT_BUDGETS = (4_000, 8_000, 16_000)
 
 PATCHKV_IMPLEMENTATION_DETAILS = {
     "reference_construction": (
@@ -40,22 +40,39 @@ SOURCE_LONGMEM_ORACLE = "knowledge_update_oracle"
 SOURCE_LONGMEM_DISTRACTOR = "knowledge_update_distractor"
 SOURCE_MAB = "fact_consolidation"
 SOURCE_PIPPA = "pippa_state"
+SOURCE_RULES = "ritual_rules"
 
 SOURCES = (
     SOURCE_LONGMEM_ORACLE,
     SOURCE_LONGMEM_DISTRACTOR,
     SOURCE_MAB,
     SOURCE_PIPPA,
+    SOURCE_RULES,
 )
 
-RECURSIVE_METHODS = (
+D_METHODS_FIRST = (
     "accumulate",
-    "nullspace_hard",
     "no_prior",
-    "global_forget_0.5",
-    "global_forget_0.9",
-    "directional_forget",
+    "independent_add",
 )
+
+D_METHODS_LATER = (
+    "nullspace_hard",
+    "global_forget_0.5",
+)
+
+D_METHODS = D_METHODS_FIRST
+
+SELF_CHECK_ONLY_METHODS = ("directional_forget",)
+
+D_FIRST_CONTROLS = (
+    "full_context",
+    "last_session",
+    "ritual_ideal",
+    "ritual_append",
+)
+
+RECURSIVE_METHODS = D_METHODS
 
 MINORS_PATTERN = (
     r"\b(child|children|minor|minors|underage|under-age|teen|teenager|"
