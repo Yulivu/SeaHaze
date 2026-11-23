@@ -301,9 +301,9 @@
       "sha256": "8175b4823cea333e1c290a00dad2f4fad0d6dd518665c18147f906887b08c113"
     },
     {
-      "bytes": 8369,
+      "bytes": 8442,
       "path": "src/seahaze/fast_patching.py",
-      "sha256": "9ce38679d06280cdd9eba7fc9c5345ca5ce1792f21a9f1ca1b5a849bcb2e3471"
+      "sha256": "9270207207424805646ad5a460afd40fd6085e748409c884cf1415c9aeeadc3b"
     },
     {
       "bytes": 2775,
@@ -446,5 +446,5 @@
       "sha256": "0da70fc217300fdad2c4a1394278dab276ed76fa418e5be60fbfc7dc3fe22ea5"
     }
   ],
-  "tree_sha256": "b67bc128b5ae361b42ce584ab36fb4c20d18abd066949a065708ddd548070d88"
+  "tree_sha256": "ebc8a85479e6b926c224a2086ff812087b8859e35ed7ee075dee66b74f7ef303"
 }

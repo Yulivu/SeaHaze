@@ -111,15 +111,16 @@ def _run_one_layer(
 
     handle = layer.mlp.down_proj.register_forward_pre_hook(pre_hook)
     try:
-        output = layer(
-            hidden,
-            attention_mask=mask,
-            position_ids=position_ids,
-            past_key_values=None,
-            use_cache=False,
-            cache_position=cache_position,
-            position_embeddings=position_embeddings,
-        )
+        with torch.inference_mode():
+            output = layer(
+                hidden,
+                attention_mask=mask,
+                position_ids=position_ids,
+                past_key_values=None,
+                use_cache=False,
+                cache_position=cache_position,
+                position_embeddings=position_embeddings,
+            )
     finally:
         handle.remove()
     return captured["keys"], _hidden_state(output)
