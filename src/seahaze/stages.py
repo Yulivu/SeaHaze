@@ -212,7 +212,13 @@ def _rules_stage_a_rows(
             sessions,
             system_prompt=system_prompt,
         )
-        row = _preference_row(model, tokenizer, temporary, variant)
+        row = _preference_row(
+            model,
+            tokenizer,
+            temporary,
+            "none" if variant == "none" else "full",
+        )
+        row["variant"] = variant
         row.update(
             {
                 "source": SOURCE_RULES,

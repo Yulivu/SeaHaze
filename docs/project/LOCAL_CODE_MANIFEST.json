@@ -371,9 +371,9 @@
       "sha256": "6bf4ee5b48a78137030723e83fa7e16fa0caf9e0c08ee8423bb30e56f4fc8b94"
     },
     {
-      "bytes": 11249,
+      "bytes": 11373,
       "path": "src/seahaze/stages.py",
-      "sha256": "fb0a9abd17b5b4b18e6f9ef3689a4bf8024f78d02be8f98da4e3f4f09d2786fc"
+      "sha256": "ddc3bbadca4da90a4a040394d80083f4f4dc0e3f4e0615959e7a5c51a833488d"
     },
     {
       "bytes": 3144,
@@ -426,5 +426,5 @@
       "sha256": "0da70fc217300fdad2c4a1394278dab276ed76fa418e5be60fbfc7dc3fe22ea5"
     }
   ],
-  "tree_sha256": "23aa73e6507cde39ccbb147b236029c6090290edceb04729c77972e023c64ade"
+  "tree_sha256": "284ac9f2a0dda601b5d0d78a9f98f99b62fb9e031ad4eb44b554563f0fe407cb"
 }
