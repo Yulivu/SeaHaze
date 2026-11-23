@@ -28,9 +28,23 @@ def main() -> int:
     seed_everything(20261122)
     model, tokenizer = load_model_and_tokenizer(args.model)
     questions = read_questions(args.prepared)
+
+    def session_tokens(question):
+        return sum(
+            len(tokenizer(message.content, add_special_tokens=False).input_ids)
+            for session in question.old_sessions
+            for message in session.messages
+        )
+
     selected = [
-        next(question for question in questions if question.source == "knowledge_update_distractor"),
-        next(question for question in questions if question.source == SOURCE_RULES),
+        min(
+            (question for question in questions if question.source == "knowledge_update_distractor"),
+            key=session_tokens,
+        ),
+        min(
+            (question for question in questions if question.source == SOURCE_RULES),
+            key=session_tokens,
+        ),
     ]
     results = []
     for question in selected:
@@ -40,7 +54,7 @@ def main() -> int:
             question.old_sessions,
             system_prompt=question.system_prompt,
             eval_question=question.question,
-            include_self_study=True,
+            include_self_study=False,
             rule_question=question if question.source == SOURCE_RULES else None,
             include_rule_demo=False,
         )

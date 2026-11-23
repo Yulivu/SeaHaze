@@ -181,9 +181,9 @@
       "sha256": "60e9d33170c75973451d1ea36958318011aebb94857fbc8ea2852ff1ee4103e1"
     },
     {
-      "bytes": 4352,
+      "bytes": 4704,
       "path": "scripts/equivalence_fast.py",
-      "sha256": "05efaf1c61f2284ce4b51662a289abac6ce6877b32c5060f5a48c12635a4e013"
+      "sha256": "6a55f8646dcaab50241d13ff205b8ac8ff12ec6854d954a82c0bddc346c35f7a"
     },
     {
       "bytes": 563,
@@ -441,5 +441,5 @@
       "sha256": "0da70fc217300fdad2c4a1394278dab276ed76fa418e5be60fbfc7dc3fe22ea5"
     }
   ],
-  "tree_sha256": "91d7e22246d7615ee30c8c6ed83d4b119f86e287c3c80ecfc700c1f9a9d0738e"
+  "tree_sha256": "c500bdf57edfea3db7167a55376c52677aa74eec54fb0261845da421bf836678"
 }
