@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Sequence
 
@@ -139,6 +140,11 @@ def fit_references_fast(
     start = time.monotonic()
     layers = transformer_layers(model)
     teacher_outputs = [capture_teacher(model, tokenizer, reference) for reference in references]
+    if os.environ.get("SEAHAZE_DEBUG_MEMORY") == "1" and torch.cuda.is_available():
+        print(
+            f"[fast-patch] after teacher capture bytes={torch.cuda.memory_allocated()}",
+            flush=True,
+        )
     student_states = []
     for reference in references:
         _, student_ids, suffix_length = tokenize_reference_pair(
@@ -161,6 +167,11 @@ def fit_references_fast(
             }
         )
     stats = []
+    if os.environ.get("SEAHAZE_DEBUG_MEMORY") == "1" and torch.cuda.is_available():
+        print(
+            f"[fast-patch] after student state bytes={torch.cuda.memory_allocated()}",
+            flush=True,
+        )
     for layer_index, layer in enumerate(layers):
         key_parts = []
         target_parts = []
