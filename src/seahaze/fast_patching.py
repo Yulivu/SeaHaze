@@ -214,7 +214,7 @@ def fit_references_fast(
                 fallback=fallback,
             )
         )
-        del key_parts, target_parts, keys_all, targets_all, delta
+        del layer_keys, old_outputs, key_parts, target_parts, keys_all, targets_all, delta
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
     return PatchResult(
