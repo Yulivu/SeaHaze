@@ -6,9 +6,9 @@
       "sha256": "1e55bfee76678b71ba8c7d4af6eda5491be020fe1de1cf6a9d4d9c0716d93e72"
     },
     {
-      "bytes": 1834,
+      "bytes": 1838,
       "path": "PROJECT_STATUS.md",
-      "sha256": "b68eb9d436be5cc2b6cba6ece130339b85c178618ab55ad82eec3ab625b22da1"
+      "sha256": "76f343f18213503eb029c633f7889a4e5fad9f125db0474e1b1fbc57d5ca753a"
     },
     {
       "bytes": 2147,
@@ -36,9 +36,9 @@
       "sha256": "738a7f989835d2d61a492c94dc4a35c58123f21c977fc732ca2b4d48e865b6ed"
     },
     {
-      "bytes": 1617,
+      "bytes": 1577,
       "path": "docs/evidence/LOCAL_READINESS.md",
-      "sha256": "57bdf0a1dbe21974a2525d2c5f93fcf4ac93c6dcd1574c4119abe88001c789be"
+      "sha256": "52cda237760e4a257edf910f16401eef2e611c5baed89930524d97d57fea00a9"
     },
     {
       "bytes": 1004,
@@ -56,9 +56,9 @@
       "sha256": "07f26499a79bfc425a0310884ce7b8e08dde4ed15ade158c7b39cf3699b4df25"
     },
     {
-      "bytes": 552,
+      "bytes": 484,
       "path": "docs/project/NEXT_ACTIONS.md",
-      "sha256": "e71c24b2dbacec7554000f38530d387a80fc8272ff79f9e1d93da90f4ad5da1e"
+      "sha256": "a08e871ff0eede0e34b6c37bc61974bb0ea8a670642b4d55d65fe92739b13d95"
     },
     {
       "bytes": 2355,
@@ -421,5 +421,5 @@
       "sha256": "2981ff0374640c98cb6b5a8adb225d0b9bcdbf306f689c4a2b316224451233e9"
     }
   ],
-  "tree_sha256": "49f1705b5498e0f45511798f3c153880a1f7b820e88d8c30bc204f66272316d7"
+  "tree_sha256": "cbe50cf473e87a1f03bdc582d1d1d1260c1529d22ab2f3c6f67c601cd0adcb9c"
 }

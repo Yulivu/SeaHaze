@@ -1,7 +1,7 @@
 # Project Status
 
 Project: ACL SeaHaze: write-time version arbitration in long conversations
-Phase: setup-complete-waiting-experiment-approval
+Phase: batch1-code-ready-waiting-launch
 
 ## Frozen decisions
 
@@ -30,10 +30,11 @@ Local implementation and synthetic tests are passing. The Pro6000 setup is
 complete: code, project environment, datasets, official PatchKV code, and both
 Qwen3 models are installed and manifest-verified.
 
-No Stage A-D experiment or model forward run has started. The code is being
-updated for Batch 1. Scheduling policy selects an allowed GPU with sufficient
-shared memory; if only one has headroom, A -> B -> C -> D runs serially. The
-user has not yet authorized the launch after this latest revision.
+No Stage A-D experiment or model forward run has started. Batch-1 code and
+preflight self-checks are complete. Scheduling policy selects an allowed GPU
+with sufficient shared memory; if only one has headroom, A -> B -> C -> D runs
+serially. The user has not yet authorized the launch after this latest
+revision.
 
 ## Next allowed action
 
