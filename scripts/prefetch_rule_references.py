@@ -45,7 +45,7 @@ def main() -> int:
         if question.source == SOURCE_RULES and question.question_id in effective
     ]
     missing = [question for question in questions if not _cache_path(args.cache_dir, question).exists()]
-    selected = list(reversed(missing[-args.tail :]))
+    selected = missing[-args.tail :]
     model, tokenizer = load_model_and_tokenizer(args.model)
     seed_everything(20261122)
     records = []
