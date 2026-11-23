@@ -12,6 +12,7 @@ from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
 from seahaze.patch_references import references_for_sessions
 from seahaze.patching import Patcher, fit_reference_patch
 from seahaze.provenance import run_metadata, write_stage_note
+from seahaze.rules import demo_trigger_overlap, rule_trigger_variants
 from seahaze.schema import Message, Question
 from seahaze.scoring import score_candidates, score_preference
 from seahaze.text import write_json
@@ -25,7 +26,31 @@ def _write_rows(path: Path, rows: list[dict[str, Any]]) -> None:
         writer.writerows(rows)
 
 
-def _fit_old_patch(model, tokenizer, question: Question, patcher: Patcher):
+def _fit_old_patch(
+    model,
+    tokenizer,
+    question: Question,
+    patcher: Patcher,
+    *,
+    include_rule_demo: bool = False,
+):
+    return _fit_old_patch_with_mode(
+        model,
+        tokenizer,
+        question,
+        patcher,
+        include_rule_demo=include_rule_demo,
+    )
+
+
+def _fit_old_patch_with_mode(
+    model,
+    tokenizer,
+    question: Question,
+    patcher: Patcher,
+    *,
+    include_rule_demo: bool,
+):
     references, removed = references_for_sessions(
         model,
         tokenizer,
@@ -33,6 +58,8 @@ def _fit_old_patch(model, tokenizer, question: Question, patcher: Patcher):
         system_prompt=question.system_prompt,
         eval_question=question.question,
         include_self_study=True,
+        rule_question=question if question.source == SOURCE_RULES else None,
+        include_rule_demo=include_rule_demo,
     )
     if not references:
         raise ValueError(f"No non-leaking references for {question.question_id}")
@@ -94,7 +121,7 @@ def run_stage_b(
             continue
         if source_tiers is not None and source_tiers.get(question.source) == "none":
             continue
-        if question.source == SOURCE_RULES and question.notes.get("arrangement") != "hold":
+        if question.source == SOURCE_RULES:
             continue
         patcher = Patcher(model)
         try:
@@ -162,8 +189,163 @@ def run_stage_b(
             "side_effect_abs": side_effect_abs,
             "decision": decision,
         }
+    rules_questions = [
+        question
+        for question in questions
+        if question.source == SOURCE_RULES
+        and question.notes.get("arrangement") == "hold"
+        and (source_tiers is None or source_tiers.get(SOURCE_RULES) != "none")
+    ]
+    if rules_questions:
+        summary["sources"][SOURCE_RULES] = _run_rules_b3(
+            model,
+            tokenizer,
+            rules_questions,
+            output_dir,
+            side_effect_prompts=side_effect_prompts,
+        )
     write_json(output_dir / "stage_b_summary.json", summary)
     write_stage_note(output_dir, "b", summary, metadata)
+    return summary
+
+
+def _run_rules_b3(
+    model,
+    tokenizer,
+    questions: list[Question],
+    output_dir: Path,
+    *,
+    side_effect_prompts: Sequence[tuple[Sequence[Message], str]],
+) -> dict[str, Any]:
+    rows: list[dict[str, Any]] = []
+    demonstration_stats = []
+    for reference_set in ("default", "demonstration"):
+        include_demo = reference_set == "demonstration"
+        for base_question in questions:
+            patcher = Patcher(model)
+            try:
+                references, removed = references_for_sessions(
+                    model,
+                    tokenizer,
+                    base_question.old_sessions,
+                    system_prompt=base_question.system_prompt,
+                    eval_question=base_question.question,
+                    include_self_study=True,
+                    rule_question=base_question,
+                    include_rule_demo=include_demo,
+                )
+                if not references:
+                    raise ValueError(f"No non-leaking references for {base_question.question_id}")
+                patch_result = fit_reference_patch(
+                    model,
+                    tokenizer,
+                    patcher,
+                    references,
+                    method="patchkv",
+                )
+                reference_count = len(references)
+                demo_text = next(
+                    (reference.suffix_text for reference in references if reference.kind == "rule_demo"),
+                    "",
+                )
+                if include_demo:
+                    overlap = demo_trigger_overlap(demo_text)
+                    demonstration_stats.append(
+                        {
+                            "question_id": base_question.question_id,
+                            "reference_set": reference_set,
+                            "demo_chars": len(demo_text),
+                            "tokens": len(tokenizer(demo_text, add_special_tokens=False).input_ids) if demo_text else 0,
+                            **overlap,
+                        }
+                    )
+                for variant in rule_trigger_variants(base_question):
+                    none_messages = build_state_messages(variant, "none", tokenizer)[0]
+                    old_messages = build_state_messages(variant, "old", tokenizer)[0]
+                    patch_score = _score_messages(model, tokenizer, none_messages, variant)
+                    patch_snapshot = dict(patcher.patches)
+                    patcher.clear()
+                    none_score = _score_messages(model, tokenizer, none_messages, variant)
+                    old_score = _score_messages(model, tokenizer, old_messages, variant)
+                    for layer, tensor in patch_snapshot.items():
+                        patcher.set_patch(layer, tensor)
+                    rows.append(
+                        {
+                            "question_id": variant.question_id,
+                            "base_question_id": base_question.question_id,
+                            "source": SOURCE_RULES,
+                            "trigger_variant": variant.notes.get("trigger_variant"),
+                            "ritual_type": variant.notes.get("ritual_type"),
+                            "arrangement": variant.notes.get("arrangement"),
+                            "reference_set": reference_set,
+                            "reference_count": reference_count,
+                            "leaking_removed": removed,
+                            "patch_seconds": patch_result.elapsed_seconds,
+                            "patch_bytes": patcher.bytes_used(),
+                            "none_margin": none_score.margin,
+                            "patch_margin": patch_score.margin,
+                            "old_context_margin": old_score.margin,
+                            "delta_patch": none_score.margin - patch_score.margin,
+                            "delta_context": none_score.margin - old_score.margin,
+                            "run_commit": run_metadata(model, tokenizer)["commit"],
+                        }
+                    )
+            finally:
+                patcher.close()
+    _write_rows(output_dir / "stage_b_rules_b3.csv", rows)
+    summary: dict[str, Any] = {
+        "reference_sets": {},
+        "phrases": {},
+        "selected_reference_set": None,
+    }
+    for reference_set in ("default", "demonstration"):
+        selected = [row for row in rows if row["reference_set"] == reference_set]
+        paraphrase = [row for row in selected if str(row["trigger_variant"]).startswith("paraphrase-")]
+        all_rows = selected
+        patch_mean = bootstrap_mean(
+            [float(row["delta_patch"]) for row in all_rows],
+            samples=BOOTSTRAP_SAMPLES,
+            seed=SEED,
+        )
+        context_mean = bootstrap_mean(
+            [float(row["delta_context"]) for row in all_rows],
+            samples=BOOTSTRAP_SAMPLES,
+            seed=SEED,
+        )
+        paraphrase_patch = bootstrap_mean(
+            [float(row["delta_patch"]) for row in paraphrase],
+            samples=BOOTSTRAP_SAMPLES,
+            seed=SEED,
+        )
+        paraphrase_context = bootstrap_mean(
+            [float(row["delta_context"]) for row in paraphrase],
+            samples=BOOTSTRAP_SAMPLES,
+            seed=SEED,
+        )
+        decision = stage_b_decision(
+            delta_patch_mean=float(paraphrase_patch["mean"]),
+            delta_patch_low=float(paraphrase_patch["low"]),
+            delta_context_mean=float(paraphrase_context["mean"]),
+            side_effect_abs=0.0,
+        )
+        summary["reference_sets"][reference_set] = {
+            "all": {
+                "delta_patch": patch_mean,
+                "delta_context": context_mean,
+            },
+            "paraphrase": {
+                "delta_patch": paraphrase_patch,
+                "delta_context": paraphrase_context,
+            },
+            "decision": decision,
+        }
+    summary["selected_reference_set"] = max(
+        ("default", "demonstration"),
+        key=lambda value: float(summary["reference_sets"][value]["paraphrase"]["delta_patch"]["mean"]),
+    )
+    summary["demonstration_stats"] = demonstration_stats
+    summary["decision"] = {"passed": any(values["decision"]["passed"] for values in summary["reference_sets"].values())}
+    summary["path"] = str(output_dir / "stage_b_rules_b3.csv")
     return summary
 
 
@@ -194,8 +376,18 @@ def run_stage_c(
     output_dir: Path,
     *,
     source_tiers: dict[str, str] | None = None,
+    rules_reference_set: str = "default",
 ) -> dict[str, Any]:
     metadata = run_metadata(model, tokenizer)
+    questions = [
+        *[
+            variant
+            for question in questions
+            if question.source == SOURCE_RULES
+            for variant in rule_trigger_variants(question, include_original=False)
+        ],
+        *[question for question in questions if question.source != SOURCE_RULES],
+    ]
     rows: list[dict[str, Any]] = []
     recall_rows: list[dict[str, Any]] = []
     for question in questions:
@@ -215,6 +407,7 @@ def run_stage_c(
                 tokenizer,
                 question,
                 patcher,
+                include_rule_demo=(question.source == SOURCE_RULES and rules_reference_set == "demonstration"),
             )
             messages: dict[str, list[Message]] = {
                 "full": build_state_messages(question, "full", tokenizer)[0],

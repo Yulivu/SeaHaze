@@ -256,9 +256,9 @@
       "sha256": "db3230952e65e2ce2c4ec92f00ca01f788c232a2c022ee7f91ee0e725086ca17"
     },
     {
-      "bytes": 10164,
+      "bytes": 11275,
       "path": "src/seahaze/cli.py",
-      "sha256": "1b98f26e06f03996b817dab95c559438234045f2081db81507a3318e84c05f56"
+      "sha256": "9325153b85a8476373a84afc3980935a8f68885640f48d3ccf0712ab77ad4b6a"
     },
     {
       "bytes": 2169,
@@ -306,9 +306,9 @@
       "sha256": "b8ec7bf04cdadf534b5ee40a5b9dd461cd97b08be90cd3af7354bd70dc86ab2a"
     },
     {
-      "bytes": 2936,
+      "bytes": 3411,
       "path": "src/seahaze/patch_references.py",
-      "sha256": "f5320c76aa94e8811160a19faf27e70e8efc3d8e62b14ef4fe3dae1a689580a5"
+      "sha256": "c079548cb143b131dc9c61b4bc2ffc325a8b83b6ce3895ea32da9856e540714b"
     },
     {
       "bytes": 10652,
@@ -346,9 +346,9 @@
       "sha256": "7061d5fed0801b88aff93cecce94ef05d505571262dc624d7da0549c05d750bb"
     },
     {
-      "bytes": 10027,
+      "bytes": 13458,
       "path": "src/seahaze/rules.py",
-      "sha256": "0b3ff7c947ab57222921b512e9ed3de4bcfe72ea293babd536875a3f03ddeb67"
+      "sha256": "904862c3e25cd4f7bf76aa7fdde3f16adffaaf71f2ad658881929584c0048604"
     },
     {
       "bytes": 1837,
@@ -356,19 +356,19 @@
       "sha256": "cacb1b305ed0e2f939163489a1e5370d3387837b2f5f147e540485c0b0b41e3d"
     },
     {
-      "bytes": 3259,
+      "bytes": 3322,
       "path": "src/seahaze/scoring.py",
-      "sha256": "334f6931e494f131a893b6fa020696520db8615ff80d15830916e44ec855fc40"
+      "sha256": "d7aefed93b1d4c06ade589b402f877e4577e5e6802a2d0955db670c79069d024"
     },
     {
-      "bytes": 14851,
+      "bytes": 22741,
       "path": "src/seahaze/stage_bc.py",
-      "sha256": "9c291e46f0fa619681b97fb2c212dcdfa7203ef6ed0c75c7c62be7c4e6a7b892"
+      "sha256": "3846837b46eedb34f06e7d2e61cf5b63123c8a23f07d9cc9a2646631ddc4c0eb"
     },
     {
-      "bytes": 27252,
+      "bytes": 28342,
       "path": "src/seahaze/stage_d.py",
-      "sha256": "702d34eaa2c2f0fd949333e2caedfba6a282e4737a184a1e1fa245c4c63f1565"
+      "sha256": "6bf4ee5b48a78137030723e83fa7e16fa0caf9e0c08ee8423bb30e56f4fc8b94"
     },
     {
       "bytes": 11249,
@@ -411,9 +411,9 @@
       "sha256": "78a4b2fdba779058934e6b9504a8287b0c00756ee264b2245e3c3fa0a98e5d51"
     },
     {
-      "bytes": 1831,
+      "bytes": 2058,
       "path": "tests/test_rules.py",
-      "sha256": "27102c05d0d8b75d66d273bca72d006932ed942ac5349d7db15320babe791378"
+      "sha256": "83d53ebd27cdb237e6a086f6cc522a71254bfa346a382614df33d867c3e7e7ca"
     },
     {
       "bytes": 680,
@@ -426,5 +426,5 @@
       "sha256": "0da70fc217300fdad2c4a1394278dab276ed76fa418e5be60fbfc7dc3fe22ea5"
     }
   ],
-  "tree_sha256": "00f97f07c44d447fd9ac57489cdd346146ac5d6d97b410ccce0827f379631772"
+  "tree_sha256": "23aa73e6507cde39ccbb147b236029c6090290edceb04729c77972e023c64ade"
 }

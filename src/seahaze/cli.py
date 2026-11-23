@@ -59,6 +59,13 @@ def _parser() -> argparse.ArgumentParser:
             command.add_argument("--skip-refusal-check", action="store_true")
         else:
             command.add_argument("--stage-a-summary", type=Path, required=True)
+        if name in {"stage-c", "stage-d"}:
+            command.add_argument("--stage-b-summary", type=Path, required=True)
+            command.add_argument(
+                "--rules-reference-set",
+                choices=["default", "demonstration"],
+                default=None,
+            )
     return parser
 
 
@@ -109,6 +116,16 @@ def _source_tiers(summary_path: Path) -> dict[str, str]:
         else:
             tiers[source] = "none"
     return tiers
+
+
+def _rules_reference_set(stage_b_summary: Path, override: str | None) -> str:
+    if override:
+        return override
+    summary = json.loads(stage_b_summary.read_text(encoding="utf-8"))
+    value = summary.get("sources", {}).get("ritual_rules", {}).get("selected_reference_set")
+    if value not in {"default", "demonstration"}:
+        raise ValueError("Stage B summary does not record a valid ritual reference set")
+    return str(value)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -243,20 +260,30 @@ def main(argv: list[str] | None = None) -> int:
             source_tiers=source_tiers,
         )
     elif args.command == "stage-c":
+        selected_reference = _rules_reference_set(
+            args.stage_b_summary,
+            args.rules_reference_set,
+        )
         run_stage_c(
             model,
             tokenizer,
             questions,
             args.output,
             source_tiers=source_tiers,
+            rules_reference_set=selected_reference,
         )
     elif args.command == "stage-d":
+        selected_reference = _rules_reference_set(
+            args.stage_b_summary,
+            args.rules_reference_set,
+        )
         run_stage_d(
             model,
             tokenizer,
             questions,
             args.output,
             source_tiers=source_tiers,
+            rules_reference_set=selected_reference,
         )
     return 0
 

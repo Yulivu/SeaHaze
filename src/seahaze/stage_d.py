@@ -25,7 +25,7 @@ from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
 from seahaze.patch_references import references_for_sessions
 from seahaze.patching import Patcher, fit_reference_patch, transformer_layers
 from seahaze.provenance import run_metadata, write_stage_note
-from seahaze.rules import ritual_context_system
+from seahaze.rules import ritual_context_system, rule_trigger_variants
 from seahaze.schema import Message, Question, Session
 from seahaze.scoring import generate_text, score_candidates, score_preference
 from seahaze.text import normalize_answer, write_json
@@ -79,6 +79,7 @@ def _fit_session(
     question: Question,
     session: Session,
     method: str,
+    include_rule_demo: bool = False,
 ):
     references, removed = references_for_sessions(
         model,
@@ -87,6 +88,8 @@ def _fit_session(
         system_prompt=question.system_prompt,
         eval_question=question.question,
         include_self_study=True,
+        rule_question=question if question.source == SOURCE_RULES else None,
+        include_rule_demo=include_rule_demo,
     )
     if not references:
         raise ValueError(f"No patch references after leakage filtering: {question.question_id}")
@@ -279,6 +282,7 @@ def _run_method(
     method: str,
     shared_first: tuple[dict[int, Any], EstimatorMemory] | None,
     recall_cases: Sequence[dict[str, Any]],
+    include_rule_demo: bool = False,
 ) -> tuple[dict[str, Any], tuple[dict[int, Any], EstimatorMemory], dict[str, Any] | None]:
     patcher = Patcher(model)
     memory = _memory_for(model)
@@ -306,6 +310,7 @@ def _run_method(
                     question,
                     session,
                     "no_prior",
+                    include_rule_demo=include_rule_demo,
                 )
                 write_seconds.append(result.elapsed_seconds)
                 removed_total += removed
@@ -332,6 +337,7 @@ def _run_method(
                     question,
                     session,
                     method if session_index > 1 else "patchkv",
+                    include_rule_demo=include_rule_demo,
                 )
                 write_seconds.append(result.elapsed_seconds)
                 removed_total += removed
@@ -405,6 +411,7 @@ def _run_control(
     control: str,
     recall_cases: Sequence[dict[str, Any]],
     *,
+    include_rule_demo: bool = False,
     summary: str | None = None,
     bm25: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
@@ -418,6 +425,8 @@ def _run_control(
                 system_prompt=question.system_prompt,
                 eval_question=question.question,
                 include_self_study=True,
+                rule_question=question if question.source == SOURCE_RULES else None,
+                include_rule_demo=include_rule_demo,
             )
             result = fit_reference_patch(
                 model,
@@ -554,9 +563,19 @@ def run_stage_d(
     output_dir: Path,
     *,
     source_tiers: dict[str, str] | None = None,
+    rules_reference_set: str = "default",
 ) -> dict[str, Any]:
     metadata = run_metadata(model, tokenizer)
     questions = _stage_d_subset(questions)
+    questions = [
+        *[
+            variant
+            for question in questions
+            if question.source == SOURCE_RULES
+            for variant in rule_trigger_variants(question, include_original=False)
+        ],
+        *[question for question in questions if question.source != SOURCE_RULES],
+    ]
     if source_tiers is not None and source_tiers.get(SOURCE_RULES) == "none":
         questions = []
     status_rows: list[dict[str, Any]] = []
@@ -576,6 +595,7 @@ def run_stage_d(
                 method,
                 shared_first,
                 recall_cases,
+                include_rule_demo=(question.source == SOURCE_RULES and rules_reference_set == "demonstration"),
             )
             if shared_first is None:
                 shared_first = first_state
@@ -590,6 +610,7 @@ def run_stage_d(
                 question,
                 control,
                 recall_cases,
+                include_rule_demo=(question.source == SOURCE_RULES and rules_reference_set == "demonstration"),
                 summary=summary,
                 bm25=bm25,
             )

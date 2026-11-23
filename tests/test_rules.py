@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from seahaze.rules import prepare_ritual_questions
+from seahaze.rules import prepare_ritual_questions, rule_trigger_variants
 
 
 class FakeTokenizer:
@@ -55,3 +55,6 @@ def test_rules_constructor_splits_sixty_into_six_equal_cells(tmp_path):
     assert set(report["group_counts"].values()) == {10}
     assert all(len(question.all_sessions) == 4 for question in questions)
     assert all(question.notes["base_history_trigger_free"] for question in questions)
+    variants = rule_trigger_variants(questions[0], include_original=False)
+    assert len(variants) == 3
+    assert all(variant.notes["trigger_variant"].startswith("paraphrase-") for variant in variants)

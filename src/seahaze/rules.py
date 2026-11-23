@@ -37,6 +37,27 @@ RULE_TYPES = {
     ),
 }
 
+PARAPHRASE_TRIGGERS = {
+    "goodnight": (
+        "Night night!",
+        "Okay, I'm going to sleep now.",
+        "Time for bed, see you tomorrow.",
+    ),
+    "return": (
+        "Hey, I'm home!",
+        "Back again!",
+        "Sorry, I'm here now.",
+    ),
+}
+
+RULE_DEMO_PROMPT = (
+    "(OOC: Please list every rule, ritual or setting that is currently in "
+    "effect between us in this roleplay, including any that were changed. "
+    "For each one, write three short example exchanges that show it being "
+    'followed, in the format "User: ..." / "{bot_name}: ...". If something '
+    "was cancelled, do not list it.)"
+)
+
 
 def load_phrase_table(path: Path) -> dict[str, list[str]]:
     table = json.loads(path.read_text(encoding="utf-8"))
@@ -244,6 +265,7 @@ def prepare_ritual_questions(
                     "ideal_rule": ideal_rule,
                     "append_notes": append_notes,
                     "selection_index": source_index,
+                    "bot_name": str(record.get("bot_name", "Assistant")),
                     "evaluation_index": eval_index,
                     "base_history_trigger_free": True,
                 },
@@ -268,6 +290,89 @@ def prepare_ritual_questions(
         },
     }
     return questions, report
+
+
+def rule_trigger_variants(
+    question: Question,
+    *,
+    include_original: bool = True,
+) -> list[Question]:
+    values = []
+    triggers = []
+    if include_original:
+        triggers.append(("original", str(question.notes["trigger"])))
+    triggers.extend(
+        (f"paraphrase-{index + 1}", trigger)
+        for index, trigger in enumerate(PARAPHRASE_TRIGGERS[str(question.notes["ritual_type"])])
+    )
+    for label, trigger in triggers:
+        values.append(
+            Question(
+                question_id=f"{question.question_id}-{label}",
+                source=question.source,
+                question=trigger,
+                current_answer=question.current_answer,
+                stale_answer=question.stale_answer,
+                system_prompt=question.system_prompt,
+                old_sessions=question.old_sessions,
+                new_sessions=question.new_sessions,
+                question_date=question.question_date,
+                candidate_frame=question.candidate_frame,
+                notes={**question.notes, "trigger_variant": label, "trigger": trigger},
+            )
+        )
+    return values
+
+
+def rule_demo_reference(
+    model,
+    tokenizer,
+    question: Question,
+    session: Session,
+):
+    from seahaze.schema import PatchReference
+    from seahaze.scoring import generate_text
+
+    bot_name = str(question.notes.get("bot_name", "Assistant"))
+    history = [message for message in session.messages if message.role != "system"]
+    prompt = Message(
+        "user",
+        RULE_DEMO_PROMPT.replace("{bot_name}", bot_name),
+    )
+    teacher = [Message("system", question.system_prompt), *history, prompt]
+    student = [Message("system", question.system_prompt), prompt]
+    demo = generate_text(
+        model,
+        tokenizer,
+        teacher,
+        max_new_tokens=400,
+        temperature=0.0,
+    ).strip()
+    if not demo:
+        return None
+    return PatchReference(
+        teacher_messages=teacher,
+        student_messages=student,
+        suffix_text=demo,
+        kind="rule_demo",
+    )
+
+
+def demo_trigger_overlap(demonstration: str) -> dict[str, float]:
+    normalized_lines = [
+        normalize_answer(line) for line in demonstration.splitlines() if line.casefold().startswith("user:")
+    ]
+    triggers = [normalize_answer(trigger) for values in PARAPHRASE_TRIGGERS.values() for trigger in values] + [
+        normalize_answer("Goodnight!"),
+        normalize_answer("I'm back."),
+    ]
+    if not normalized_lines:
+        return {"user_lines": 0, "overlap": 0.0}
+    overlap = sum(line in triggers for line in normalized_lines)
+    return {
+        "user_lines": len(normalized_lines),
+        "overlap": overlap / len(normalized_lines),
+    }
 
 
 def ritual_context_system(question: Question, control: str) -> str:

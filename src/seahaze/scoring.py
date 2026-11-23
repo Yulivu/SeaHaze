@@ -39,9 +39,10 @@ def score_candidates(
             raise ValueError("Candidate tokenized to an empty sequence")
         ids = torch.tensor([prefix_ids + candidate_ids], device=model.device)
         with torch.inference_mode():
-            logits = model(ids).logits.float().log_softmax(dim=-1)
+            output = model(ids, logits_to_keep=len(candidate_ids) + 1)
+            logits = output.logits[0].float().log_softmax(dim=-1)
         targets = ids[0, len(prefix_ids) :]
-        token_logprobs = logits[0, len(prefix_ids) - 1 : -1].gather(-1, targets[:, None])
+        token_logprobs = logits[: len(candidate_ids)].gather(-1, targets[:, None])
         total = float(token_logprobs.sum().item())
         count = int(token_logprobs.numel())
         scores.append(CandidateScore(total, total / count, count))
