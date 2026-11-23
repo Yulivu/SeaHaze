@@ -151,7 +151,11 @@ def prepare_ritual_questions(
     questions: list[Question] = []
     selected_indices: list[int] = []
     rejected = {"trigger_or_neutral_in_history": 0, "too_short": 0}
-    for record, assignment in zip(pool, assignments, strict=False):
+    assignment_index = 0
+    for record in pool:
+        if assignment_index >= len(assignments):
+            break
+        assignment = assignments[assignment_index]
         ritual_type, arrangement = assignment
         turns = _turns(record)
         if len(turns) < 50:
@@ -245,6 +249,7 @@ def prepare_ritual_questions(
                 },
             )
         )
+        assignment_index += 1
         if len(questions) == limit:
             break
     if len(questions) != limit:

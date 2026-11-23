@@ -341,9 +341,9 @@
       "sha256": "7061d5fed0801b88aff93cecce94ef05d505571262dc624d7da0549c05d750bb"
     },
     {
-      "bytes": 9898,
+      "bytes": 10027,
       "path": "src/seahaze/rules.py",
-      "sha256": "d61a524272c813eb960f2902dbbc91bd5ab79c7c3acd679f85da7277781211a4"
+      "sha256": "0b3ff7c947ab57222921b512e9ed3de4bcfe72ea293babd536875a3f03ddeb67"
     },
     {
       "bytes": 1837,
@@ -421,5 +421,5 @@
       "sha256": "2981ff0374640c98cb6b5a8adb225d0b9bcdbf306f689c4a2b316224451233e9"
     }
   ],
-  "tree_sha256": "5206c3b32fb6a3c41922d1349af1144bf8b3b7e1c3e99b43ea8a8052d4f99b7b"
+  "tree_sha256": "49f1705b5498e0f45511798f3c153880a1f7b820e88d8c30bc204f66272316d7"
 }
