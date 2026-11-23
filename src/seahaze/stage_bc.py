@@ -413,6 +413,14 @@ def _run_rules_b3(
             completed.add((base_question.question_id, reference_set))
             initial_row_count = len(rows)
     _append_rows(csv_path, rows[initial_row_count:])
+    return _rules_b3_summary(rows, output_dir, demonstration_stats)
+
+
+def _rules_b3_summary(
+    rows: list[dict[str, Any]],
+    output_dir: Path,
+    demonstration_stats: list[dict[str, Any]],
+) -> dict[str, Any]:
     summary: dict[str, Any] = {
         "reference_sets": {},
         "phrases": {},
