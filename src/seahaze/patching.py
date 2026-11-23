@@ -124,6 +124,7 @@ def _capture_layers(
     *,
     target_layer: int | None = None,
     capture_all: bool = False,
+    capture_keys: bool = True,
 ) -> dict[int, LayerCapture]:
     layers = transformer_layers(model)
     keys: dict[int, torch.Tensor] = {}
@@ -134,7 +135,7 @@ def _capture_layers(
 
     def key_hook(layer_index: int):
         def hook(module, inputs):
-            if capture_all or layer_index == target_layer:
+            if capture_keys and (capture_all or layer_index == target_layer):
                 keys[layer_index] = inputs[0].detach()
 
         return hook
@@ -163,9 +164,12 @@ def _capture_layers(
         for handle in handles:
             handle.remove()
     return {
-        layer_index: LayerCapture(keys[layer_index], outputs[layer_index])
+        layer_index: LayerCapture(
+            keys.get(layer_index),
+            outputs[layer_index],
+        )
         for layer_index in outputs
-        if layer_index in keys
+        if layer_index in keys or not capture_keys
     }
 
 
@@ -212,7 +216,12 @@ def capture_teacher(
         reference.suffix_text,
         model.device,
     )
-    captures = _capture_layers(model, teacher_ids, capture_all=True)
+    captures = _capture_layers(
+        model,
+        teacher_ids,
+        capture_all=True,
+        capture_keys=False,
+    )
     return {layer: capture.outputs[:, -suffix_length:, :].float().cpu() for layer, capture in captures.items()}
 
 
