@@ -50,6 +50,11 @@ def _hidden_state(output) -> torch.Tensor:
     raise TypeError(f"Unsupported layer output type: {type(output)!r}")
 
 
+def _synchronize_cuda() -> None:
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+
 class Patcher:
     def __init__(self, model):
         self.model = model
@@ -259,10 +264,19 @@ def fit_reference_patch(
 ) -> PatchResult:
     if not references:
         raise ValueError("At least one patch reference is required")
+    _synchronize_cuda()
     start = time.monotonic()
     layers = transformer_layers(model)
+    _synchronize_cuda()
+    teacher_start = time.monotonic()
     teacher_outputs = [capture_teacher(model, tokenizer, ref) for ref in references]
+    _synchronize_cuda()
+    teacher_seconds = time.monotonic() - teacher_start
+    student_seconds = 0.0
+    solve_seconds = 0.0
+    student_forward_count = 0
     stats: list[PatchStats] = []
+    solver_device = ""
     for layer_index, layer in enumerate(layers):
         width = layer.mlp.down_proj.weight.shape[0]
         hidden_width = layer.mlp.down_proj.weight.shape[1]
@@ -277,6 +291,7 @@ def fit_reference_patch(
             )
         key_parts: list[torch.Tensor] = []
         target_parts: list[torch.Tensor] = []
+        student_start = time.monotonic()
         for ref_index, reference in enumerate(references):
             keys, student_outputs = capture_student_layer(
                 model,
@@ -284,6 +299,7 @@ def fit_reference_patch(
                 reference,
                 layer_index,
             )
+            student_forward_count += 1
             teacher_layer = teacher_outputs[ref_index][layer_index].to(
                 device=model.device,
                 dtype=torch.float32,
@@ -295,12 +311,19 @@ def fit_reference_patch(
                     student_outputs.shape[-1],
                 )
             )
+        _synchronize_cuda()
+        student_seconds += time.monotonic() - student_start
         keys_all = torch.cat(key_parts, dim=0)
         targets_all = torch.cat(target_parts, dim=0)
         if keys_all.shape[0] == 0:
             raise ValueError(f"No aligned rows for layer {layer_index}")
+        solver_device = str(keys_all.device)
+        _synchronize_cuda()
+        solve_start = time.monotonic()
         prior = memory_tilde(previous, keys_all, method)
         result = solve_layer(keys_all, targets_all, prior, lambda0=lambda0)
+        _synchronize_cuda()
+        solve_seconds += time.monotonic() - solve_start
         if result.delta.shape != (width, hidden_width):
             raise RuntimeError(
                 f"Patch shape mismatch at layer {layer_index}: {tuple(result.delta.shape)} != {(width, hidden_width)}"
@@ -324,4 +347,9 @@ def fit_reference_patch(
         stats=stats,
         elapsed_seconds=time.monotonic() - start,
         method=method,
+        teacher_seconds=teacher_seconds,
+        student_seconds=student_seconds,
+        solve_seconds=solve_seconds,
+        student_forward_count=student_forward_count,
+        solver_device=solver_device,
     )

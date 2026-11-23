@@ -85,3 +85,8 @@ class PatchResult:
     stats: list[PatchStats]
     elapsed_seconds: float
     method: str
+    teacher_seconds: float = 0.0
+    student_seconds: float = 0.0
+    solve_seconds: float = 0.0
+    student_forward_count: int = 0
+    solver_device: str = ""
