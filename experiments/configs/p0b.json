@@ -5,6 +5,7 @@
   "fallback_model": "meta-llama/Llama-3.1-8B-Instruct",
   "attention": "sdpa",
   "dtype": "bfloat16",
+  "torch": "2.14.1",
   "enable_thinking": false,
   "patchkv_commit": "fd9f49063b905aea22b2d6d3cc429795fd1bea5b",
   "lambda0": 0.001,
