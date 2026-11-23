@@ -669,6 +669,15 @@ def run_stage_c(
             patcher.close()
     _write_rows(output_dir / "stage_c_status.csv", rows)
     _write_rows(output_dir / "stage_c_recall.csv", recall_rows)
+    return _stage_c_summary(rows, recall_rows, output_dir, metadata)
+
+
+def _stage_c_summary(
+    rows: list[dict[str, Any]],
+    recall_rows: list[dict[str, Any]],
+    output_dir: Path,
+    metadata: dict[str, Any],
+) -> dict[str, Any]:
     summary: dict[str, Any] = {"metadata": metadata, "sources": {}}
     for source in sorted({row["source"] for row in rows}):
         source_rows = [row for row in rows if row["source"] == source]
