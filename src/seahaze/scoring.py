@@ -168,7 +168,7 @@ def generate_texts_shared_prefix(
     with torch.inference_mode():
         model(input_ids=prefix_ids, past_key_values=cache, use_cache=True)
         for row, limit in zip(token_rows, token_limits, strict=True):
-            suffix_ids = torch.tensor([row[prefix_length:]], dtype=torch.long, device=model.device)
+            full_ids = torch.tensor([row], dtype=torch.long, device=model.device)
             kwargs = _generation_kwargs(
                 tokenizer,
                 max_new_tokens=limit,
@@ -176,12 +176,13 @@ def generate_texts_shared_prefix(
                 do_sample=do_sample,
             )
             generated = model.generate(
-                input_ids=suffix_ids,
+                input_ids=full_ids,
+                attention_mask=torch.ones_like(full_ids),
                 past_key_values=cache,
                 use_cache=True,
                 **kwargs,
             )
-            new_ids = generated[0, suffix_ids.shape[1] :]
+            new_ids = generated[0, full_ids.shape[1] :]
             outputs.append(tokenizer.decode(new_ids, skip_special_tokens=True).strip())
             cache.crop(prefix_length)
     return outputs
