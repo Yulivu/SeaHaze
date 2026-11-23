@@ -101,10 +101,13 @@ def _fast_phase(model, tokenizer, questions, refs_dir: Path, output_dir: Path):
                 map_location="cpu",
             )
             layer_errors = [
-                float(
-                    torch.linalg.vector_norm(patcher.patches[layer].float().cpu() - old[layer].float())
-                    / torch.linalg.vector_norm(old[layer].float()).clamp_min(1e-12)
-                )
+                {
+                    "layer": layer,
+                    "relative_error": float(
+                        torch.linalg.vector_norm(patcher.patches[layer].float().cpu() - old[layer].float())
+                        / torch.linalg.vector_norm(old[layer].float()).clamp_min(1e-12)
+                    ),
+                }
                 for layer in sorted(old)
             ]
         old_meta = json.loads((output_dir / f"{question.question_id}-old.json").read_text())
@@ -113,8 +116,9 @@ def _fast_phase(model, tokenizer, questions, refs_dir: Path, output_dir: Path):
                 "question_id": question.question_id,
                 "old_seconds": old_meta["old_seconds"],
                 "fast_seconds": result.elapsed_seconds,
-                "max_patch_relative_error": max(layer_errors),
+                "max_patch_relative_error": max(row["relative_error"] for row in layer_errors),
                 "m_difference": score.margin - old_meta["margin"],
+                "layer_errors": layer_errors,
             }
         )
     passed = all(row["max_patch_relative_error"] < 1e-3 and abs(row["m_difference"]) < 0.02 for row in results)

@@ -186,9 +186,9 @@
       "sha256": "6a55f8646dcaab50241d13ff205b8ac8ff12ec6854d954a82c0bddc346c35f7a"
     },
     {
-      "bytes": 5507,
+      "bytes": 5693,
       "path": "scripts/equivalence_fast_phased.py",
-      "sha256": "c560afecfe9151c43c9a161dea86d3c9fce0fe3cd70caafd373efd0851c64d37"
+      "sha256": "23a58dd5a9dabf801c67e41ce797388db67cfac4134c57afb0450564f1971ea1"
     },
     {
       "bytes": 563,
@@ -446,5 +446,5 @@
       "sha256": "0da70fc217300fdad2c4a1394278dab276ed76fa418e5be60fbfc7dc3fe22ea5"
     }
   ],
-  "tree_sha256": "ebc8a85479e6b926c224a2086ff812087b8859e35ed7ee075dee66b74f7ef303"
+  "tree_sha256": "f106a9798f1ce952449e5e055f7fcab10051e90b53713e1c2abd2ac11c08b889"
 }
