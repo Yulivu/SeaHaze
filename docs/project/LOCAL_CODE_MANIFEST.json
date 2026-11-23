@@ -231,6 +231,11 @@
       "sha256": "7ad24e0902af9a3c3cc541f424c1a986f40bde46a2d9650275a328b26c962e7d"
     },
     {
+      "bytes": 2992,
+      "path": "scripts/resume_stage_a_rules.py",
+      "sha256": "57c858283f5b3917308ab38404475c0d33437ba11a1b29ceadddb1aa8b84d996"
+    },
+    {
       "bytes": 629,
       "path": "scripts/run_b1_official.sh",
       "sha256": "e7ba178455f40b7c05b263f64f0829946b94a312cef5e2ee1fe49a4ea2b7d74b"
@@ -371,9 +376,9 @@
       "sha256": "6bf4ee5b48a78137030723e83fa7e16fa0caf9e0c08ee8423bb30e56f4fc8b94"
     },
     {
-      "bytes": 11373,
+      "bytes": 12075,
       "path": "src/seahaze/stages.py",
-      "sha256": "ddc3bbadca4da90a4a040394d80083f4f4dc0e3f4e0615959e7a5c51a833488d"
+      "sha256": "de7f9dd2b7c2794cd479b60176263d3effd47c2ab8197934293e8a0a5d1fad1e"
     },
     {
       "bytes": 3144,
@@ -426,5 +431,5 @@
       "sha256": "0da70fc217300fdad2c4a1394278dab276ed76fa418e5be60fbfc7dc3fe22ea5"
     }
   ],
-  "tree_sha256": "284ac9f2a0dda601b5d0d78a9f98f99b62fb9e031ad4eb44b554563f0fe407cb"
+  "tree_sha256": "2324dc0ef88f27ed000c71d7d6ddf6fa47c6e5a86d9173c47b0ca222c700c2a1"
 }

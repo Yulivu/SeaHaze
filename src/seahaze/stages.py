@@ -103,10 +103,39 @@ def run_stage_a(
                 row["run_commit"] = metadata["commit"]
                 rows.append(row)
     csv_path = output_dir / "stage_a_scores.csv"
+    fieldnames: list[str] = []
+    for row in rows:
+        for key in row:
+            if key not in fieldnames:
+                fieldnames.append(key)
     with csv_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]) if rows else ["question_id"])
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=fieldnames or ["question_id"],
+            extrasaction="ignore",
+        )
         writer.writeheader()
         writer.writerows(rows)
+    summary = summarize_stage_a_rows(
+        rows,
+        questions,
+        metadata=metadata,
+        refusal_check=refusal_check,
+        preparation_path=preparation_path,
+    )
+    write_json(output_dir / "stage_a_summary.json", summary)
+    write_stage_note(output_dir, "a", summary, metadata)
+    return summary
+
+
+def summarize_stage_a_rows(
+    rows: list[dict[str, Any]],
+    questions: list[Question],
+    *,
+    metadata: dict[str, Any],
+    refusal_check: dict[str, Any] | None = None,
+    preparation_path: Path | None = None,
+) -> dict[str, Any]:
     by_question: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
     for row in rows:
         by_question[row["question_id"]][row["variant"]] = row
@@ -142,7 +171,11 @@ def run_stage_a(
                 effective_ids.append(question.question_id)
                 effective_full_margins.append(float(variants["full"]["margin"]))
         stale_flags = [margin <= 0 for margin in effective_full_margins]
-        interval = bootstrap_proportion(stale_flags, samples=BOOTSTRAP_SAMPLES, seed=SEED)
+        interval = bootstrap_proportion(
+            stale_flags,
+            samples=BOOTSTRAP_SAMPLES,
+            seed=SEED,
+        )
         decision = stage_a_decision(
             effective_n=len(effective_ids),
             stale_rate=float(interval["mean"]),
@@ -163,8 +196,6 @@ def run_stage_a(
             "decision": decision,
         }
         summary["decision"][source] = decision
-    write_json(output_dir / "stage_a_summary.json", summary)
-    write_stage_note(output_dir, "a", summary, metadata)
     return summary
 
 
