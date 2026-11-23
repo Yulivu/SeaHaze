@@ -141,7 +141,7 @@ def prepare_ritual_questions(
     pool = select_pippa_records(
         pippa_path,
         lambda text: _token_count(tokenizer, text),
-        limit=max(200, limit * 3),
+        limit=max(400, limit * 6),
     )
     rng = random.Random(seed)
     rng.shuffle(pool)
