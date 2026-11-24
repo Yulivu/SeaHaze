@@ -595,10 +595,23 @@ def main() -> int:
     ) / (c1_grouped["modify"]["n_questions"] + c1_grouped["withdraw"]["n_questions"])
     self_tests = _self_tests()
     self_tests["delta_ctx_reference_invariance"] = invariance
-    self_tests["cross_stage_full_context"] = {
-        "testable": False,
-        "reason": "Stage A contains only original triggers; completed Stage C contains only paraphrases.",
-    }
+    consistency_path = data / (
+        "runs/final_summary/batch1-independent-recompute-20261124-r1/"
+        "rule_a_c_consistency.json"
+    )
+    if consistency_path.exists():
+        consistency = _read_json(consistency_path)
+        self_tests["cross_stage_full_context"] = {
+            "testable": True,
+            "rows": consistency["rows"],
+            "max_absolute_difference": consistency["max_absolute_difference"],
+            "all_within_1e_6": consistency["all_within_1e_6"],
+        }
+    else:
+        self_tests["cross_stage_full_context"] = {
+            "testable": False,
+            "reason": "The dedicated A/C full-context consistency check has not run yet.",
+        }
     self_tests["c1_weighted_sum"] = {
         "computed": c1_weighted,
         "overall": c1["mean"],
@@ -805,8 +818,7 @@ def main() -> int:
             f"- Known C-1 answer test: `{self_tests['known_c1_exact_minus_one']}`",
             f"- Identical a/b contains zero: `{self_tests['identical_c1_contains_zero']}`",
             f"- Δ_ctx reference invariance: `{invariance}`",
-            "- Cross-stage A/C consistency: not testable with current data because A contains "
-            "original triggers only and C contains paraphrases only.",
+            f"- Cross-stage A/C consistency: `{self_tests['cross_stage_full_context']}`",
             f"- C-1 weighted recomposition matches: `{self_tests['c1_weighted_sum']['matches']}`",
             "",
             "## Invalidated old conclusion",
