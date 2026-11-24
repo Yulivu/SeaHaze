@@ -102,7 +102,11 @@ def _validate_inherited_model(args) -> None:
     selected_model = refusal.get("selected_model")
     if selected_model is None:
         raise ValueError("Stage A summary does not record a selected model")
-    if str(args.model) != str(selected_model):
+    def _identity(value: object) -> tuple[str, ...]:
+        # Compare "<name>/<revision>" so the same pinned snapshot matches across hosts.
+        return Path(str(value)).parts[-2:]
+
+    if _identity(args.model) != _identity(selected_model):
         raise ValueError(
             f"Stage model differs from the Stage A refusal-check selection: {args.model!r} != {selected_model!r}"
         )
