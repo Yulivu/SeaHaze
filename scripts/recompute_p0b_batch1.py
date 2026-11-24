@@ -477,6 +477,7 @@ def main() -> int:
     )
     c1_pass = c1["high"] < 0
     c2_pass = c2["low"] > 0
+    stage_d_eligible = bool(b3_pass and c1_pass and c2_pass)
     decisions.extend(
         [
             _decision(
@@ -596,10 +597,13 @@ def main() -> int:
             "old": old_summary["gates"]["stage_d"],
             "new": {
                 "run": False,
-                "eligible": bool(c1_pass and c2_pass),
-                "reason": "Deferred to the new experimental run after independent recomputation.",
+                "eligible": stage_d_eligible,
+                "reason": "B3, C-1, and C-2 must all pass.",
             },
-            "reason": "Old Stage D block inherited the incorrect Ritual C gate.",
+            "reason": (
+                "The old Stage D block inherited an incorrect C gate, while independent "
+                "recomputation shows B3 itself fails in the taskbook direction."
+            ),
         },
     ]
 
@@ -619,6 +623,7 @@ def main() -> int:
         "rules_c1_by_arrangement": c1_grouped,
         "rules_c1": c1,
         "rules_c2": c2,
+        "stage_d_eligible": stage_d_eligible,
         "c2_sum_numerator": math.fsum(float(row["patch_minus_window_sum"]) for row in rules_c_recall),
         "c2_sum_denominator": math.fsum(float(row["full_minus_window_sum"]) for row in rules_c_recall),
         "counts": {
@@ -626,7 +631,10 @@ def main() -> int:
         },
         "decisions": decisions,
         "old_summary_discrepancies": discrepancies,
-        "old_summary_conclusion_invalidated": "Ritual C FAIL / Stage D blocked",
+        "old_summary_conclusion_invalidated": (
+            "Ritual B3 PASS and Ritual C FAIL are both invalidated; independent recompute "
+            "gives B3 FAIL, C-1 PASS, C-2 PASS, and Stage D ineligible."
+        ),
     }
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "independent_recompute.json").write_text(
@@ -736,8 +744,10 @@ def main() -> int:
             "",
             "## Invalidated old conclusion",
             "",
-            "`Ritual C FAIL / Stage D blocked` is invalidated. The independent taskbook-faithful "
-            "recompute gives C-1 pass and C-2 pass.",
+            "The old `Ritual B3 PASS` and `Ritual C FAIL` conclusions are invalidated. "
+            f"The independent taskbook-faithful recompute gives B3 pass `{b3_pass}`, "
+            f"C-1 pass `{c1_pass}`, C-2 pass `{c2_pass}`, and Stage D eligible "
+            f"`{stage_d_eligible}`.",
         ]
     )
     (args.output_dir / "INDEPENDENT_RECOMPUTE.md").write_text(
