@@ -1,10 +1,43 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
 from seahaze.schema import Message, Question, Session
 from seahaze.text import read_jsonl, write_jsonl
+
+
+def drop_page_cache(path: Path) -> None:
+    """Ask the kernel to release this file's cached pages (shared host, keep RAM free)."""
+    if not hasattr(os, "posix_fadvise"):
+        return
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+    finally:
+        os.close(fd)
+
+
+def save_tensors(obj: Any, path: Path) -> None:
+    """torch.save, then flush to disk and drop the page cache for the written file."""
+    import torch
+
+    with path.open("wb") as handle:
+        torch.save(obj, handle)
+        handle.flush()
+        os.fsync(handle.fileno())
+    drop_page_cache(path)
+
+
+def load_tensors(path: Path) -> Any:
+    """torch.load onto CPU, then drop the page cache for the file that was read."""
+    import torch
+
+    try:
+        return torch.load(path, map_location="cpu")
+    finally:
+        drop_page_cache(path)
 
 
 def _message_to_dict(message: Message) -> dict[str, Any]:

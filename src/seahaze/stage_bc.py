@@ -16,6 +16,7 @@ from seahaze.inputs import build_state_messages
 from seahaze.metrics import bootstrap_mean, paired_bootstrap_difference
 from seahaze.patch_references import references_for_sessions
 from seahaze.patching import Patcher, fit_reference_patch
+from seahaze.persistence import load_tensors, save_tensors
 from seahaze.provenance import run_metadata, write_stage_note
 from seahaze.rules import demo_trigger_overlap, rule_trigger_variants
 from seahaze.schema import Message, PatchResult, Question
@@ -350,7 +351,7 @@ def _run_rules_b3(
                 )
                 patch_dir = output_dir / "patch_cache"
                 patch_dir.mkdir(parents=True, exist_ok=True)
-                torch.save(
+                save_tensors(
                     {layer: tensor.detach().cpu() for layer, tensor in patcher.patches.items()},
                     patch_dir / f"{base_question.question_id}-{reference_set}.pt",
                 )
@@ -556,7 +557,7 @@ def run_stage_c(
                 patch_path = rules_patch_dir / f"{base_id}-{rules_reference_set}.pt"
                 if not patch_path.exists():
                     raise FileNotFoundError(f"Missing reusable B3 patch for {base_id}: {patch_path}")
-                reusable = torch.load(patch_path, map_location="cpu")
+                reusable = load_tensors(patch_path)
                 for layer, tensor in reusable.items():
                     patcher.set_patch(layer, tensor)
                 patch_result = PatchResult(
