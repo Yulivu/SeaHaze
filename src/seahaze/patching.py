@@ -263,9 +263,17 @@ def fit_reference_patch(
     method: str = "patchkv",
     lambda0: float = PATCHKV_LAMBDA0,
     memory: EstimatorMemory | None = None,
+    row_scales: Sequence[float] | None = None,
 ) -> PatchResult:
+    """Fit one patch per layer from the references.
+
+    ``row_scales`` (optional, one value per reference) multiplies that reference's rows of H and E, which is a
+    weighted least squares with weight scale**2. ``None`` keeps the original, unscaled behaviour exactly.
+    """
     if not references:
         raise ValueError("At least one patch reference is required")
+    if row_scales is not None and len(row_scales) != len(references):
+        raise ValueError("row_scales needs one value per reference")
     _synchronize_cuda()
     start = time.monotonic()
     layers = transformer_layers(model)
@@ -306,13 +314,16 @@ def fit_reference_patch(
                 device=model.device,
                 dtype=torch.float32,
             )
-            key_parts.append(keys.reshape(-1, keys.shape[-1]).float())
-            target_parts.append(
-                (teacher_layer - student_outputs.float()).reshape(
-                    -1,
-                    student_outputs.shape[-1],
-                )
+            key_rows = keys.reshape(-1, keys.shape[-1]).float()
+            target_rows = (teacher_layer - student_outputs.float()).reshape(
+                -1,
+                student_outputs.shape[-1],
             )
+            if row_scales is not None and float(row_scales[ref_index]) != 1.0:
+                key_rows = key_rows * float(row_scales[ref_index])
+                target_rows = target_rows * float(row_scales[ref_index])
+            key_parts.append(key_rows)
+            target_parts.append(target_rows)
         _synchronize_cuda()
         student_seconds += time.monotonic() - student_start
         keys_all = torch.cat(key_parts, dim=0).to(device=model.device)
