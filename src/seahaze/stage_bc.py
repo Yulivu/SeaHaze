@@ -284,7 +284,7 @@ def _select_other_questions(
     selected: list[Question] = []
     for source in ordered_sources:
         values = grouped.get(source, [])
-        selected.extend(rng.sample(values, min(20, len(values))) if values else [])
+        selected.extend(rng.sample(values, min(16, len(values))) if values else [])
     return selected
 
 
