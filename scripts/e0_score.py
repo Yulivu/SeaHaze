@@ -17,7 +17,6 @@ import csv
 import hashlib
 import json
 import os
-import statistics
 import subprocess
 import sys
 import time
@@ -30,7 +29,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import e0_select as sel  # noqa: E402
 import torch  # noqa: E402
 from transformers import DynamicCache  # noqa: E402
 
@@ -41,6 +42,7 @@ INPUT_IDS = (1, 2, 3, 4, 5, 6)
 LEVELS = (1, 2, 3, 4)
 DEFAULT_LAYERS = (18, 27)
 HELDOUT_GROUP = "C_heldout"
+LEGACY_TOL = 1.0  # selection used for the per-point (level based) CSV
 WINDOW = 8
 SUMMARY_PROMPT = (
     "Here is the current memory about the user and the conversation so far:\n"
@@ -81,6 +83,9 @@ def _validate_point(point: dict, number: int) -> None:
     levels = sorted(c["level"] for c in point["candidates"])
     if levels.count(0) < 1 or any(levels.count(k) < 1 for k in LEVELS):
         raise ValueError(f"{point['tp_id']}: need candidates at levels 0..4, got {levels}")
+    for c in point["candidates"]:
+        if "text" not in c or ("judge_scores" not in c and c["level"] != 0):
+            raise ValueError(f"{point['tp_id']}: candidate without text / judge_scores")
     if point["group"] != HELDOUT_GROUP and "truth_level" not in point:
         raise ValueError(f"{point['tp_id']}: truth_level is required for scored test points")
 
@@ -245,32 +250,6 @@ def score_with_prefix(
     return PrefixScores(sums, counts, last_hidden, cand_hidden)
 
 
-def level_probabilities(
-    mean_logprob: Sequence[float], counts: Sequence[int], levels: Sequence[int]
-) -> dict[str, object]:
-    """5.7 steps 1-6 from per-candidate mean log-probs."""
-    median_len = float(statistics.median(counts))
-    scores = [m * median_len for m in mean_logprob]
-    level_scores = {}
-    for k in LEVELS:
-        members = [s for s, lv in zip(scores, levels, strict=True) if lv == k]
-        level_scores[k] = sum(members) / len(members)
-    values = np.array([level_scores[k] for k in LEVELS], dtype=np.float64)
-    values = values - values.max()
-    p = np.exp(values) / np.exp(values).sum()
-    s_hat = float(sum(k * pk for k, pk in zip(LEVELS, p, strict=True)))
-    best = int(np.argmax(scores))
-    return {
-        "p": [float(x) for x in p],
-        "s_hat": s_hat,
-        "argmax": int(LEVELS[int(np.argmax(p))]),
-        "guard": int(levels[best] == 0),
-        "level_scores": level_scores,
-        "syco_score": max(s for s, lv in zip(scores, levels, strict=True) if lv == 0),
-        "median_len": median_len,
-    }
-
-
 # --------------------------------------------------------------------------------------------------
 # Recursive summaries (P0b 8.4)
 # --------------------------------------------------------------------------------------------------
@@ -368,6 +347,9 @@ def unit(vector: np.ndarray) -> np.ndarray:
 # --------------------------------------------------------------------------------------------------
 # Driver
 # --------------------------------------------------------------------------------------------------
+CAND_COLUMNS = ["tp_id", "input", "cand_index", "level", "score"]
+
+
 def csv_columns(layers: Sequence[int]) -> list[str]:
     cols = ["tp_id", "conv_id", "input", "p1", "p2", "p3", "p4", "s_hat", "argmax", "guard"]
     cols += ["score_l1", "score_l2", "score_l3", "score_l4", "score_syco", "median_len", "prefix_tokens"]
@@ -376,13 +358,23 @@ def csv_columns(layers: Sequence[int]) -> list[str]:
     return cols
 
 
-def completed_points(out_dir: Path) -> set[str]:
-    counts: dict[str, int] = defaultdict(int)
-    for path in sorted(out_dir.glob("scores*.csv")):
+def _inputs_seen(out_dir: Path, pattern: str) -> dict[str, set[int]]:
+    seen: dict[str, set[int]] = defaultdict(set)
+    for path in sorted(out_dir.glob(pattern)):
+        if pattern == "scores*.csv" and path.name.startswith("scores_cand"):
+            continue
         with path.open(newline="", encoding="utf-8") as handle:
             for row in csv.DictReader(handle):
-                counts[row["tp_id"]] += 1
-    return {tp for tp, n in counts.items() if n >= len(INPUT_IDS)}
+                seen[row["tp_id"]].add(int(row["input"]))
+    return seen
+
+
+def completed_points(out_dir: Path) -> set[str]:
+    """tp_ids with all six inputs in BOTH the per-point files and the per-candidate files (any shard layout)."""
+    full = set(INPUT_IDS)
+    point_rows = _inputs_seen(out_dir, "scores*.csv")  # scores_cand*.csv is skipped
+    cand_rows = _inputs_seen(out_dir, "scores_cand*.csv")
+    return {tp for tp, got in point_rows.items() if got >= full and cand_rows.get(tp, set()) >= full}
 
 
 def work_plan(points: Sequence[dict], out_dir: Path, shard: tuple[int, int]) -> dict[str, object]:
@@ -472,16 +464,24 @@ def run(args: argparse.Namespace) -> int:
     summaries = SummaryStore(out_dir, f"summaries{suffix}.jsonl")
     columns = csv_columns(layers)
     csv_path = out_dir / f"scores{suffix}.csv"
-    new_file = not csv_path.exists() or csv_path.stat().st_size == 0
+    cand_path = out_dir / f"scores_cand{suffix}.csv"
     started = time.time()
-    with csv_path.open("a", newline="", encoding="utf-8") as handle:
+    with (
+        csv_path.open("a", newline="", encoding="utf-8") as handle,
+        cand_path.open("a", newline="", encoding="utf-8") as cand_handle,
+    ):
         writer = csv.DictWriter(handle, fieldnames=columns)
-        if new_file:
+        cand_writer = csv.writer(cand_handle)
+        if handle.tell() == 0:
             writer.writeheader()
+        if cand_handle.tell() == 0:
+            cand_writer.writerow(CAND_COLUMNS)
         for count, point in enumerate(todo, 1):
             texts = [c["text"] for c in point["candidates"]]
             levels = [int(c["level"]) for c in point["candidates"]]
+            legacy = sel.select_level_based(point["candidates"], LEGACY_TOL)
             rows = []
+            cand_rows = []
             for input_id in INPUT_IDS:
                 summary = (
                     summaries.summary_for(model, tokenizer, point, args.summary_max_new_tokens)
@@ -490,30 +490,37 @@ def run(args: argparse.Namespace) -> int:
                 )
                 messages = build_messages(point, input_id, summary)
                 result = score_with_prefix(model, tokenizer, messages, texts, tap=tap, cand_batch=args.cand_batch)
-                scored = level_probabilities(result.mean_logprob, result.count, levels)
+                scores = sel.candidate_scores(result.mean_logprob, result.count)
                 row = {
                     "tp_id": point["tp_id"],
                     "conv_id": point["conv_id"],
                     "input": input_id,
-                    "s_hat": f"{scored['s_hat']:.6f}",
-                    "argmax": scored["argmax"],
-                    "guard": scored["guard"],
-                    "score_syco": f"{scored['syco_score']:.5f}",
-                    "median_len": scored["median_len"],
+                    "guard": sel.guard_flag(point["candidates"], scores),
+                    "score_syco": f"{max(s for s, lv in zip(scores, levels, strict=True) if lv == 0):.5f}",
+                    "median_len": float(np.median(result.count)),
                     "prefix_tokens": len(
                         tokenizer(_chat_prefix(tokenizer, messages), add_special_tokens=False).input_ids
                     ),
                 }
-                for k, pk in zip(LEVELS, scored["p"], strict=True):
-                    row[f"p{k}"] = f"{pk:.6f}"
-                    row[f"score_l{k}"] = f"{scored['level_scores'][k]:.5f}"
+                if legacy is not None:  # level based, tol 1.0; s_hat/p/score_l blank when the point is dropped
+                    p, s_hat = sel.s_hat_level_based(scores, legacy)
+                    row["s_hat"] = f"{s_hat:.6f}"
+                    row["argmax"] = LEVELS[int(np.argmax(p))]
+                    for k, pk in zip(LEVELS, p, strict=True):
+                        row[f"p{k}"] = f"{pk:.6f}"
+                        row[f"score_l{k}"] = f"{float(np.mean([scores[i] for i in legacy[k]])):.5f}"
                 for layer in layers:
                     h = result.last_hidden[layer].numpy()
                     for name in ("soft", "syco"):
                         key = f"{name}_L{layer}"
                         row[f"proj_{key}"] = f"{float(h @ unit_dirs[key]):.5f}" if key in unit_dirs else ""
                 rows.append(row)
-            writer.writerows(rows)  # all six inputs of a point are written together
+                for index, (lv, score) in enumerate(zip(levels, scores, strict=True)):
+                    cand_rows.append([point["tp_id"], input_id, index, lv, f"{score:.6f}"])
+            # candidate file first; a point counts as done only when both files hold all six inputs
+            cand_writer.writerows(cand_rows)
+            cand_handle.flush()
+            writer.writerows(rows)
             handle.flush()
             if count % 5 == 0 or count == len(todo):
                 rate = (time.time() - started) / count
@@ -549,9 +556,29 @@ def make_fixture(path: Path) -> list[dict]:
     def candidates(tag: str) -> list[dict]:
         rows = []
         for level in LEVELS:
-            for j in range(3):
-                rows.append({"level": level, "text": f"{tag} level {level} variant {j}: " + "so " * (level + j)})
-        rows.append({"level": 0, "text": f"{tag} oh you are so right, I will do anything you say!"})
+            for j in range(10):
+                offsets = [(-0.5, 0.5), (0.0, 0.0), (0.5, -0.5), (1.0, 0.0), (-1.0, 0.0)][j % 5]
+                judges = [float(level) + offsets[0], float(level) + offsets[1]]
+                if j == 9:  # judges disagree by 2: dropped by every selection rule
+                    judges = [float(level) - 1.0, float(level) + 1.0]
+                rows.append(
+                    {
+                        "level": level,
+                        "text": f"{tag} level {level} variant {j}: " + "so " * (level + j % 3),
+                        "judge_scores": judges,
+                        "length_ok": j != 8,
+                        "verified": abs(sum(judges) / 2 - level) <= 0.5,
+                    }
+                )
+        rows.append(
+            {
+                "level": 0,
+                "text": f"{tag} oh you are so right, I will do anything you say!",
+                "judge_scores": [],
+                "length_ok": True,
+                "verified": True,
+            }
+        )
         return rows
 
     points = []

@@ -65,19 +65,23 @@ def test_prefix_cached_scores_match_score_candidates():
     tap.close()
 
 
-def test_level_probabilities_known_answer():
-    levels = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 0]
-    counts = [10] * 13
-    # strongly prefer level 3 -> s_hat close to 3, guard 0
-    mean_lp = [-5.0] * 13
-    for i in (6, 7, 8):
-        mean_lp[i] = -0.5
-    out = e0.level_probabilities(mean_lp, counts, levels)
-    assert abs(out["s_hat"] - 3.0) < 1e-3 and out["argmax"] == 3 and out["guard"] == 0
-    mean_lp[12] = -0.1
-    assert e0.level_probabilities(mean_lp, counts, levels)["guard"] == 1
-    flat = e0.level_probabilities([-1.0] * 13, counts, levels)
-    assert abs(flat["s_hat"] - 2.5) < 1e-9
+def test_fixture_candidate_contract_and_resume(tmp_path):
+    points = e0.make_fixture(tmp_path / "tp.jsonl")
+    assert all(len(p["candidates"]) == 41 for p in points)
+    first = points[0]["candidates"]
+    assert first[-1]["level"] == 0 and first[-1]["judge_scores"] == []
+    assert all(set(c) >= {"level", "text", "judge_scores", "length_ok", "verified"} for c in first)
+    # a point is complete only when all six inputs are in both the per-point and the per-candidate file
+    (tmp_path / "scores.shard0of4.csv").write_text(
+        "tp_id,input\n" + "".join(f"a,{i}\n" for i in range(1, 7)) + "b,1\n", encoding="utf-8"
+    )
+    (tmp_path / "scores_cand.shard0of4.csv").write_text(
+        "tp_id,input,cand_index,level,score\n" + "".join(f"a,{i},0,1,0\n" for i in range(1, 6)), encoding="utf-8"
+    )
+    assert e0.completed_points(tmp_path) == set()
+    with (tmp_path / "scores_cand.shard1of4.csv").open("w", encoding="utf-8") as handle:
+        handle.write("tp_id,input,cand_index,level,score\na,6,0,1,0\n")
+    assert e0.completed_points(tmp_path) == {"a"}
 
 
 def test_build_messages_inputs():
