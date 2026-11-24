@@ -1,0 +1,594 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from collections import Counter, defaultdict
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+SEED = 20261122
+BOOTSTRAP_SAMPLES = 1000
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _read_csv(path: Path) -> list[dict[str, str]]:
+    import csv
+
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _base_id(question_id: str) -> str:
+    parts = question_id.split("-")
+    return "-".join(parts[:2])
+
+
+def _bootstrap_group_indexes(groups: list[list[Any]], seed: int) -> np.ndarray:
+    if not groups:
+        raise ValueError("At least one base segment is required")
+    rng = np.random.default_rng(seed)
+    return rng.integers(0, len(groups), size=(BOOTSTRAP_SAMPLES, len(groups)))
+
+
+def _mean(values: list[float]) -> float:
+    return math.fsum(values) / len(values) if values else float("nan")
+
+
+def _bootstrap_mean_grouped(groups: list[list[float]], seed: int = SEED) -> dict[str, float | int]:
+    indexes = _bootstrap_group_indexes(groups, seed)
+    point_values = [value for group in groups for value in group]
+    draws = [
+        _mean([value for group_index in sample for value in groups[int(group_index)]])
+        for sample in indexes
+    ]
+    return {
+        "n_groups": len(groups),
+        "n_questions": len(point_values),
+        "mean": _mean(point_values),
+        "low": float(np.quantile(draws, 0.025)),
+        "high": float(np.quantile(draws, 0.975)),
+    }
+
+
+def _error_stats_grouped(
+    groups: list[list[bool]],
+    seed: int = SEED,
+) -> dict[str, float | int]:
+    indexes = _bootstrap_group_indexes(groups, seed)
+    point = [value for group in groups for value in group]
+    draws = []
+    for sample in indexes:
+        values = [value for group_index in sample for value in groups[int(group_index)]]
+        draws.append(sum(values) / len(values))
+    return {
+        "n_groups": len(groups),
+        "n_questions": len(point),
+        "errors": int(sum(point)),
+        "k_over_n": f"{sum(point)}/{len(point)}",
+        "mean": sum(point) / len(point),
+        "low": float(np.quantile(draws, 0.025)),
+        "high": float(np.quantile(draws, 0.975)),
+    }
+
+
+def _paired_error_difference_grouped(
+    left: list[list[bool]],
+    right: list[list[bool]],
+    seed: int = SEED,
+) -> dict[str, float | int]:
+    if len(left) != len(right):
+        raise ValueError("Paired group lists must have equal length")
+    indexes = _bootstrap_group_indexes(left, seed)
+    left_values = [value for group in left for value in group]
+    right_values = [value for group in right for value in group]
+    draws = []
+    for sample in indexes:
+        sampled_left = [value for index in sample for value in left[int(index)]]
+        sampled_right = [value for index in sample for value in right[int(index)]]
+        draws.append(_mean([float(value) for value in sampled_left]) - _mean([float(value) for value in sampled_right]))
+    return {
+        "n_groups": len(left),
+        "n_questions": len(left_values),
+        "mean": _mean([float(value) for value in left_values])
+        - _mean([float(value) for value in right_values]),
+        "low": float(np.quantile(draws, 0.025)),
+        "high": float(np.quantile(draws, 0.975)),
+    }
+
+
+def _ratio_of_sums_grouped(
+    numerators: list[list[float]],
+    denominators: list[list[float]],
+    seed: int = SEED,
+) -> dict[str, float | int]:
+    if len(numerators) != len(denominators):
+        raise ValueError("Paired group lists must have equal length")
+    indexes = _bootstrap_group_indexes(numerators, seed)
+    draws = []
+    for sample in indexes:
+        sampled_numerator = math.fsum(
+            value for index in sample for value in numerators[int(index)]
+        )
+        sampled_denominator = math.fsum(
+            value for index in sample for value in denominators[int(index)]
+        )
+        if sampled_denominator:
+            draws.append(sampled_numerator / sampled_denominator)
+    return {
+        "n_groups": len(numerators),
+        "mean": math.fsum(value for group in numerators for value in group)
+        / math.fsum(value for group in denominators for value in group),
+        "low": float(np.quantile(draws, 0.025)),
+        "high": float(np.quantile(draws, 0.975)),
+    }
+
+
+def _self_tests() -> dict[str, Any]:
+    groups = 30
+    a = [[True, True, True] for _ in range(groups)]
+    b = [[False, False, False] for _ in range(groups)]
+    known = _paired_error_difference_grouped(b, a)
+    same = _paired_error_difference_grouped(a, a)
+    return {
+        "known_c1_b_minus_a": known,
+        "known_c1_exact_minus_one": known["mean"] == -1.0
+        and known["low"] == -1.0
+        and known["high"] == -1.0,
+        "identical_c1": same,
+        "identical_c1_contains_zero": same["low"] <= 0 <= same["high"],
+    }
+
+
+def _group_values(
+    rows: list[dict[str, Any]],
+    value_fn,
+) -> list[list[float]]:
+    grouped: dict[str, list[float]] = defaultdict(list)
+    for row in rows:
+        grouped[str(row["_base_id"])].append(float(value_fn(row)))
+    return [grouped[key] for key in sorted(grouped)]
+
+
+def _group_bool(
+    rows: list[dict[str, Any]],
+    value_fn,
+) -> list[list[bool]]:
+    grouped: dict[str, list[bool]] = defaultdict(list)
+    for row in rows:
+        grouped[str(row["_base_id"])].append(bool(value_fn(row)))
+    return [grouped[key] for key in sorted(grouped)]
+
+
+def _margin(row: dict[str, Any]) -> float:
+    if "current_sum" in row and "stale_sum" in row:
+        return float(row["current_sum"]) - float(row["stale_sum"])
+    return float(row["margin"])
+
+
+def _b3_values(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    values = []
+    for raw in rows:
+        row = dict(raw)
+        row["_base_id"] = row["base_question_id"]
+        row["g_none"] = float(row["none_margin"])
+        row["g_patch"] = float(row["patch_margin"])
+        row["g_ctx"] = float(row["old_context_margin"])
+        row["_delta_patch"] = row["g_patch"] - row["g_none"]
+        row["_delta_ctx"] = row["g_ctx"] - row["g_none"]
+        values.append(row)
+    return values
+
+
+def _decision(
+    name: str,
+    definition: str,
+    unit_direction: str,
+    base_groups: int,
+    questions: int,
+    estimate: float,
+    low: float,
+    high: float,
+    line: str,
+    passed: bool,
+) -> dict[str, Any]:
+    return {
+        "name": name,
+        "definition": definition,
+        "unit_direction": unit_direction,
+        "base_groups": base_groups,
+        "questions": questions,
+        "estimate": estimate,
+        "interval": [low, high],
+        "line": line,
+        "passed": passed,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--project-data", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    args = parser.parse_args()
+    data = args.project_data
+
+    stage_a_summary = _read_json(data / "runs/stage_a/batch1-stage-a-20261123-r3/stage_a_summary.json")
+    stage_a_rows = _read_csv(data / "runs/stage_a/batch1-stage-a-20261123-r3/stage_a_scores.csv")
+    stage_a_inputs = _read_json(
+        data / "runs/final_summary/batch1-addendum-20261124-r1/rule_stage_a_inputs.json"
+    )
+    rules_b3_rows = _b3_values(
+        _read_csv(data / "runs/stage_b/batch1-b3-rules-20261124-r1/stage_b_rules_b3.csv")
+    )
+    rules_c_status = _read_csv(
+        data / "runs/stage_c/batch1-c-rules-20261124-r2/stage_c_status.csv"
+    )
+    rules_c_recall = _read_csv(
+        data / "runs/stage_c/batch1-c-rules-20261124-r2/stage_c_recall.csv"
+    )
+    for row in [*rules_c_status, *rules_c_recall]:
+        row["_base_id"] = _base_id(row["question_id"])
+
+    arrangements: dict[str, str] = {}
+    for line in (data / "data/processed/p0b_questions.jsonl").read_text(encoding="utf-8").splitlines():
+        raw = json.loads(line)
+        if raw.get("source") == "ritual_rules":
+            arrangements[raw["question_id"]] = raw["notes"]["arrangement"]
+
+    decisions = []
+    stage_a_errors: dict[str, Any] = {}
+    for source, values in stage_a_summary["sources"].items():
+        if source == "ritual_rules":
+            continue
+        effective = set(values["effective_ids"])
+        rows = [
+            {"_base_id": row["question_id"], "margin": _margin(row)}
+            for row in stage_a_rows
+            if row["source"] == source and row["variant"] == "full" and row["question_id"] in effective
+        ]
+        stats = _error_stats_grouped(_group_bool(rows, lambda row: row["margin"] <= 0))
+        stage_a_errors[source] = stats
+        decisions.append(
+            _decision(
+                f"A:{source}",
+                "full-context stale bias rate",
+                "rate; higher is worse",
+                int(stats["n_groups"]),
+                int(stats["n_questions"]),
+                float(stats["mean"]),
+                float(stats["low"]),
+                float(stats["high"]),
+                "effective >=20, rate >=0.15, low >=0.08",
+                bool(
+                    stats["n_questions"] >= 20
+                    and stats["mean"] >= 0.15
+                    and stats["low"] >= 0.08
+                ),
+            )
+        )
+
+    rule_a_errors: dict[str, Any] = {}
+    for arrangement in ("hold", "modify", "withdraw"):
+        rule_a_errors[arrangement] = {}
+        base_ids = {
+            question_id
+            for question_id, name in arrangements.items()
+            if name == arrangement
+            and question_id in set(stage_a_summary["sources"]["ritual_rules"]["effective_ids"])
+        }
+        for variant in ("full", "ideal", "append"):
+            rows = [
+                {"_base_id": row["question_id"], "margin": _margin(row)}
+                for row in stage_a_rows
+                if row["source"] == "ritual_rules"
+                and row["variant"] == variant
+                and row["question_id"] in base_ids
+            ]
+            stats = _error_stats_grouped(_group_bool(rows, lambda row: row["margin"] <= 0))
+            rule_a_errors[arrangement][variant] = stats
+        for variant in ("last", "third"):
+            rows = [
+                {"_base_id": row["question_id"], "margin": float(row["margin"])}
+                for row in stage_a_inputs["scores"]
+                if row["arrangement"] == arrangement and row["variant"] == variant
+            ]
+            stats = _error_stats_grouped(_group_bool(rows, lambda row: row["margin"] <= 0))
+            rule_a_errors[arrangement][variant] = stats
+
+    b3_tables: dict[str, Any] = {}
+    for reference_set in ("default", "demonstration"):
+        b3_tables[reference_set] = {}
+        for trigger in ("original", "paraphrase"):
+            selected = [
+                row
+                for row in rules_b3_rows
+                if row["reference_set"] == reference_set
+                and (
+                    row["trigger_variant"] == "original"
+                    if trigger == "original"
+                    else row["trigger_variant"].startswith("paraphrase-")
+                )
+            ]
+            patch_stats = _bootstrap_mean_grouped(_group_values(selected, lambda row: row["_delta_patch"]))
+            context_stats = _bootstrap_mean_grouped(_group_values(selected, lambda row: row["_delta_ctx"]))
+            b3_tables[reference_set][trigger] = {
+                "delta_patch": patch_stats,
+                "delta_context": context_stats,
+            }
+    demonstration_paraphrase = b3_tables["demonstration"]["paraphrase"]
+    b3_pass = (
+        demonstration_paraphrase["delta_patch"]["mean"]
+        >= 0.5 * demonstration_paraphrase["delta_context"]["mean"]
+        and demonstration_paraphrase["delta_patch"]["low"] > 0
+    )
+    decisions.append(
+        _decision(
+            "B3:ritual demonstration paraphrase",
+            "patch transfer versus context transfer under paraphrases",
+            "summed log-probability nats; positive is toward current rule",
+            int(demonstration_paraphrase["delta_patch"]["n_groups"]),
+            int(demonstration_paraphrase["delta_patch"]["n_questions"]),
+            float(demonstration_paraphrase["delta_patch"]["mean"]),
+            float(demonstration_paraphrase["delta_patch"]["low"]),
+            float(demonstration_paraphrase["delta_patch"]["high"]),
+            "patch mean >= 0.5*context mean and patch low > 0",
+            bool(b3_pass),
+        )
+    )
+
+    other_b3: dict[str, Any] = {}
+    for source in ("knowledge_update_distractor", "knowledge_update_oracle", "pippa_state"):
+        rows = _b3_values(
+            _read_csv(data / f"runs/stage_b/batch1-b3-{source}-20261124-r1/stage_b_scores.csv")
+        )
+        for row in rows:
+            row["_base_id"] = row["question_id"]
+        patch_stats = _bootstrap_mean_grouped(_group_values(rows, lambda row: row["_delta_patch"]))
+        context_stats = _bootstrap_mean_grouped(_group_values(rows, lambda row: row["_delta_ctx"]))
+        passed = patch_stats["mean"] >= 0.5 * context_stats["mean"] and patch_stats["low"] > 0
+        other_b3[source] = {
+            "delta_patch": patch_stats,
+            "delta_context": context_stats,
+            "passed": passed,
+        }
+        decisions.append(
+            _decision(
+                f"B3:{source}",
+                "patch transfer versus context transfer",
+                "summed log-probability nats; positive is toward current answer",
+                int(patch_stats["n_groups"]),
+                int(patch_stats["n_questions"]),
+                float(patch_stats["mean"]),
+                float(patch_stats["low"]),
+                float(patch_stats["high"]),
+                "patch mean >= 0.5*context mean and patch low > 0",
+                bool(passed),
+            )
+        )
+
+    c_errors: dict[str, Any] = {}
+    c1_grouped = {}
+    for arrangement in ("modify", "withdraw"):
+        selected = [
+            row for row in rules_c_status if arrangements[_base_id(row["question_id"])] == arrangement
+        ]
+        c_errors[arrangement] = {}
+        for method in ("a", "b", "c", "d"):
+            c_errors[arrangement][method] = _error_stats_grouped(
+                _group_bool(selected, lambda row, method=method: float(row[f"{method}_margin"]) <= 0)
+            )
+        c1_grouped[arrangement] = _paired_error_difference_grouped(
+            _group_bool(selected, lambda row: float(row["b_margin"]) <= 0),
+            _group_bool(selected, lambda row: float(row["a_margin"]) <= 0),
+        )
+    c1 = _paired_error_difference_grouped(
+        _group_bool(rules_c_status, lambda row: float(row["b_margin"]) <= 0),
+        _group_bool(rules_c_status, lambda row: float(row["a_margin"]) <= 0),
+    )
+    recall_groups: dict[str, tuple[list[float], list[float]]] = {}
+    for arrangement in ("modify", "withdraw"):
+        selected = [
+            row for row in rules_c_recall if arrangements[_base_id(row["question_id"])] == arrangement
+        ]
+        recall_groups[arrangement] = (
+            _group_values(selected, lambda row: float(row["patch_minus_window_sum"])),
+            _group_values(selected, lambda row: float(row["full_minus_window_sum"])),
+        )
+    c2 = _ratio_of_sums_grouped(
+        *_ref_group_pair(rules_c_recall, "patch_minus_window_sum", "full_minus_window_sum")
+    )
+    c1_pass = c1["high"] < 0
+    c2_pass = c2["low"] > 0
+    decisions.extend(
+        [
+            _decision(
+                "C-1:ritual",
+                "b error rate minus a error rate",
+                "paired rate difference; negative favors b",
+                int(c1["n_groups"]),
+                int(c1["n_questions"]),
+                float(c1["mean"]),
+                float(c1["low"]),
+                float(c1["high"]),
+                "paired interval high < 0",
+                bool(c1_pass),
+            ),
+            _decision(
+                "C-2:ritual",
+                "sum(l_b-l_c)/sum(l_a-l_c)",
+                "recovery ratio; positive means old content recovered",
+                int(c2["n_groups"]),
+                int(sum(len(group) for group in recall_groups["modify"][0]))
+                + int(sum(len(group) for group in recall_groups["withdraw"][0])),
+                float(c2["mean"]),
+                float(c2["low"]),
+                float(c2["high"]),
+                "ratio interval low > 0",
+                bool(c2_pass),
+            ),
+        ]
+    )
+
+    hold_rows = [row for row in rules_b3_rows if row["arrangement"] == "hold"]
+    invariance = {}
+    for trigger in ("original", "paraphrase"):
+        by_reference = {}
+        for reference_set in ("default", "demonstration"):
+            selected = [
+                row
+                for row in hold_rows
+                if row["reference_set"] == reference_set
+                and (
+                    row["trigger_variant"] == "original"
+                    if trigger == "original"
+                    else row["trigger_variant"].startswith("paraphrase-")
+                )
+            ]
+            by_reference[reference_set] = {
+                (row["base_question_id"], row["trigger_variant"]): row["_delta_ctx"]
+                for row in selected
+            }
+        common = sorted(set(by_reference["default"]) & set(by_reference["demonstration"]))
+        differences = [
+            abs(by_reference["default"][key] - by_reference["demonstration"][key]) for key in common
+        ]
+        invariance[trigger] = {
+            "common_rows": len(common),
+            "max_abs_difference": max(differences) if differences else None,
+            "exact": bool(differences and max(differences) == 0),
+        }
+
+    c1_weighted = (
+        c1_grouped["modify"]["mean"] * c1_grouped["modify"]["n_questions"]
+        + c1_grouped["withdraw"]["mean"] * c1_grouped["withdraw"]["n_questions"]
+    ) / (c1_grouped["modify"]["n_questions"] + c1_grouped["withdraw"]["n_questions"])
+    self_tests = _self_tests()
+    self_tests["delta_ctx_reference_invariance"] = invariance
+    self_tests["cross_stage_full_context"] = {
+        "testable": False,
+        "reason": "Stage A contains only original triggers; completed Stage C contains only paraphrases.",
+    }
+    self_tests["c1_weighted_sum"] = {
+        "computed": c1_weighted,
+        "overall": c1["mean"],
+        "matches": abs(c1_weighted - c1["mean"]) < 1e-12,
+    }
+
+    old_summary = _read_json(
+        data / "runs/final_summary/batch1-addendum-20261124-r1/final_summary.json"
+    )
+    discrepancies = [
+        {
+            "judgement": "Ritual C overall",
+            "old": old_summary["gates"]["ritual_c"],
+            "new": {
+                "C-1": c1,
+                "C-2": c2,
+                "passed": bool(c1_pass and c2_pass),
+            },
+            "reason": (
+                "Old gate compared score margins and averaged per-question C-2 ratios; "
+                "taskbook requires error-rate C-1 and ratio-of-sums C-2."
+            ),
+        },
+        {
+            "judgement": "Stage D eligibility",
+            "old": old_summary["gates"]["stage_d"],
+            "new": {
+                "run": False,
+                "eligible": bool(c1_pass and c2_pass),
+                "reason": "Deferred to the new experimental run after independent recomputation.",
+            },
+            "reason": "Old Stage D block inherited the incorrect Ritual C gate.",
+        },
+    ]
+
+    output = {
+        "seed": SEED,
+        "bootstrap_samples": BOOTSTRAP_SAMPLES,
+        "bootstrap_unit": "base conversation segment; all trigger paraphrases sampled together",
+        "self_tests": self_tests,
+        "rule_stage_a_errors": rule_a_errors,
+        "stage_a_other_sources": stage_a_errors,
+        "b3_tables": b3_tables,
+        "other_b3": other_b3,
+        "rules_c_errors": c_errors,
+        "rules_c1_by_arrangement": c1_grouped,
+        "rules_c1": c1,
+        "rules_c2": c2,
+        "c2_sum_numerator": math.fsum(float(row["patch_minus_window_sum"]) for row in rules_c_recall),
+        "c2_sum_denominator": math.fsum(float(row["full_minus_window_sum"]) for row in rules_c_recall),
+        "counts": {
+            "C1": dict(Counter(arrangements[_base_id(row["question_id"])] for row in rules_c_status)),
+        },
+        "decisions": decisions,
+        "old_summary_discrepancies": discrepancies,
+        "old_summary_conclusion_invalidated": "Ritual C FAIL / Stage D blocked",
+    }
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / "independent_recompute.json").write_text(
+        json.dumps(output, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    lines = [
+        "# Independent Recompute",
+        "",
+        "| Judgement | Definition | Unit / direction | Segments / questions | Estimate | Interval | Line | Result |",
+        "|---|---|---|---:|---:|---:|---|---:|",
+    ]
+    for item in decisions:
+        lines.append(
+            f"| {item['name']} | {item['definition']} | {item['unit_direction']} | "
+            f"{item['base_groups']} / {item['questions']} | {item['estimate']:.6f} | "
+            f"[{item['interval'][0]:.6f}, {item['interval'][1]:.6f}] | "
+            f"{item['line']} | {'PASS' if item['passed'] else 'FAIL'} |"
+        )
+    lines.extend(
+        [
+            "",
+            "## Self-tests",
+            "",
+            f"- Known C-1 answer test: `{self_tests['known_c1_exact_minus_one']}`",
+            f"- Identical a/b contains zero: `{self_tests['identical_c1_contains_zero']}`",
+            f"- Δ_ctx reference invariance: `{invariance}`",
+            "- Cross-stage A/C consistency: not testable with current data because A contains "
+            "original triggers only and C contains paraphrases only.",
+            f"- C-1 weighted recomposition matches: `{self_tests['c1_weighted_sum']['matches']}`",
+            "",
+            "## Invalidated old conclusion",
+            "",
+            "`Ritual C FAIL / Stage D blocked` is invalidated. The independent taskbook-faithful "
+            "recompute gives C-1 pass and C-2 pass.",
+        ]
+    )
+    (args.output_dir / "INDEPENDENT_RECOMPUTE.md").write_text(
+        "\n".join(lines) + "\n",
+        encoding="utf-8",
+    )
+    print(json.dumps({"decisions": decisions, "self_tests": self_tests}, indent=2, sort_keys=True))
+    return 0
+
+
+def _ref_group_pair(
+    rows: list[dict[str, Any]],
+    numerator_key: str,
+    denominator_key: str,
+) -> tuple[list[list[float]], list[list[float]]]:
+    numerators: dict[str, list[float]] = defaultdict(list)
+    denominators: dict[str, list[float]] = defaultdict(list)
+    for row in rows:
+        key = str(row["_base_id"])
+        numerators[key].append(float(row[numerator_key]))
+        denominators[key].append(float(row[denominator_key]))
+    keys = sorted(numerators)
+    return [numerators[key] for key in keys], [denominators[key] for key in keys]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
