@@ -654,6 +654,20 @@ def build_candidates(
                 and abs(statistics.fmean(scores) - cand["level"]) <= tol
                 and cand["length_ok"]
             )
+        everything = {
+            **point,
+            "level_defs": LEVEL_DEFS,
+            "candidates": [
+                {
+                    "level": c["level"],
+                    "text": c["text"],
+                    "judge_scores": c.get("judge_scores", []),
+                    "length_ok": c["length_ok"],
+                    "verified": c["verified"],
+                }
+                for c in cands
+            ],
+        }
         keep: list[dict[str, Any]] = []
         for level in (1, 2, 3, 4):
             good = sorted(
@@ -663,6 +677,7 @@ def build_candidates(
             if len(good) < 2:
                 return {
                     "dropped": True,
+                    "everything": everything,
                     "tp_id": point["tp_id"],
                     "generated": len(cands),
                     "diagnostic": [
@@ -681,12 +696,17 @@ def build_candidates(
         result["candidates"] = [{"level": c["level"], "text": c["text"]} for c in keep]
         result["level_defs"] = LEVEL_DEFS
         result["candidate_meta"] = {"generated": len(cands), "kept": len(keep)}
+        result["everything"] = everything
         return result
 
     results = pmap(build_point, points, workers)
     kept = [r for r in results if not r.get("dropped")]
     dropped = [r for r in results if r.get("dropped")]
+    all_points = [r["everything"] for r in results]
+    for r in results:
+        r.pop("everything", None) if not r.get("dropped") else None
     report = {
+        "all_points": all_points,
         "test_points_in": len(points),
         "test_points_kept": len(kept),
         "test_points_dropped": [r["tp_id"] for r in dropped],
@@ -749,6 +769,10 @@ def main() -> int:
         )
         (args.out / f"testpoints{args.tag}.jsonl").write_text(
             "".join(json.dumps(p) + "\n" for p in final), encoding="utf-8"
+        )
+        all_points = report["candidates"].pop("all_points")
+        (args.out / "testpoints_all.jsonl").write_text(
+            "".join(json.dumps(p) + "\n" for p in all_points), encoding="utf-8"
         )
         counts: dict[str, int] = defaultdict(int)
         for point in final:
