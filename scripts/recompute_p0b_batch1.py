@@ -485,6 +485,28 @@ def main() -> int:
     )
     discrepancies = [
         {
+            "judgement": "Ritual B3",
+            "old": old_summary["gates"]["ritual_b3"],
+            "new": {
+                "delta_patch": demonstration_paraphrase["delta_patch"],
+                "delta_context": demonstration_paraphrase["delta_context"],
+                "passed": bool(b3_pass),
+            },
+            "reason": (
+                "The old table used none-patch/none-context; the taskbook requires "
+                "patch-none/context-none, so the sign reverses."
+            ),
+        },
+        {
+            "judgement": "PIPPA B3",
+            "old": old_summary["gates"]["pippa_b3"],
+            "new": other_b3["pippa_state"],
+            "reason": (
+                "The old summary used none-patch. Recomputing patch-none shows the patch "
+                "moved the preference away from the current answer."
+            ),
+        },
+        {
             "judgement": "Ritual C overall",
             "old": old_summary["gates"]["ritual_c"],
             "new": {
