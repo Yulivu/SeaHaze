@@ -66,6 +66,10 @@ def _parser() -> argparse.ArgumentParser:
                 choices=["default", "demonstration"],
                 default=None,
             )
+        if name == "stage-c":
+            command.add_argument("--max-gpu-memory-gib", type=int)
+            command.add_argument("--max-cpu-memory-gib", type=int, default=200)
+            command.add_argument("--offload-folder", type=Path)
     return parser
 
 
@@ -173,7 +177,17 @@ def main(argv: list[str] | None = None) -> int:
         _validate_inherited_model(args)
     source_tiers = _source_tiers(args.stage_a_summary) if args.command in {"stage-b", "stage-c", "stage-d"} else None
     effective_ids = _effective_ids(args.stage_a_summary) if args.command in {"stage-b", "stage-c", "stage-d"} else None
-    model, tokenizer = load_model_and_tokenizer(args.model)
+    max_memory = None
+    if getattr(args, "max_gpu_memory_gib", None):
+        max_memory = {
+            0: f"{args.max_gpu_memory_gib}GiB",
+            "cpu": f"{args.max_cpu_memory_gib}GiB",
+        }
+    model, tokenizer = load_model_and_tokenizer(
+        args.model,
+        max_memory=max_memory,
+        offload_folder=getattr(args, "offload_folder", None),
+    )
     seed_everything(SEED)
     if args.command == "prepare":
         questions = []

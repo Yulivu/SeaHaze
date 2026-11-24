@@ -32,6 +32,8 @@ def load_model_and_tokenizer(
     attention: str = "sdpa",
     device_map: str | None = "auto",
     local_files_only: bool = False,
+    max_memory: dict[int | str, str] | None = None,
+    offload_folder: str | Path | None = None,
 ):
     model_kwargs = {
         "torch_dtype": dtype,
@@ -40,6 +42,12 @@ def load_model_and_tokenizer(
     }
     if device_map is not None:
         model_kwargs["device_map"] = device_map
+    if max_memory is not None:
+        model_kwargs["max_memory"] = max_memory
+    if offload_folder is not None:
+        folder = Path(offload_folder)
+        folder.mkdir(parents=True, exist_ok=True)
+        model_kwargs["offload_folder"] = str(folder)
     model = AutoModelForCausalLM.from_pretrained(model_id_or_path, **model_kwargs)
     tokenizer = AutoTokenizer.from_pretrained(
         model_id_or_path,

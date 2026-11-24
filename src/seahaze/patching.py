@@ -73,6 +73,7 @@ class Patcher:
             if correction is None:
                 return output
             hidden = inputs[0]
+            correction = correction.to(device=hidden.device)
             return output + (hidden.float() @ correction.T).to(output.dtype)
 
         return hook
@@ -314,8 +315,8 @@ def fit_reference_patch(
             )
         _synchronize_cuda()
         student_seconds += time.monotonic() - student_start
-        keys_all = torch.cat(key_parts, dim=0)
-        targets_all = torch.cat(target_parts, dim=0)
+        keys_all = torch.cat(key_parts, dim=0).to(device=model.device)
+        targets_all = torch.cat(target_parts, dim=0).to(device=model.device)
         if keys_all.shape[0] == 0:
             raise ValueError(f"No aligned rows for layer {layer_index}")
         solver_device = str(keys_all.device)

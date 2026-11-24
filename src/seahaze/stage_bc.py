@@ -528,7 +528,20 @@ def run_stage_c(
     ]
     rows: list[dict[str, Any]] = []
     recall_rows: list[dict[str, Any]] = []
+    status_path = output_dir / "stage_c_status.csv"
+    recall_path = output_dir / "stage_c_recall.csv"
+    if status_path.exists():
+        with status_path.open("r", encoding="utf-8", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+    if recall_path.exists():
+        with recall_path.open("r", encoding="utf-8", newline="") as handle:
+            recall_rows = list(csv.DictReader(handle))
+    initial_status_count = len(rows)
+    initial_recall_count = len(recall_rows)
+    completed = {str(row["question_id"]) for row in rows}
     for question in questions:
+        if question.question_id in completed:
+            continue
         if not question.stale_answer:
             continue
         if question.source == SOURCE_RULES and question.notes.get("arrangement") not in {
@@ -667,8 +680,13 @@ def run_stage_c(
                 )
         finally:
             patcher.close()
-    _write_rows(output_dir / "stage_c_status.csv", rows)
-    _write_rows(output_dir / "stage_c_recall.csv", recall_rows)
+        _append_rows(status_path, rows[initial_status_count:])
+        _append_rows(recall_path, recall_rows[initial_recall_count:])
+        completed.add(question.question_id)
+        initial_status_count = len(rows)
+        initial_recall_count = len(recall_rows)
+    _append_rows(status_path, rows[initial_status_count:])
+    _append_rows(recall_path, recall_rows[initial_recall_count:])
     return _stage_c_summary(rows, recall_rows, output_dir, metadata)
 
 
