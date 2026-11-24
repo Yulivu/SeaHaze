@@ -11,7 +11,7 @@ from seahaze.checks import (
     independent_singleton_check,
     rules_construction_check,
 )
-from seahaze.constants import PIPPA_STATE_LIMIT, SEED
+from seahaze.constants import PIPPA_STATE_LIMIT, SEED, SOURCE_RULES
 from seahaze.modeling import (
     load_model_and_tokenizer,
     refusal_rate,
@@ -271,9 +271,10 @@ def main(argv: list[str] | None = None) -> int:
             effective_ids=effective_ids,
         )
     elif args.command == "stage-c":
-        selected_reference = _rules_reference_set(
-            args.stage_b_summary,
-            args.rules_reference_set,
+        selected_reference = (
+            _rules_reference_set(args.stage_b_summary, args.rules_reference_set)
+            if not args.sources or SOURCE_RULES in args.sources
+            else args.rules_reference_set or "default"
         )
         run_stage_c(
             model,
