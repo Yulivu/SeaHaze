@@ -8,8 +8,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-import torch
-
 from seahaze.constants import BOOTSTRAP_SAMPLES, SEED, SOURCE_RULES
 from seahaze.decisions import stage_b_decision, stage_c_decision
 from seahaze.inputs import build_state_messages
