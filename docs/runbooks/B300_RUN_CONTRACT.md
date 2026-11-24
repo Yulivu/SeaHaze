@@ -3,6 +3,12 @@
 Status: environment ready, no experiment started. Stage D / Supplement 5 need user approval
 (Stage D is currently ineligible: ritual B3 failed in the independent recompute).
 
+## Host policy (2026-11-24)
+- From now on all new work runs only on this Haiyi B300 host. Pro6000 is no longer used for new runs.
+- Existing Pro6000 data and Batch 1 results stay where they are, read-only reference. Nothing there is deleted or changed.
+- Pro6000 code and scripts (LD_PRELOAD CUDA overrides, GPU0/1 scheduler) do not apply here.
+- Only models and datasets in this contract are present. Added later: `qwen3.5-27b` at revision `81a287c` (not yet checked against the patch code).
+
 ## Access and limits
 - SSH alias `haiyi-b300` (key `~/.ssh/id_ed25519_haiyi`). Do not change SSH or auth settings.
 - Only GPU1: `CUDA_VISIBLE_DEVICES=GPU-95f7bed8-be93-501d-b266-59504ed186d8`.
