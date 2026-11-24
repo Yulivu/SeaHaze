@@ -515,6 +515,8 @@ def main() -> int:
     if pippa_c_status_path.exists() and pippa_c_recall_path.exists():
         pippa_c_status = _read_csv(pippa_c_status_path)
         pippa_c_recall = _read_csv(pippa_c_recall_path)
+        for row in [*pippa_c_status, *pippa_c_recall]:
+            row["_base_id"] = row["question_id"]
         pippa_c1 = _paired_error_difference_grouped(
             _group_bool(pippa_c_status, lambda row: float(row["b_margin"]) <= 0),
             _group_bool(pippa_c_status, lambda row: float(row["a_margin"]) <= 0),
