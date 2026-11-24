@@ -508,6 +508,58 @@ def main() -> int:
         ]
     )
 
+    pippa_c_result = None
+    pippa_c_dir = data / "runs/stage_c/batch1-c-pippa-20261124-r1"
+    pippa_c_status_path = pippa_c_dir / "stage_c_status.csv"
+    pippa_c_recall_path = pippa_c_dir / "stage_c_recall.csv"
+    if pippa_c_status_path.exists() and pippa_c_recall_path.exists():
+        pippa_c_status = _read_csv(pippa_c_status_path)
+        pippa_c_recall = _read_csv(pippa_c_recall_path)
+        pippa_c1 = _paired_error_difference_grouped(
+            _group_bool(pippa_c_status, lambda row: float(row["b_margin"]) <= 0),
+            _group_bool(pippa_c_status, lambda row: float(row["a_margin"]) <= 0),
+        )
+        pippa_c2 = _ratio_of_sums_grouped(
+            *_ref_group_pair(
+                pippa_c_recall,
+                "patch_minus_window_sum",
+                "full_minus_window_sum",
+            )
+        )
+        pippa_c_result = {
+            "C-1": pippa_c1,
+            "C-2": pippa_c2,
+            "passed": bool(pippa_c1["high"] < 0 and pippa_c2["low"] > 0),
+        }
+        decisions.extend(
+            [
+                _decision(
+                    "C-1:pippa_state",
+                    "b error rate minus a error rate",
+                    "paired rate difference; negative favors b",
+                    int(pippa_c1["n_groups"]),
+                    int(pippa_c1["n_questions"]),
+                    float(pippa_c1["mean"]),
+                    float(pippa_c1["low"]),
+                    float(pippa_c1["high"]),
+                    "paired interval high < 0",
+                    bool(pippa_c1["high"] < 0),
+                ),
+                _decision(
+                    "C-2:pippa_state",
+                    "sum(l_b-l_c)/sum(l_a-l_c)",
+                    "recovery ratio; positive means old content recovered",
+                    int(pippa_c2["n_groups"]),
+                    len(pippa_c_recall),
+                    float(pippa_c2["mean"]),
+                    float(pippa_c2["low"]),
+                    float(pippa_c2["high"]),
+                    "ratio interval low > 0",
+                    bool(pippa_c2["low"] > 0),
+                ),
+            ]
+        )
+
     hold_rows = [row for row in rules_b3_rows if row["arrangement"] == "hold"]
     invariance = {}
     for trigger in ("original", "paraphrase"):
@@ -623,6 +675,7 @@ def main() -> int:
         "rules_c1_by_arrangement": c1_grouped,
         "rules_c1": c1,
         "rules_c2": c2,
+        "pippa_c": pippa_c_result,
         "stage_d_eligible": stage_d_eligible,
         "c2_sum_numerator": math.fsum(float(row["patch_minus_window_sum"]) for row in rules_c_recall),
         "c2_sum_denominator": math.fsum(float(row["full_minus_window_sum"]) for row in rules_c_recall),
