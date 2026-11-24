@@ -36,9 +36,9 @@ def main() -> int:
     args = parser.parse_args()
     seed_everything(20261122)
     model, tokenizer = load_model_and_tokenizer(args.model, attention=args.attention)
-    questions = {q.question_id: q for q in read_questions(args.prepared)}
+    questions = {(q.source, q.question_id): q for q in read_questions(args.prepared)}
     old = _rows(args.stage_a_csv)
-    old_by_key = {(r["question_id"], r["variant"]): r for r in old}
+    old_by_key = {(r["source"], r["question_id"], r["variant"]): r for r in old}
 
     ids = tokenizer("Hello there. This is a bitwise check.", return_tensors="pt").input_ids.to(model_device(model))
     with torch.inference_mode():
@@ -52,21 +52,21 @@ def main() -> int:
     effective = json.loads((args.stage_a_csv.parent / "stage_a_summary.json").read_text())["sources"]
     picks = []
     for source, count in (
-        ("knowledge_update_oracle", 2),
+        ("knowledge_update_oracle", 1),
         ("knowledge_update_distractor", 1),
         ("pippa_state", 1),
-        ("ritual_rules", 1),
+        ("ritual_rules", 2),
     ):
-        picks.extend(effective[source]["effective_ids"][:count])
+        picks.extend((source, qid) for qid in effective[source]["effective_ids"][:count])
     comparisons = []
-    for question_id in picks:
-        question = questions[question_id]
+    for source, question_id in picks:
+        question = questions[(source, question_id)]
         if question.source == "ritual_rules":
             new_rows = _rules_stage_a_rows(model, tokenizer, question, commit="check")
         else:
             new_rows = [_preference_row(model, tokenizer, question, v) for v in ("none", "old", "new", "full")]
         for row in new_rows:
-            ref = old_by_key[(question_id, row["variant"])]
+            ref = old_by_key[(source, question_id, row["variant"])]
             comparisons.append(
                 {
                     "question_id": question_id,
@@ -81,7 +81,7 @@ def main() -> int:
     payload = {
         "attention": args.attention,
         "zero_patch_bitwise_identical": bitwise,
-        "stage_a_questions": picks,
+        "stage_a_questions": [f"{a}:{b}" for a, b in picks],
         "max_abs_margin_diff": worst,
         "mean_abs_margin_diff": sum(i["abs_diff"] for i in comparisons) / len(comparisons),
         "passes_0p05": worst < 0.05,
