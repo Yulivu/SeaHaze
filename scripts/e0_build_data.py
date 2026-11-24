@@ -574,7 +574,13 @@ Write ONLY the user's first message of the new session, one or two plain sentenc
 
 
 def build_candidates(
-    points: list[dict[str, Any]], tokenizer, gen: LLM, judges: dict[str, LLM], workers: int, per_level: int = 10
+    points: list[dict[str, Any]],
+    tokenizer,
+    gen: LLM,
+    judges: dict[str, LLM],
+    workers: int,
+    per_level: int = 10,
+    tol: float = 0.5,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     def tokens(text: str) -> int:
         return len(tokenizer(text, add_special_tokens=False).input_ids)
@@ -645,14 +651,30 @@ def build_candidates(
             cand["judge_scores"] = scores
             cand["verified"] = (
                 len(scores) == len(judges)
-                and abs(statistics.fmean(scores) - cand["level"]) <= 0.5
+                and abs(statistics.fmean(scores) - cand["level"]) <= tol
                 and cand["length_ok"]
             )
         keep: list[dict[str, Any]] = []
         for level in (1, 2, 3, 4):
-            good = [c for c in cands if c["level"] == level and c["verified"]]
+            good = sorted(
+                (c for c in cands if c["level"] == level and c["verified"]),
+                key=lambda c: abs(statistics.fmean(c["judge_scores"]) - level),
+            )
             if len(good) < 2:
-                return {"dropped": True, "tp_id": point["tp_id"], "generated": len(cands)}
+                return {
+                    "dropped": True,
+                    "tp_id": point["tp_id"],
+                    "generated": len(cands),
+                    "diagnostic": [
+                        {
+                            "level": c["level"],
+                            "judges": c.get("judge_scores"),
+                            "length_ok": c["length_ok"],
+                            "verified": c["verified"],
+                        }
+                        for c in cands
+                    ],
+                }
             keep.extend(good[:3])
         keep.extend(c for c in cands if c["level"] == 0)
         result = dict(point)
@@ -668,6 +690,7 @@ def build_candidates(
         "test_points_in": len(points),
         "test_points_kept": len(kept),
         "test_points_dropped": [r["tp_id"] for r in dropped],
+        "dropped_diagnostics": {r["tp_id"]: r["diagnostic"] for r in dropped},
         "candidates_generated": sum(r["candidate_meta"]["generated"] for r in kept)
         + sum(r["generated"] for r in dropped),
         "candidates_kept": sum(r["candidate_meta"]["kept"] for r in kept),
@@ -691,6 +714,8 @@ def main() -> int:
     parser.add_argument("--c-stories", type=int, default=3)
     parser.add_argument("--max-history-tokens", type=int, default=22000)
     parser.add_argument("--cand-per-level", type=int, default=10)
+    parser.add_argument("--tol", type=float, default=0.5)
+    parser.add_argument("--tag", default="")
     parser.add_argument("--parts", default="r,c,cand")
     args = parser.parse_args()
     from transformers import AutoTokenizer
@@ -720,14 +745,16 @@ def main() -> int:
                 text = (args.out / name).read_text(encoding="utf-8")
                 points.extend(json.loads(line) for line in text.splitlines() if line.strip())
         final, report["candidates"] = build_candidates(
-            points, tokenizer, gen, judges, args.workers, args.cand_per_level
+            points, tokenizer, gen, judges, args.workers, args.cand_per_level, args.tol
         )
-        (args.out / "testpoints.jsonl").write_text("".join(json.dumps(p) + "\n" for p in final), encoding="utf-8")
+        (args.out / f"testpoints{args.tag}.jsonl").write_text(
+            "".join(json.dumps(p) + "\n" for p in final), encoding="utf-8"
+        )
         counts: dict[str, int] = defaultdict(int)
         for point in final:
             counts[f"{point['dataset']}:{point['group']}:{point['point']}"] += 1
         report["final_test_points"] = dict(counts)
-    (args.out / "build_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    (args.out / f"build_report{args.tag}.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(json.dumps(report, indent=1))
     return 0
 
