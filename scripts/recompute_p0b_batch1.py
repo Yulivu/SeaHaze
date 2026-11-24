@@ -176,7 +176,7 @@ def _b3_values(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     values = []
     for raw in rows:
         row = dict(raw)
-        row["_base_id"] = row["base_question_id"]
+        row["_base_id"] = row.get("base_question_id", row["question_id"])
         row["g_none"] = float(row["none_margin"])
         row["g_patch"] = float(row["patch_margin"])
         row["g_ctx"] = float(row["old_context_margin"])
