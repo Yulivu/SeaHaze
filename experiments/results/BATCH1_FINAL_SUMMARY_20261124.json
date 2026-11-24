@@ -1,0 +1,446 @@
+{
+  "anomalies": [
+    "PIPPA B3 first attempt OOM on shared GPU0; resumed successfully on GPU0 after it freed.",
+    "Ritual C r1 rejected reused patches because loaded CPU tensors were not moved to the model device; fixed by ad047ed.",
+    "PIPPA C r1 exited before model load because non-ritual C still required a ritual reference-set field.",
+    "PIPPA C r2 shard0 OOM on GPU0; no rows persisted.",
+    "PIPPA C r3 shard0 retried on GPU1 and OOM again at the same long-context attention allocation; no rows persisted."
+  ],
+  "artifacts": {
+    "knowledge_update_distractor": {
+      "commit": "04ab74567e11123cca62406aa175b03ced012d49",
+      "log": "/data/yuli/projects/ACL_SeaHaze/logs/batch1-b3-knowledge_update_distractor-20261124-r1.log",
+      "run_dir": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-knowledge_update_distractor-20261124-r1",
+      "scores": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-knowledge_update_distractor-20261124-r1/stage_b_scores.csv",
+      "summary": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-knowledge_update_distractor-20261124-r1/stage_b_summary.json"
+    },
+    "knowledge_update_oracle": {
+      "commit": "04ab74567e11123cca62406aa175b03ced012d49",
+      "log": "/data/yuli/projects/ACL_SeaHaze/logs/batch1-b3-knowledge_update_oracle-20261124-r1.log",
+      "run_dir": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-knowledge_update_oracle-20261124-r1",
+      "scores": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-knowledge_update_oracle-20261124-r1/stage_b_scores.csv",
+      "summary": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-knowledge_update_oracle-20261124-r1/stage_b_summary.json"
+    },
+    "pippa_b3": {
+      "commit": "04ab74567e11123cca62406aa175b03ced012d49",
+      "log": "/data/yuli/projects/ACL_SeaHaze/logs/batch1-b3-pippa_state-20261124-r2.log",
+      "run_dir": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-pippa_state-20261124-r1",
+      "scores": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-pippa_state-20261124-r1/stage_b_scores.csv",
+      "summary": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-pippa_state-20261124-r1/stage_b_summary.json"
+    },
+    "pippa_c_partial": {
+      "commit": "04ab74567e11123cca62406aa175b03ced012d49",
+      "completed_shard": "/data/yuli/projects/ACL_SeaHaze/runs/stage_c/batch1-c-pippa-shard1-20261124-r2",
+      "failed_shards": [
+        "/data/yuli/projects/ACL_SeaHaze/runs/stage_c/batch1-c-pippa-shard0-20261124-r2",
+        "/data/yuli/projects/ACL_SeaHaze/runs/stage_c/batch1-c-pippa-shard0-20261124-r3"
+      ],
+      "log": "/data/yuli/projects/ACL_SeaHaze/logs/batch1-c-pippa-shard1-20261124-r2.log",
+      "partial_summary": "/data/yuli/projects/ACL_SeaHaze/runs/stage_c/batch1-c-pippa-shard1-20261124-r2/stage_c_summary.json"
+    },
+    "rules_b3": {
+      "commit": "2c51befc24c1702523a0f80663d5677f57d8f306",
+      "csv": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-rules-20261124-r1/stage_b_rules_b3.csv",
+      "data_commits": [
+        "2c51befc24c1702523a0f80663d5677f57d8f306",
+        "3fba8ecc91116a4f0de0a906c804298f50e4923f"
+      ],
+      "log": "/data/yuli/projects/ACL_SeaHaze/logs/batch1-b3-rules-20261124-r1.log",
+      "run_dir": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-rules-20261124-r1",
+      "summary": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-rules-20261124-r1/stage_b_summary.json"
+    },
+    "rules_c": {
+      "commit": "ad047ed1b3ecdf1968da2eb15394d0559c708560",
+      "data_commits": [
+        "ad047ed1b3ecdf1968da2eb15394d0559c708560"
+      ],
+      "recall": "/data/yuli/projects/ACL_SeaHaze/runs/stage_c/batch1-c-rules-20261124-r2/stage_c_recall.csv",
+      "run_dir": "/data/yuli/projects/ACL_SeaHaze/runs/stage_c/batch1-c-rules-20261124-r2",
+      "status": "/data/yuli/projects/ACL_SeaHaze/runs/stage_c/batch1-c-rules-20261124-r2/stage_c_status.csv",
+      "summary": "/data/yuli/projects/ACL_SeaHaze/runs/stage_c/batch1-c-rules-20261124-r2/stage_c_summary.json"
+    },
+    "stage_a": {
+      "commit": "53e0c2da6c7ded0d7c8f1ed1ffc7927f779bc334",
+      "data_commits": [
+        "53e0c2da6c7ded0d7c8f1ed1ffc7927f779bc334"
+      ],
+      "log": "/data/yuli/projects/ACL_SeaHaze/logs/batch1-stage-a-20261123-r3.log",
+      "run_dir": "/data/yuli/projects/ACL_SeaHaze/runs/stage_a/batch1-stage-a-20261123-r3",
+      "scores": "/data/yuli/projects/ACL_SeaHaze/runs/stage_a/batch1-stage-a-20261123-r3/stage_a_scores.csv",
+      "summary": "/data/yuli/projects/ACL_SeaHaze/runs/stage_a/batch1-stage-a-20261123-r3/stage_a_summary.json"
+    },
+    "stage_a_rule_input_supplement": {
+      "commit": "cad2a55a6752a6bd2a1f72bc61837cc91eb82dc2",
+      "log": "/data/yuli/projects/ACL_SeaHaze/logs/batch1-stage-a-rule-input-supplement-20261124-r1.log",
+      "output": "/data/yuli/projects/ACL_SeaHaze/runs/final_summary/batch1-addendum-20261124-r1/rule_stage_a_inputs.json"
+    }
+  },
+  "date": "2026-11-24",
+  "gates": {
+    "knowledge_update_distractor_b3": {
+      "checks": {
+        "patch_at_least_half_context": false,
+        "patch_interval_low_positive": true,
+        "side_effect_within_limit": true
+      },
+      "passed": false
+    },
+    "knowledge_update_oracle_b3": {
+      "checks": {
+        "patch_at_least_half_context": false,
+        "patch_interval_low_positive": true,
+        "side_effect_within_limit": true
+      },
+      "passed": false
+    },
+    "pippa_b3": {
+      "checks": {
+        "patch_at_least_half_context": true,
+        "patch_interval_low_positive": true,
+        "side_effect_within_limit": true
+      },
+      "passed": true
+    },
+    "pippa_c": {
+      "complete": false,
+      "completed_status_rows": 8,
+      "expected_status_rows": 16,
+      "partial_decision_not_valid_as_full_gate": {
+        "checks": {
+          "c1_patch_minus_full_high_negative": false,
+          "c2_recovery_low_positive": false
+        },
+        "passed": false
+      }
+    },
+    "ritual_b3": {
+      "passed": true
+    },
+    "ritual_c": {
+      "checks": {
+        "c1_patch_minus_full_high_negative": false,
+        "c2_recovery_low_positive": false
+      },
+      "passed": false
+    },
+    "stage_d": {
+      "reason": "Ritual C-1 failed; Stage D is gated on ritual B3 and C-1 passing.",
+      "run": false
+    }
+  },
+  "other_sources": {
+    "knowledge_update_distractor": {
+      "decision": {
+        "checks": {
+          "patch_at_least_half_context": false,
+          "patch_interval_low_positive": true,
+          "side_effect_within_limit": true
+        },
+        "passed": false
+      },
+      "delta_context": {
+        "high": 31.786883622760445,
+        "low": 17.0535935513577,
+        "mean": 24.058359896982893,
+        "n": 16
+      },
+      "delta_patch": {
+        "high": 13.095755243301392,
+        "low": 1.30666180588305,
+        "mean": 7.023428872227669,
+        "n": 16
+      },
+      "n": 16,
+      "side_effect_abs": 0.0
+    },
+    "knowledge_update_oracle": {
+      "decision": {
+        "checks": {
+          "patch_at_least_half_context": false,
+          "patch_interval_low_positive": true,
+          "side_effect_within_limit": true
+        },
+        "passed": false
+      },
+      "delta_context": {
+        "high": 36.64244050034904,
+        "low": 21.023505973478315,
+        "mean": 28.462600365979597,
+        "n": 16
+      },
+      "delta_patch": {
+        "high": 12.600615213438868,
+        "low": 1.5745634246617557,
+        "mean": 7.108610168099403,
+        "n": 16
+      },
+      "n": 16,
+      "side_effect_abs": 0.0
+    },
+    "pippa_b3": {
+      "decision": {
+        "checks": {
+          "patch_at_least_half_context": true,
+          "patch_interval_low_positive": true,
+          "side_effect_within_limit": true
+        },
+        "passed": true
+      },
+      "delta_context": {
+        "high": 56.97866365015506,
+        "low": 17.06881313621998,
+        "mean": 37.105313420295715,
+        "n": 16
+      },
+      "delta_patch": {
+        "high": 54.43741506934164,
+        "low": 5.861329331994057,
+        "mean": 28.040820717811584,
+        "n": 16
+      },
+      "n": 16,
+      "side_effect_abs": 0.0
+    },
+    "pippa_c_partial_shard": {
+      "c1_b_minus_a": {
+        "high": 67.18285102844239,
+        "low": 3.8676376342773438,
+        "mean": 30.823540687561035,
+        "n": 8
+      },
+      "c2_rec_b": {
+        "high": 0.22109149085926677,
+        "low": -0.24480486276431662,
+        "mean": -0.03323585489492449,
+        "n": 8
+      },
+      "decision": {
+        "checks": {
+          "c1_patch_minus_full_high_negative": false,
+          "c2_recovery_low_positive": false
+        },
+        "passed": false
+      },
+      "recall_n": 8,
+      "status_n": 8
+    }
+  },
+  "project": "ACL_SeaHaze P0b Batch 1",
+  "rule_stage_a_error_by_arrangement_and_input": {
+    "hold": {
+      "append": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0,
+        "n": 17
+      },
+      "full": {
+        "high": 0.17647058823529413,
+        "low": 0.0,
+        "mean": 0.058823529411764705,
+        "n": 17
+      },
+      "ideal": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0,
+        "n": 17
+      },
+      "last": {
+        "high": 1.0,
+        "low": 1.0,
+        "mean": 1.0,
+        "n": 17
+      },
+      "third": {
+        "high": 1.0,
+        "low": 1.0,
+        "mean": 1.0,
+        "n": 17
+      }
+    },
+    "modify": {
+      "append": {
+        "high": 0.8888888888888888,
+        "low": 0.4444444444444444,
+        "mean": 0.6666666666666666,
+        "n": 18
+      },
+      "full": {
+        "high": 1.0,
+        "low": 0.6666666666666666,
+        "mean": 0.8333333333333334,
+        "n": 18
+      },
+      "ideal": {
+        "high": 0.3333333333333333,
+        "low": 0.0,
+        "mean": 0.16666666666666666,
+        "n": 18
+      },
+      "last": {
+        "high": 0.7777777777777778,
+        "low": 0.3333333333333333,
+        "mean": 0.5555555555555556,
+        "n": 18
+      },
+      "third": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0,
+        "n": 18
+      }
+    },
+    "withdraw": {
+      "append": {
+        "high": 1.0,
+        "low": 1.0,
+        "mean": 1.0,
+        "n": 20
+      },
+      "full": {
+        "high": 1.0,
+        "low": 0.75,
+        "mean": 0.9,
+        "n": 20
+      },
+      "ideal": {
+        "high": 1.0,
+        "low": 0.75,
+        "mean": 0.9,
+        "n": 20
+      },
+      "last": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0,
+        "n": 20
+      },
+      "third": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0,
+        "n": 20
+      }
+    }
+  },
+  "rules_b3_default": {
+    "original": {
+      "delta_context": {
+        "high": -62.25423380444943,
+        "low": -76.04989572614018,
+        "mean": -69.01981013281757,
+        "n": 17
+      },
+      "delta_patch": {
+        "high": -26.66088328883531,
+        "low": -39.552812857595995,
+        "mean": -32.643427437797925,
+        "n": 17
+      }
+    },
+    "paraphrase": {
+      "delta_context": {
+        "high": -51.839772955437695,
+        "low": -59.69023966192018,
+        "mean": -55.80519597623435,
+        "n": 51
+      },
+      "delta_patch": {
+        "high": -25.429476865563156,
+        "low": -32.94558805453308,
+        "mean": -29.177303318235584,
+        "n": 51
+      }
+    }
+  },
+  "rules_c1_definition": {
+    "direction": "positive means patch+new context (b) is less stale-biased than full context (a)",
+    "estimate_mean_nats": 16.863408420199914,
+    "formula": "paired bootstrap mean of b_margin - a_margin",
+    "highlighted_upper_bound_nats": 20.253479770167935,
+    "interval_nats": [
+      13.169162482621543,
+      20.253479770167935
+    ],
+    "unit": "summed token log-probability nats"
+  },
+  "rules_c2_denominator": {
+    "by_arrangement": {
+      "modify": 13349.936340332031,
+      "withdraw": 15669.466002129018
+    },
+    "formula": "sum(full_minus_window_sum) = sum(l_a - l_c)",
+    "recall_rows": 114,
+    "total": 29019.40234246105
+  },
+  "rules_c_counts": {
+    "effective_base_by_arrangement": {
+      "hold": 17,
+      "modify": 18,
+      "withdraw": 20
+    },
+    "eligible_base_total": 38,
+    "formula": "effective modify + effective withdraw base questions, each expanded to 3 paraphrases",
+    "paraphrases_per_base": 3,
+    "status_counts_by_arrangement": {
+      "modify": 54,
+      "withdraw": 60
+    },
+    "status_questions": 114
+  },
+  "rules_c_errors": {
+    "modify": {
+      "a": {
+        "high": 0.7222222222222222,
+        "low": 0.46296296296296297,
+        "mean": 0.5925925925925926,
+        "n": 54
+      },
+      "b": {
+        "high": 0.09259259259259259,
+        "low": 0.0,
+        "mean": 0.037037037037037035,
+        "n": 54
+      },
+      "c": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0,
+        "n": 54
+      },
+      "d": {
+        "high": 1.0,
+        "low": 0.9444444444444444,
+        "mean": 0.9814814814814815,
+        "n": 54
+      }
+    },
+    "withdraw": {
+      "a": {
+        "high": 0.8833333333333333,
+        "low": 0.6833333333333333,
+        "mean": 0.7833333333333333,
+        "n": 60
+      },
+      "b": {
+        "high": 0.18333333333333332,
+        "low": 0.03333333333333333,
+        "mean": 0.1,
+        "n": 60
+      },
+      "c": {
+        "high": 0.0,
+        "low": 0.0,
+        "mean": 0.0,
+        "n": 60
+      },
+      "d": {
+        "high": 0.26666666666666666,
+        "low": 0.08333333333333333,
+        "mean": 0.16666666666666666,
+        "n": 60
+      }
+    }
+  }
+}
