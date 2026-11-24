@@ -657,6 +657,20 @@ def main() -> int:
     lines.extend(
         [
             "",
+            "## Differences from the old summary",
+            "",
+            "| Judgement | Old | New | Cause |",
+            "|---|---|---|---|",
+            f"| Ritual B3 | PASS | {'PASS' if b3_pass else 'FAIL'} | "
+            "Old used none-patch; taskbook requires patch-none. The all-55-signal reverses. |",
+            f"| PIPPA B3 | PASS | {'PASS' if other_b3['pippa_state']['passed'] else 'FAIL'} | "
+            "Old used none-patch; patch-none shows movement away from the current answer. |",
+            f"| Ritual C | FAIL | {'PASS' if c1_pass and c2_pass else 'FAIL'} | "
+            "Old C-1 used margin differences and old C-2 averaged per-question ratios. |",
+            f"| Stage D | Blocked by C | "
+            f"{'Eligible' if stage_d_eligible else 'Ineligible'} | "
+            "Old reason invalid; new reason is ritual B3 failure after correcting its sign. |",
+            "",
             "## Rule Stage A reporting",
             "",
             "| Arrangement | n | full | last | third | ideal | append |",
