@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""P0b Supplement 10, stage U/P core runner: detector + contrastive scoring for one source.
+
+Resumable: one JSONL line per base question in <out>/<source>.jsonl; detector output cached in
+<out>/detector_<source>.jsonl. GPU1 only, sdpa, bf16.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import torch
+
+from seahaze.locate import detect_old, detect_updates, ideal_location
+from seahaze.modeling import load_model_and_tokenizer
+from seahaze.persistence import read_questions
+from seahaze.s10 import SOURCE_ALIASES, cuda_cleanup, evaluate_base, write_jsonl_line
+
+
+def _done(path: Path) -> set[str]:
+    if not path.exists():
+        return set()
+    return {json.loads(line)["info"]["base_id"] for line in path.read_text().splitlines() if line.strip()}
+
+
+def make_generate(model, tokenizer, max_new_tokens: int = 64):
+    def generate(prompt: str) -> str:
+        text = tokenizer.apply_chat_template(
+            [{"role": "user", "content": prompt}],
+            tokenize=False,
+            add_generation_prompt=True,
+            enable_thinking=False,
+        )
+        ids = tokenizer(text, return_tensors="pt", add_special_tokens=False).to(model.device)
+        with torch.inference_mode():
+            out = model.generate(
+                **ids,
+                max_new_tokens=max_new_tokens,
+                do_sample=False,
+                pad_token_id=tokenizer.pad_token_id or tokenizer.eos_token_id,
+            )
+        return tokenizer.decode(out[0, ids["input_ids"].shape[1] :], skip_special_tokens=True)
+
+    return generate
+
+
+def detect_for(question, tokenizer, generate, cache) -> dict:
+    flagged = detect_updates(question, tokenizer, generate, cache=cache)
+    old: set = set()
+    for ref in flagged:
+        old.update(detect_old(question, ref, tokenizer, generate))
+    return {"upd": flagged, "old": sorted(old)}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--detector-model", default=None, help="Qwen3-8B path for the detector (default: --model)")
+    ap.add_argument("--detector-file", default=None, help="reuse a detector JSONL from another run")
+    ap.add_argument("--questions", required=True)
+    ap.add_argument("--source", required=True, choices=sorted(SOURCE_ALIASES))
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--no-controls", action="store_true")
+    ap.add_argument("--no-recall", action="store_true")
+    ap.add_argument("--no-crop", action="store_true", help="deep-copy caches instead of cropping")
+    ap.add_argument("--only-detector", action="store_true")
+    ap.add_argument("--tag", default="")
+    args = ap.parse_args()
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    source = SOURCE_ALIASES[args.source]
+    questions = [q for q in read_questions(Path(args.questions)) if q.source == source]
+    if args.limit:
+        questions = questions[: args.limit]
+    result_path = out / f"{args.source}{args.tag}.jsonl"
+    det_path = Path(args.detector_file) if args.detector_file else out / f"detector_{args.source}.jsonl"
+    det_cache: dict = {}
+    if det_path.exists():
+        for line in det_path.read_text().splitlines():
+            if line.strip():
+                row = json.loads(line)
+                det_cache[row["base_id"]] = {
+                    "upd": [tuple(r) for r in row["upd"]],
+                    "old": [tuple(r) for r in row["old"]],
+                }
+    done = _done(result_path)
+    todo = [q for q in questions if q.question_id not in done]
+    print(f"[s10] source={args.source} total={len(questions)} done={len(done)} todo={len(todo)}", flush=True)
+
+    model, tokenizer = load_model_and_tokenizer(args.model, local_files_only=True, device_map={"": 0})
+    det_model, det_tok = model, tokenizer
+    if args.detector_model and args.detector_model != args.model:
+        det_model, det_tok = load_model_and_tokenizer(args.detector_model, local_files_only=True, device_map={"": 0})
+    generate = make_generate(det_model, det_tok)
+    prompt_cache: dict = {}
+    started = time.time()
+    for index, question in enumerate(todo):
+        if question.question_id not in det_cache:
+            det = detect_for(question, det_tok, generate, prompt_cache)
+            det_cache[question.question_id] = det
+            if not args.detector_file:
+                write_jsonl_line(
+                    det_path,
+                    {"base_id": question.question_id, "upd": det["upd"], "old": det["old"], "ideal": ideal_location(question)},
+                )
+        if args.only_detector:
+            continue
+        result = evaluate_base(
+            model,
+            tokenizer,
+            question,
+            det_cache[question.question_id],
+            controls=not args.no_controls,
+            do_recall=not args.no_recall,
+            can_crop=not args.no_crop,
+        )
+        write_jsonl_line(result_path, {"points": result.points, "info": result.info})
+        cuda_cleanup()
+        elapsed = time.time() - started
+        peak = torch.cuda.max_memory_allocated() / 2**30
+        print(f"[s10] {index + 1}/{len(todo)} {question.question_id} elapsed={elapsed:.0f}s peak={peak:.1f}GiB", flush=True)
+    print("[s10] finished", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
