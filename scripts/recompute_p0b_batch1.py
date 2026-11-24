@@ -186,6 +186,22 @@ def _b3_values(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return values
 
 
+def _summarize_b3_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "delta_patch": _bootstrap_mean_grouped(
+            _group_values(rows, lambda row: row["_delta_patch"])
+        ),
+        "delta_context": _bootstrap_mean_grouped(
+            _group_values(rows, lambda row: row["_delta_ctx"])
+        ),
+    }
+
+
+def _trigger_matches(row: dict[str, Any], trigger: str) -> bool:
+    value = str(row["trigger_variant"])
+    return value == "original" if trigger == "original" else value.startswith("paraphrase-")
+
+
 def _decision(
     name: str,
     definition: str,
@@ -315,12 +331,7 @@ def main() -> int:
                     else row["trigger_variant"].startswith("paraphrase-")
                 )
             ]
-            patch_stats = _bootstrap_mean_grouped(_group_values(selected, lambda row: row["_delta_patch"]))
-            context_stats = _bootstrap_mean_grouped(_group_values(selected, lambda row: row["_delta_ctx"]))
-            b3_tables[reference_set][trigger] = {
-                "delta_patch": patch_stats,
-                "delta_context": context_stats,
-            }
+            b3_tables[reference_set][trigger] = _summarize_b3_rows(selected)
     demonstration_paraphrase = b3_tables["demonstration"]["paraphrase"]
     b3_pass = (
         demonstration_paraphrase["delta_patch"]["mean"]
@@ -371,6 +382,39 @@ def main() -> int:
                 bool(passed),
             )
         )
+
+    hold_patch_only_error: dict[str, Any] = {}
+    hold_b3_tables: dict[str, Any] = {}
+    all_b3_tables: dict[str, Any] = {}
+    for reference_set in ("default", "demonstration"):
+        hold_patch_only_error[reference_set] = {}
+        hold_b3_tables[reference_set] = {}
+        all_b3_tables[reference_set] = {}
+        for trigger in ("original", "paraphrase"):
+            hold_selected = [
+                row
+                for row in rules_b3_rows
+                if row["reference_set"] == reference_set
+                and row["arrangement"] == "hold"
+                and _trigger_matches(row, trigger)
+            ]
+            all_selected = [
+                row
+                for row in rules_b3_rows
+                if row["reference_set"] == reference_set and _trigger_matches(row, trigger)
+            ]
+            hold_patch_only_error[reference_set][trigger] = _error_stats_grouped(
+                _group_bool(hold_selected, lambda row: row["g_patch"] <= 0)
+            )
+            hold_b3_tables[reference_set][trigger] = _summarize_b3_rows(hold_selected)
+            all_b3_tables[reference_set][trigger] = (
+                _summarize_b3_rows(all_selected)
+                if len({row["base_question_id"] for row in all_selected}) == 55
+                else {
+                    "available": False,
+                    "reason": "default reference set was run on hold segments only",
+                }
+            )
 
     c_errors: dict[str, Any] = {}
     c1_grouped = {}
@@ -539,6 +583,9 @@ def main() -> int:
         "rule_stage_a_errors": rule_a_errors,
         "stage_a_other_sources": stage_a_errors,
         "b3_tables": b3_tables,
+        "hold_patch_only_error": hold_patch_only_error,
+        "hold_b3_tables": hold_b3_tables,
+        "all_b3_tables": all_b3_tables,
         "other_b3": other_b3,
         "rules_c_errors": c_errors,
         "rules_c1_by_arrangement": c1_grouped,
@@ -573,6 +620,46 @@ def main() -> int:
         )
     lines.extend(
         [
+            "",
+            "## B3 reporting addendum",
+            "",
+            "Hold-only patch error (`g_patch <= 0`):",
+            "",
+            "| Reference set | Trigger | Errors | Rate | Interval |",
+            "|---|---|---:|---:|---:|",
+        ]
+    )
+    for reference_set in ("default", "demonstration"):
+        for trigger in ("original", "paraphrase"):
+            value = hold_patch_only_error[reference_set][trigger]
+            lines.append(
+                f"| {reference_set} | {trigger} | {value['k_over_n']} | "
+                f"{value['mean']:.4f} | [{value['low']:.4f}, {value['high']:.4f}] |"
+            )
+    lines.extend(
+        [
+            "",
+            "B3 transfer on the common hold subset:",
+            "",
+            "| Reference set | Trigger | n | Δ_patch | Δ_ctx |",
+            "|---|---|---:|---:|---:|",
+        ]
+    )
+    for reference_set in ("default", "demonstration"):
+        for trigger in ("original", "paraphrase"):
+            value = hold_b3_tables[reference_set][trigger]
+            lines.append(
+                f"| {reference_set} | {trigger} | {value['delta_patch']['n_questions']} | "
+                f"{value['delta_patch']['mean']:.4f} "
+                f"[{value['delta_patch']['low']:.4f}, {value['delta_patch']['high']:.4f}] | "
+                f"{value['delta_context']['mean']:.4f} "
+                f"[{value['delta_context']['low']:.4f}, {value['delta_context']['high']:.4f}] |"
+            )
+    lines.extend(
+        [
+            "",
+            "All-55-segment B3 transfer is available for the demonstration set only because the "
+            "default set was restricted to the 17 hold segments by the earlier shrink rule.",
             "",
             "## Self-tests",
             "",
