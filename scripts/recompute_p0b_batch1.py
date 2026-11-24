@@ -316,6 +316,34 @@ def main() -> int:
             ]
             stats = _error_stats_grouped(_group_bool(rows, lambda row: row["margin"] <= 0))
             rule_a_errors[arrangement][variant] = stats
+    ritual_full_rows = [
+        {"_base_id": row["question_id"], "margin": _margin(row)}
+        for row in stage_a_rows
+        if row["source"] == "ritual_rules"
+        and row["variant"] == "full"
+        and row["question_id"] in set(stage_a_summary["sources"]["ritual_rules"]["effective_ids"])
+    ]
+    ritual_full = _error_stats_grouped(
+        _group_bool(ritual_full_rows, lambda row: row["margin"] <= 0)
+    )
+    decisions.append(
+        _decision(
+            "A:ritual_rules",
+            "full-context rule error rate",
+            "rate; higher is worse",
+            int(ritual_full["n_groups"]),
+            int(ritual_full["n_questions"]),
+            float(ritual_full["mean"]),
+            float(ritual_full["low"]),
+            float(ritual_full["high"]),
+            "effective >=20, rate >=0.15, low >=0.08",
+            bool(
+                ritual_full["n_questions"] >= 20
+                and ritual_full["mean"] >= 0.15
+                and ritual_full["low"] >= 0.08
+            ),
+        )
+    )
 
     b3_tables: dict[str, Any] = {}
     for reference_set in ("default", "demonstration"):
@@ -621,6 +649,26 @@ def main() -> int:
     lines.extend(
         [
             "",
+            "## Rule Stage A reporting",
+            "",
+            "| Arrangement | n | full | last | third | ideal | append |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for arrangement in ("hold", "modify", "withdraw"):
+        values = rule_a_errors[arrangement]
+        lines.append(
+            f"| {arrangement} | {values['full']['n_questions']} | "
+            + " | ".join(
+                f"{values[variant]['mean']:.4f} "
+                f"[{values[variant]['low']:.4f}, {values[variant]['high']:.4f}]"
+                for variant in ("full", "last", "third", "ideal", "append")
+            )
+            + " |"
+        )
+    lines.extend(
+        [
+            "",
             "## B3 reporting addendum",
             "",
             "Hold-only patch error (`g_patch <= 0`):",
@@ -660,6 +708,22 @@ def main() -> int:
             "",
             "All-55-segment B3 transfer is available for the demonstration set only because the "
             "default set was restricted to the 17 hold segments by the earlier shrink rule.",
+            "",
+            "| Reference set | Trigger | n | Δ_patch | Δ_ctx |",
+            "|---|---|---:|---:|---:|",
+        ]
+    )
+    for trigger in ("original", "paraphrase"):
+        value = all_b3_tables["demonstration"][trigger]
+        lines.append(
+            f"| demonstration | {trigger} | {value['delta_patch']['n_questions']} | "
+            f"{value['delta_patch']['mean']:.4f} "
+            f"[{value['delta_patch']['low']:.4f}, {value['delta_patch']['high']:.4f}] | "
+            f"{value['delta_context']['mean']:.4f} "
+            f"[{value['delta_context']['low']:.4f}, {value['delta_context']['high']:.4f}] |"
+        )
+    lines.extend(
+        [
             "",
             "## Self-tests",
             "",
