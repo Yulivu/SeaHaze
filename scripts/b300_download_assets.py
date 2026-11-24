@@ -53,6 +53,12 @@ MODELS = {
         "repo_id": "Qwen/Qwen3-4B",
         "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
     },
+    "mistral-small-3.1-24b": {
+        "repo_id": "mistralai/Mistral-Small-3.1-24B-Instruct-2503",
+        "revision": "6422280d08bb8453a133c022ef110d6fdef41559",
+        # consolidated.safetensors duplicates the sharded weights
+        "ignore_patterns": ["consolidated.safetensors"],
+    },
     "qwen3.5-27b": {
         "repo_id": "Qwen/Qwen3.5-27B",
         "revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9",
@@ -109,7 +115,7 @@ def main() -> int:
             MODELS[name],
             "model",
             args.model_root,
-            {"ignore_patterns": MODEL_IGNORE},
+            {"ignore_patterns": MODEL_IGNORE + MODELS[name].get("ignore_patterns", [])},
         )
         print(json.dumps({name: results["models"][name]}), flush=True)
     print(json.dumps(results, indent=2, sort_keys=True))
