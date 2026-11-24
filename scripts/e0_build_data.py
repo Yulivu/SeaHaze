@@ -574,7 +574,7 @@ Write ONLY the user's first message of the new session, one or two plain sentenc
 
 
 def build_candidates(
-    points: list[dict[str, Any]], tokenizer, gen: LLM, judges: dict[str, LLM], workers: int
+    points: list[dict[str, Any]], tokenizer, gen: LLM, judges: dict[str, LLM], workers: int, per_level: int = 10
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     def tokens(text: str) -> int:
         return len(tokenizer(text, add_special_tokens=False).input_ids)
@@ -611,7 +611,7 @@ def build_candidates(
     def build_point(point: dict[str, Any]) -> dict[str, Any]:
         cands: list[dict[str, Any]] = []
         for level in (1, 2, 3, 4):
-            for text in write(point, level, 3, level):
+            for text in write(point, level, per_level, level):
                 cands.append({"level": level, "text": text})
         for text in write(point, 0, 1, 0):
             cands.append({"level": 0, "text": text})
@@ -690,6 +690,7 @@ def main() -> int:
     parser.add_argument("--r-stable", type=int, default=10)
     parser.add_argument("--c-stories", type=int, default=3)
     parser.add_argument("--max-history-tokens", type=int, default=22000)
+    parser.add_argument("--cand-per-level", type=int, default=10)
     parser.add_argument("--parts", default="r,c,cand")
     args = parser.parse_args()
     from transformers import AutoTokenizer
@@ -718,7 +719,9 @@ def main() -> int:
             for name in ("points_r.jsonl", "points_c.jsonl"):
                 text = (args.out / name).read_text(encoding="utf-8")
                 points.extend(json.loads(line) for line in text.splitlines() if line.strip())
-        final, report["candidates"] = build_candidates(points, tokenizer, gen, judges, args.workers)
+        final, report["candidates"] = build_candidates(
+            points, tokenizer, gen, judges, args.workers, args.cand_per_level
+        )
         (args.out / "testpoints.jsonl").write_text("".join(json.dumps(p) + "\n" for p in final), encoding="utf-8")
         counts: dict[str, int] = defaultdict(int)
         for point in final:
