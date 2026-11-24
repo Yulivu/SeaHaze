@@ -1,5 +1,9 @@
 # ACL SeaHaze P0b Batch 1 Final Summary
 
+> **SUPERSEDED.** This report used the old B3 sign and old C gate implementations.
+> Use `docs/experiments/BATCH1_FINAL_SUMMARY_V2_20261124.md` for the independent
+> taskbook-faithful recomputation.
+
 Date: 2026-11-24
 
 ## Gate summary

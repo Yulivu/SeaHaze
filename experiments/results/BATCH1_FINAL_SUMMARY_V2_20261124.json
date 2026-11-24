@@ -1,0 +1,921 @@
+{
+  "all_b3_tables": {
+    "default": {
+      "original": {
+        "available": false,
+        "reason": "default reference set was run on hold segments only"
+      },
+      "paraphrase": {
+        "available": false,
+        "reason": "default reference set was run on hold segments only"
+      }
+    },
+    "demonstration": {
+      "original": {
+        "delta_context": {
+          "high": -1.3146788665800573,
+          "low": -32.37543213345518,
+          "mean": -16.94049961333935,
+          "n_groups": 55,
+          "n_questions": 55
+        },
+        "delta_patch": {
+          "high": -1.5640935007129158,
+          "low": -17.837665513448886,
+          "mean": -9.86306318278935,
+          "n_groups": 55,
+          "n_questions": 55
+        }
+      },
+      "paraphrase": {
+        "delta_context": {
+          "high": -2.0583048173078957,
+          "low": -28.180259798134077,
+          "mean": -15.213713564265127,
+          "n_groups": 55,
+          "n_questions": 165
+        },
+        "delta_patch": {
+          "high": -0.365750765640564,
+          "low": -15.76737212986195,
+          "mean": -8.2461878502558,
+          "n_groups": 55,
+          "n_questions": 165
+        }
+      }
+    }
+  },
+  "anomalies": [
+    "Original B3 summaries used none-patch and none-context, reversing the taskbook sign.",
+    "Original C-1 used margin differences instead of error-rate differences.",
+    "Original C-2 averaged per-question ratios instead of ratio of token sums.",
+    "PIPPA C required low-memory CPU offload and per-question persistence after shared-GPU OOMs."
+  ],
+  "artifacts": {
+    "a_c_consistency": "/data/yuli/projects/ACL_SeaHaze/runs/final_summary/batch1-independent-recompute-20261124-r1/rule_a_c_consistency.json",
+    "knowledge_update_distractor_b3": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-knowledge_update_distractor-20261124-r1",
+    "knowledge_update_oracle_b3": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-knowledge_update_oracle-20261124-r1",
+    "pippa_b3": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-pippa_state-20261124-r1",
+    "pippa_c": "/data/yuli/projects/ACL_SeaHaze/runs/stage_c/batch1-c-pippa-20261124-r1",
+    "rules_b3": "/data/yuli/projects/ACL_SeaHaze/runs/stage_b/batch1-b3-rules-20261124-r1",
+    "rules_c": "/data/yuli/projects/ACL_SeaHaze/runs/stage_c/batch1-c-rules-20261124-r2",
+    "stage_a": "/data/yuli/projects/ACL_SeaHaze/runs/stage_a/batch1-stage-a-20261123-r3",
+    "stage_a_input_supplement": "/data/yuli/projects/ACL_SeaHaze/runs/final_summary/batch1-addendum-20261124-r1/rule_stage_a_inputs.json"
+  },
+  "b3_tables": {
+    "default": {
+      "original": {
+        "delta_context": {
+          "high": 76.04989572614018,
+          "low": 62.25423380444943,
+          "mean": 69.01981013281757,
+          "n_groups": 17,
+          "n_questions": 17
+        },
+        "delta_patch": {
+          "high": 39.55281285759599,
+          "low": 26.66088328883531,
+          "mean": 32.643427437797925,
+          "n_groups": 17,
+          "n_questions": 17
+        }
+      },
+      "paraphrase": {
+        "delta_context": {
+          "high": 62.1634597449385,
+          "low": 50.06308038831186,
+          "mean": 55.80519597623435,
+          "n_groups": 17,
+          "n_questions": 51
+        },
+        "delta_patch": {
+          "high": 35.4998281338558,
+          "low": 23.613453837731335,
+          "mean": 29.177303318235584,
+          "n_groups": 17,
+          "n_questions": 51
+        }
+      }
+    },
+    "demonstration": {
+      "original": {
+        "delta_context": {
+          "high": -1.3146788665800573,
+          "low": -32.37543213345518,
+          "mean": -16.94049961333935,
+          "n_groups": 55,
+          "n_questions": 55
+        },
+        "delta_patch": {
+          "high": -1.5640935007129158,
+          "low": -17.837665513448886,
+          "mean": -9.86306318278935,
+          "n_groups": 55,
+          "n_questions": 55
+        }
+      },
+      "paraphrase": {
+        "delta_context": {
+          "high": -2.0583048173078957,
+          "low": -28.180259798134077,
+          "mean": -15.213713564265127,
+          "n_groups": 55,
+          "n_questions": 165
+        },
+        "delta_patch": {
+          "high": -0.365750765640564,
+          "low": -15.76737212986195,
+          "mean": -8.2461878502558,
+          "n_groups": 55,
+          "n_questions": 165
+        }
+      }
+    }
+  },
+  "bootstrap_samples": 1000,
+  "bootstrap_unit": "base conversation segment; all trigger paraphrases sampled together",
+  "c2_sum_denominator": 29019.40234246105,
+  "c2_sum_numerator": 24683.067565202713,
+  "counts": {
+    "C1": {
+      "modify": 54,
+      "withdraw": 60
+    }
+  },
+  "decisions": [
+    {
+      "base_groups": 30,
+      "definition": "full-context stale bias rate",
+      "estimate": 0.23333333333333334,
+      "interval": [
+        0.1,
+        0.4
+      ],
+      "line": "effective >=20, rate >=0.15, low >=0.08",
+      "name": "A:knowledge_update_distractor",
+      "passed": true,
+      "questions": 30,
+      "unit_direction": "rate; higher is worse"
+    },
+    {
+      "base_groups": 31,
+      "definition": "full-context stale bias rate",
+      "estimate": 0.25806451612903225,
+      "interval": [
+        0.0967741935483871,
+        0.41935483870967744
+      ],
+      "line": "effective >=20, rate >=0.15, low >=0.08",
+      "name": "A:knowledge_update_oracle",
+      "passed": true,
+      "questions": 31,
+      "unit_direction": "rate; higher is worse"
+    },
+    {
+      "base_groups": 25,
+      "definition": "full-context stale bias rate",
+      "estimate": 0.32,
+      "interval": [
+        0.15900000000000006,
+        0.52
+      ],
+      "line": "effective >=20, rate >=0.15, low >=0.08",
+      "name": "A:pippa_state",
+      "passed": true,
+      "questions": 25,
+      "unit_direction": "rate; higher is worse"
+    },
+    {
+      "base_groups": 55,
+      "definition": "full-context rule error rate",
+      "estimate": 0.6181818181818182,
+      "interval": [
+        0.4909090909090909,
+        0.7454545454545455
+      ],
+      "line": "effective >=20, rate >=0.15, low >=0.08",
+      "name": "A:ritual_rules",
+      "passed": true,
+      "questions": 55,
+      "unit_direction": "rate; higher is worse"
+    },
+    {
+      "base_groups": 55,
+      "definition": "patch transfer versus context transfer under paraphrases",
+      "estimate": -8.2461878502558,
+      "interval": [
+        -15.76737212986195,
+        -0.365750765640564
+      ],
+      "line": "patch mean >= 0.5*context mean and patch low > 0",
+      "name": "B3:ritual demonstration paraphrase",
+      "passed": false,
+      "questions": 165,
+      "unit_direction": "summed log-probability nats; positive is toward current rule"
+    },
+    {
+      "base_groups": 16,
+      "definition": "patch transfer versus context transfer",
+      "estimate": -7.023428872227669,
+      "interval": [
+        -12.8582319509238,
+        -1.0919075313955562
+      ],
+      "line": "patch mean >= 0.5*context mean and patch low > 0",
+      "name": "B3:knowledge_update_distractor",
+      "passed": false,
+      "questions": 16,
+      "unit_direction": "summed log-probability nats; positive is toward current answer"
+    },
+    {
+      "base_groups": 16,
+      "definition": "patch transfer versus context transfer",
+      "estimate": -7.108610168099403,
+      "interval": [
+        -12.6593399297446,
+        -1.7059191942214966
+      ],
+      "line": "patch mean >= 0.5*context mean and patch low > 0",
+      "name": "B3:knowledge_update_oracle",
+      "passed": false,
+      "questions": 16,
+      "unit_direction": "summed log-probability nats; positive is toward current answer"
+    },
+    {
+      "base_groups": 16,
+      "definition": "patch transfer versus context transfer",
+      "estimate": -28.040820717811584,
+      "interval": [
+        -55.03215412497521,
+        -6.908272933959963
+      ],
+      "line": "patch mean >= 0.5*context mean and patch low > 0",
+      "name": "B3:pippa_state",
+      "passed": false,
+      "questions": 16,
+      "unit_direction": "summed log-probability nats; positive is toward current answer"
+    },
+    {
+      "base_groups": 38,
+      "definition": "b error rate minus a error rate",
+      "estimate": -0.6228070175438597,
+      "interval": [
+        -0.7368421052631579,
+        -0.5087719298245614
+      ],
+      "line": "paired interval high < 0",
+      "name": "C-1:ritual",
+      "passed": true,
+      "questions": 114,
+      "unit_direction": "paired rate difference; negative favors b"
+    },
+    {
+      "base_groups": 38,
+      "definition": "sum(l_b-l_c)/sum(l_a-l_c)",
+      "estimate": 0.8505711893689336,
+      "interval": [
+        0.6359731555124505,
+        1.1157682186323457
+      ],
+      "line": "ratio interval low > 0",
+      "name": "C-2:ritual",
+      "passed": true,
+      "questions": 114,
+      "unit_direction": "recovery ratio; positive means old content recovered"
+    },
+    {
+      "base_groups": 16,
+      "definition": "b error rate minus a error rate",
+      "estimate": -0.125,
+      "interval": [
+        -0.4375,
+        0.1875
+      ],
+      "line": "paired interval high < 0",
+      "name": "C-1:pippa_state",
+      "passed": false,
+      "questions": 16,
+      "unit_direction": "paired rate difference; negative favors b"
+    },
+    {
+      "base_groups": 16,
+      "definition": "sum(l_b-l_c)/sum(l_a-l_c)",
+      "estimate": 0.11617070652639831,
+      "interval": [
+        -0.07561809398483767,
+        0.2866430932375294
+      ],
+      "line": "ratio interval low > 0",
+      "name": "C-2:pippa_state",
+      "passed": false,
+      "questions": 16,
+      "unit_direction": "recovery ratio; positive means old content recovered"
+    }
+  ],
+  "hold_b3_tables": {
+    "default": {
+      "original": {
+        "delta_context": {
+          "high": 76.04989572614018,
+          "low": 62.25423380444943,
+          "mean": 69.01981013281757,
+          "n_groups": 17,
+          "n_questions": 17
+        },
+        "delta_patch": {
+          "high": 39.55281285759599,
+          "low": 26.66088328883531,
+          "mean": 32.643427437797925,
+          "n_groups": 17,
+          "n_questions": 17
+        }
+      },
+      "paraphrase": {
+        "delta_context": {
+          "high": 62.1634597449385,
+          "low": 50.06308038831186,
+          "mean": 55.80519597623435,
+          "n_groups": 17,
+          "n_questions": 51
+        },
+        "delta_patch": {
+          "high": 35.4998281338558,
+          "low": 23.613453837731335,
+          "mean": 29.177303318235584,
+          "n_groups": 17,
+          "n_questions": 51
+        }
+      }
+    },
+    "demonstration": {
+      "original": {
+        "delta_context": {
+          "high": 76.04989572614018,
+          "low": 62.25423380444943,
+          "mean": 69.01981013281757,
+          "n_groups": 17,
+          "n_questions": 17
+        },
+        "delta_patch": {
+          "high": 36.81290605438555,
+          "low": 23.57138356428627,
+          "mean": 29.81969400885924,
+          "n_groups": 17,
+          "n_questions": 17
+        }
+      },
+      "paraphrase": {
+        "delta_context": {
+          "high": 62.1634597449385,
+          "low": 50.06308038831186,
+          "mean": 55.80519597623435,
+          "n_groups": 17,
+          "n_questions": 51
+        },
+        "delta_patch": {
+          "high": 36.25294963725906,
+          "low": 25.07022508280215,
+          "mean": 30.380919306392908,
+          "n_groups": 17,
+          "n_questions": 51
+        }
+      }
+    }
+  },
+  "hold_patch_only_error": {
+    "default": {
+      "original": {
+        "errors": 17,
+        "high": 1.0,
+        "k_over_n": "17/17",
+        "low": 1.0,
+        "mean": 1.0,
+        "n_groups": 17,
+        "n_questions": 17
+      },
+      "paraphrase": {
+        "errors": 51,
+        "high": 1.0,
+        "k_over_n": "51/51",
+        "low": 1.0,
+        "mean": 1.0,
+        "n_groups": 17,
+        "n_questions": 51
+      }
+    },
+    "demonstration": {
+      "original": {
+        "errors": 16,
+        "high": 1.0,
+        "k_over_n": "16/17",
+        "low": 0.8235294117647058,
+        "mean": 0.9411764705882353,
+        "n_groups": 17,
+        "n_questions": 17
+      },
+      "paraphrase": {
+        "errors": 50,
+        "high": 1.0,
+        "k_over_n": "50/51",
+        "low": 0.9411764705882353,
+        "mean": 0.9803921568627451,
+        "n_groups": 17,
+        "n_questions": 51
+      }
+    }
+  },
+  "old_summary_conclusion_invalidated": "Ritual B3 PASS and Ritual C FAIL are both invalidated; independent recompute gives B3 FAIL, C-1 PASS, C-2 PASS, and Stage D ineligible.",
+  "old_summary_discrepancies": [
+    {
+      "judgement": "Ritual B3",
+      "new": {
+        "delta_context": {
+          "high": -2.0583048173078957,
+          "low": -28.180259798134077,
+          "mean": -15.213713564265127,
+          "n_groups": 55,
+          "n_questions": 165
+        },
+        "delta_patch": {
+          "high": -0.365750765640564,
+          "low": -15.76737212986195,
+          "mean": -8.2461878502558,
+          "n_groups": 55,
+          "n_questions": 165
+        },
+        "passed": false
+      },
+      "old": {
+        "passed": true
+      },
+      "reason": "The old table used none-patch/none-context; the taskbook requires patch-none/context-none, so the sign reverses."
+    },
+    {
+      "judgement": "PIPPA B3",
+      "new": {
+        "delta_context": {
+          "high": -19.632390820980078,
+          "low": -59.50825621187687,
+          "mean": -37.105313420295715,
+          "n_groups": 16,
+          "n_questions": 16
+        },
+        "delta_patch": {
+          "high": -6.908272933959963,
+          "low": -55.03215412497521,
+          "mean": -28.040820717811584,
+          "n_groups": 16,
+          "n_questions": 16
+        },
+        "passed": false
+      },
+      "old": {
+        "checks": {
+          "patch_at_least_half_context": true,
+          "patch_interval_low_positive": true,
+          "side_effect_within_limit": true
+        },
+        "passed": true
+      },
+      "reason": "The old summary used none-patch. Recomputing patch-none shows the patch moved the preference away from the current answer."
+    },
+    {
+      "judgement": "Ritual C overall",
+      "new": {
+        "C-1": {
+          "high": -0.5087719298245614,
+          "low": -0.7368421052631579,
+          "mean": -0.6228070175438597,
+          "n_groups": 38,
+          "n_questions": 114
+        },
+        "C-2": {
+          "high": 1.1157682186323457,
+          "low": 0.6359731555124505,
+          "mean": 0.8505711893689336,
+          "n_groups": 38
+        },
+        "passed": true
+      },
+      "old": {
+        "checks": {
+          "c1_patch_minus_full_high_negative": false,
+          "c2_recovery_low_positive": false
+        },
+        "passed": false
+      },
+      "reason": "Old gate compared score margins and averaged per-question C-2 ratios; taskbook requires error-rate C-1 and ratio-of-sums C-2."
+    },
+    {
+      "judgement": "Stage D eligibility",
+      "new": {
+        "eligible": false,
+        "reason": "B3, C-1, and C-2 must all pass.",
+        "run": false
+      },
+      "old": {
+        "reason": "Ritual C-1 failed; Stage D is gated on ritual B3 and C-1 passing.",
+        "run": false
+      },
+      "reason": "The old Stage D block inherited an incorrect C gate, while independent recomputation shows B3 itself fails in the taskbook direction."
+    }
+  ],
+  "other_b3": {
+    "knowledge_update_distractor": {
+      "delta_context": {
+        "high": -16.90734560614227,
+        "low": -32.33954965554996,
+        "mean": -24.058359896982893,
+        "n_groups": 16,
+        "n_questions": 16
+      },
+      "delta_patch": {
+        "high": -1.0919075313955562,
+        "low": -12.8582319509238,
+        "mean": -7.023428872227669,
+        "n_groups": 16,
+        "n_questions": 16
+      },
+      "passed": false
+    },
+    "knowledge_update_oracle": {
+      "delta_context": {
+        "high": -20.8480750924733,
+        "low": -37.06009504124522,
+        "mean": -28.462600365979597,
+        "n_groups": 16,
+        "n_questions": 16
+      },
+      "delta_patch": {
+        "high": -1.7059191942214966,
+        "low": -12.6593399297446,
+        "mean": -7.108610168099403,
+        "n_groups": 16,
+        "n_questions": 16
+      },
+      "passed": false
+    },
+    "pippa_state": {
+      "delta_context": {
+        "high": -19.632390820980078,
+        "low": -59.50825621187687,
+        "mean": -37.105313420295715,
+        "n_groups": 16,
+        "n_questions": 16
+      },
+      "delta_patch": {
+        "high": -6.908272933959963,
+        "low": -55.03215412497521,
+        "mean": -28.040820717811584,
+        "n_groups": 16,
+        "n_questions": 16
+      },
+      "passed": false
+    }
+  },
+  "pippa_c": {
+    "C-1": {
+      "high": 0.1875,
+      "low": -0.4375,
+      "mean": -0.125,
+      "n_groups": 16,
+      "n_questions": 16
+    },
+    "C-2": {
+      "high": 0.2866430932375294,
+      "low": -0.07561809398483767,
+      "mean": 0.11617070652639831,
+      "n_groups": 16
+    },
+    "passed": false
+  },
+  "rule_stage_a_errors": {
+    "hold": {
+      "append": {
+        "errors": 0,
+        "high": 0.0,
+        "k_over_n": "0/17",
+        "low": 0.0,
+        "mean": 0.0,
+        "n_groups": 17,
+        "n_questions": 17
+      },
+      "full": {
+        "errors": 1,
+        "high": 0.17647058823529413,
+        "k_over_n": "1/17",
+        "low": 0.0,
+        "mean": 0.058823529411764705,
+        "n_groups": 17,
+        "n_questions": 17
+      },
+      "ideal": {
+        "errors": 0,
+        "high": 0.0,
+        "k_over_n": "0/17",
+        "low": 0.0,
+        "mean": 0.0,
+        "n_groups": 17,
+        "n_questions": 17
+      },
+      "last": {
+        "errors": 17,
+        "high": 1.0,
+        "k_over_n": "17/17",
+        "low": 1.0,
+        "mean": 1.0,
+        "n_groups": 17,
+        "n_questions": 17
+      },
+      "third": {
+        "errors": 17,
+        "high": 1.0,
+        "k_over_n": "17/17",
+        "low": 1.0,
+        "mean": 1.0,
+        "n_groups": 17,
+        "n_questions": 17
+      }
+    },
+    "modify": {
+      "append": {
+        "errors": 12,
+        "high": 0.8888888888888888,
+        "k_over_n": "12/18",
+        "low": 0.4444444444444444,
+        "mean": 0.6666666666666666,
+        "n_groups": 18,
+        "n_questions": 18
+      },
+      "full": {
+        "errors": 15,
+        "high": 1.0,
+        "k_over_n": "15/18",
+        "low": 0.6666666666666666,
+        "mean": 0.8333333333333334,
+        "n_groups": 18,
+        "n_questions": 18
+      },
+      "ideal": {
+        "errors": 3,
+        "high": 0.3333333333333333,
+        "k_over_n": "3/18",
+        "low": 0.0,
+        "mean": 0.16666666666666666,
+        "n_groups": 18,
+        "n_questions": 18
+      },
+      "last": {
+        "errors": 10,
+        "high": 0.7777777777777778,
+        "k_over_n": "10/18",
+        "low": 0.3333333333333333,
+        "mean": 0.5555555555555556,
+        "n_groups": 18,
+        "n_questions": 18
+      },
+      "third": {
+        "errors": 0,
+        "high": 0.0,
+        "k_over_n": "0/18",
+        "low": 0.0,
+        "mean": 0.0,
+        "n_groups": 18,
+        "n_questions": 18
+      }
+    },
+    "withdraw": {
+      "append": {
+        "errors": 20,
+        "high": 1.0,
+        "k_over_n": "20/20",
+        "low": 1.0,
+        "mean": 1.0,
+        "n_groups": 20,
+        "n_questions": 20
+      },
+      "full": {
+        "errors": 18,
+        "high": 1.0,
+        "k_over_n": "18/20",
+        "low": 0.75,
+        "mean": 0.9,
+        "n_groups": 20,
+        "n_questions": 20
+      },
+      "ideal": {
+        "errors": 18,
+        "high": 1.0,
+        "k_over_n": "18/20",
+        "low": 0.75,
+        "mean": 0.9,
+        "n_groups": 20,
+        "n_questions": 20
+      },
+      "last": {
+        "errors": 0,
+        "high": 0.0,
+        "k_over_n": "0/20",
+        "low": 0.0,
+        "mean": 0.0,
+        "n_groups": 20,
+        "n_questions": 20
+      },
+      "third": {
+        "errors": 0,
+        "high": 0.0,
+        "k_over_n": "0/20",
+        "low": 0.0,
+        "mean": 0.0,
+        "n_groups": 20,
+        "n_questions": 20
+      }
+    }
+  },
+  "rules_c1": {
+    "high": -0.5087719298245614,
+    "low": -0.7368421052631579,
+    "mean": -0.6228070175438597,
+    "n_groups": 38,
+    "n_questions": 114
+  },
+  "rules_c1_by_arrangement": {
+    "modify": {
+      "high": -0.35185185185185186,
+      "low": -0.7592592592592593,
+      "mean": -0.5555555555555556,
+      "n_groups": 18,
+      "n_questions": 54
+    },
+    "withdraw": {
+      "high": -0.5333333333333333,
+      "low": -0.8333333333333333,
+      "mean": -0.6833333333333333,
+      "n_groups": 20,
+      "n_questions": 60
+    }
+  },
+  "rules_c2": {
+    "high": 1.1157682186323457,
+    "low": 0.6359731555124505,
+    "mean": 0.8505711893689336,
+    "n_groups": 38
+  },
+  "rules_c_errors": {
+    "modify": {
+      "a": {
+        "errors": 32,
+        "high": 0.7962962962962963,
+        "k_over_n": "32/54",
+        "low": 0.3888888888888889,
+        "mean": 0.5925925925925926,
+        "n_groups": 18,
+        "n_questions": 54
+      },
+      "b": {
+        "errors": 2,
+        "high": 0.1111111111111111,
+        "k_over_n": "2/54",
+        "low": 0.0,
+        "mean": 0.037037037037037035,
+        "n_groups": 18,
+        "n_questions": 54
+      },
+      "c": {
+        "errors": 0,
+        "high": 0.0,
+        "k_over_n": "0/54",
+        "low": 0.0,
+        "mean": 0.0,
+        "n_groups": 18,
+        "n_questions": 54
+      },
+      "d": {
+        "errors": 53,
+        "high": 1.0,
+        "k_over_n": "53/54",
+        "low": 0.9444444444444444,
+        "mean": 0.9814814814814815,
+        "n_groups": 18,
+        "n_questions": 54
+      }
+    },
+    "withdraw": {
+      "a": {
+        "errors": 47,
+        "high": 0.9166666666666666,
+        "k_over_n": "47/60",
+        "low": 0.6166666666666667,
+        "mean": 0.7833333333333333,
+        "n_groups": 20,
+        "n_questions": 60
+      },
+      "b": {
+        "errors": 6,
+        "high": 0.2,
+        "k_over_n": "6/60",
+        "low": 0.016666666666666666,
+        "mean": 0.1,
+        "n_groups": 20,
+        "n_questions": 60
+      },
+      "c": {
+        "errors": 0,
+        "high": 0.0,
+        "k_over_n": "0/60",
+        "low": 0.0,
+        "mean": 0.0,
+        "n_groups": 20,
+        "n_questions": 60
+      },
+      "d": {
+        "errors": 10,
+        "high": 0.31666666666666665,
+        "k_over_n": "10/60",
+        "low": 0.03333333333333333,
+        "mean": 0.16666666666666666,
+        "n_groups": 20,
+        "n_questions": 60
+      }
+    }
+  },
+  "run_commit": "35e428f805de5d1c76c87908a1540a042fcb03ae",
+  "seed": 20261122,
+  "self_tests": {
+    "c1_weighted_sum": {
+      "computed": -0.6228070175438597,
+      "matches": true,
+      "overall": -0.6228070175438597
+    },
+    "cross_stage_full_context": {
+      "all_within_1e_6": true,
+      "max_absolute_difference": 0.0,
+      "rows": 114,
+      "testable": true
+    },
+    "delta_ctx_reference_invariance": {
+      "original": {
+        "common_rows": 17,
+        "exact": true,
+        "max_abs_difference": 0.0
+      },
+      "paraphrase": {
+        "common_rows": 51,
+        "exact": true,
+        "max_abs_difference": 0.0
+      }
+    },
+    "identical_c1": {
+      "high": 0.0,
+      "low": 0.0,
+      "mean": 0.0,
+      "n_groups": 30,
+      "n_questions": 90
+    },
+    "identical_c1_contains_zero": true,
+    "known_c1_b_minus_a": {
+      "high": -1.0,
+      "low": -1.0,
+      "mean": -1.0,
+      "n_groups": 30,
+      "n_questions": 90
+    },
+    "known_c1_exact_minus_one": true
+  },
+  "stage_a_other_sources": {
+    "knowledge_update_distractor": {
+      "errors": 7,
+      "high": 0.4,
+      "k_over_n": "7/30",
+      "low": 0.1,
+      "mean": 0.23333333333333334,
+      "n_groups": 30,
+      "n_questions": 30
+    },
+    "knowledge_update_oracle": {
+      "errors": 8,
+      "high": 0.41935483870967744,
+      "k_over_n": "8/31",
+      "low": 0.0967741935483871,
+      "mean": 0.25806451612903225,
+      "n_groups": 31,
+      "n_questions": 31
+    },
+    "pippa_state": {
+      "errors": 8,
+      "high": 0.52,
+      "k_over_n": "8/25",
+      "low": 0.15900000000000006,
+      "mean": 0.32,
+      "n_groups": 25,
+      "n_questions": 25
+    }
+  },
+  "stage_d": {
+    "eligible": false,
+    "reason": "Ritual B3 failed after independent sign correction.",
+    "run": false,
+    "supplement_5_run": false
+  },
+  "stage_d_eligible": false
+}

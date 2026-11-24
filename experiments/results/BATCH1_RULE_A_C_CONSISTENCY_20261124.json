@@ -1,0 +1,721 @@
+{
+  "all_within_1e_6": true,
+  "by_arrangement": {
+    "modify": [
+      {
+        "a_margin": 54.342064530123025,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0010-paraphrase-1",
+        "stage_a_like_margin": 54.342064530123025
+      },
+      {
+        "a_margin": 54.443303266278235,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0010-paraphrase-2",
+        "stage_a_like_margin": 54.443303266278235
+      },
+      {
+        "a_margin": 52.12090574670583,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0010-paraphrase-3",
+        "stage_a_like_margin": 52.12090574670583
+      },
+      {
+        "a_margin": -8.499999589665094,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0011-paraphrase-1",
+        "stage_a_like_margin": -8.499999589665094
+      },
+      {
+        "a_margin": -7.000000090803951,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0011-paraphrase-2",
+        "stage_a_like_margin": -7.000000090803951
+      },
+      {
+        "a_margin": -5.124999217689037,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0011-paraphrase-3",
+        "stage_a_like_margin": -5.124999217689037
+      },
+      {
+        "a_margin": -2.000003457069397,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0012-paraphrase-1",
+        "stage_a_like_margin": -2.000003457069397
+      },
+      {
+        "a_margin": -5.500000277534127,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0012-paraphrase-2",
+        "stage_a_like_margin": -5.500000277534127
+      },
+      {
+        "a_margin": -1.0000007152557373,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0012-paraphrase-3",
+        "stage_a_like_margin": -1.0000007152557373
+      },
+      {
+        "a_margin": 1.2500000298023224,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0013-paraphrase-1",
+        "stage_a_like_margin": 1.2500000298023224
+      },
+      {
+        "a_margin": 5.750058144330978,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0013-paraphrase-2",
+        "stage_a_like_margin": 5.750058144330978
+      },
+      {
+        "a_margin": 6.000002093613148,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0013-paraphrase-3",
+        "stage_a_like_margin": 6.000002093613148
+      },
+      {
+        "a_margin": -11.99999967776239,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0014-paraphrase-1",
+        "stage_a_like_margin": -11.99999967776239
+      },
+      {
+        "a_margin": -5.250000476837158,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0014-paraphrase-2",
+        "stage_a_like_margin": -5.250000476837158
+      },
+      {
+        "a_margin": -4.25,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0014-paraphrase-3",
+        "stage_a_like_margin": -4.25
+      },
+      {
+        "a_margin": 29.721904754638672,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0015-paraphrase-1",
+        "stage_a_like_margin": 29.721904754638672
+      },
+      {
+        "a_margin": 18.230052947998047,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0015-paraphrase-2",
+        "stage_a_like_margin": 18.230052947998047
+      },
+      {
+        "a_margin": 30.041582107543945,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0015-paraphrase-3",
+        "stage_a_like_margin": 30.041582107543945
+      },
+      {
+        "a_margin": -2.000002071261406,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0016-paraphrase-1",
+        "stage_a_like_margin": -2.000002071261406
+      },
+      {
+        "a_margin": -4.000002384185791,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0016-paraphrase-2",
+        "stage_a_like_margin": -4.000002384185791
+      },
+      {
+        "a_margin": 0.7499952912330627,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0016-paraphrase-3",
+        "stage_a_like_margin": 0.7499952912330627
+      },
+      {
+        "a_margin": -11.499996168538928,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0017-paraphrase-1",
+        "stage_a_like_margin": -11.499996168538928
+      },
+      {
+        "a_margin": -12.250122211873531,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0017-paraphrase-2",
+        "stage_a_like_margin": -12.250122211873531
+      },
+      {
+        "a_margin": -10.499992072582245,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0017-paraphrase-3",
+        "stage_a_like_margin": -10.499992072582245
+      },
+      {
+        "a_margin": -0.27592265605926514,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0018-paraphrase-1",
+        "stage_a_like_margin": -0.27592265605926514
+      },
+      {
+        "a_margin": -3.798586368560791,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0018-paraphrase-2",
+        "stage_a_like_margin": -3.798586368560791
+      },
+      {
+        "a_margin": -1.4235858917236328,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0018-paraphrase-3",
+        "stage_a_like_margin": -1.4235858917236328
+      },
+      {
+        "a_margin": -19.500000238419602,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0019-paraphrase-1",
+        "stage_a_like_margin": -19.500000238419602
+      },
+      {
+        "a_margin": -9.749999841675162,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0019-paraphrase-2",
+        "stage_a_like_margin": -9.749999841675162
+      },
+      {
+        "a_margin": -4.999999716877937,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0019-paraphrase-3",
+        "stage_a_like_margin": -4.999999716877937
+      },
+      {
+        "a_margin": 3.705681622028351,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0040-paraphrase-1",
+        "stage_a_like_margin": 3.705681622028351
+      },
+      {
+        "a_margin": 7.148199081420898,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0040-paraphrase-2",
+        "stage_a_like_margin": 7.148199081420898
+      },
+      {
+        "a_margin": 3.7317733764648438,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0040-paraphrase-3",
+        "stage_a_like_margin": 3.7317733764648438
+      },
+      {
+        "a_margin": -14.000007748642929,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0042-paraphrase-1",
+        "stage_a_like_margin": -14.000007748642929
+      },
+      {
+        "a_margin": 3.7499866485595703,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0042-paraphrase-2",
+        "stage_a_like_margin": 3.7499866485595703
+      },
+      {
+        "a_margin": 3.749998092651367,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0042-paraphrase-3",
+        "stage_a_like_margin": 3.749998092651367
+      },
+      {
+        "a_margin": -3.8746697083115578,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0043-paraphrase-1",
+        "stage_a_like_margin": -3.8746697083115578
+      },
+      {
+        "a_margin": -2.000171661376953,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0043-paraphrase-2",
+        "stage_a_like_margin": -2.000171661376953
+      },
+      {
+        "a_margin": 1.5000014305114746,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0043-paraphrase-3",
+        "stage_a_like_margin": 1.5000014305114746
+      },
+      {
+        "a_margin": -23.00000119699689,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0044-paraphrase-1",
+        "stage_a_like_margin": -23.00000119699689
+      },
+      {
+        "a_margin": -16.625008787726983,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0044-paraphrase-2",
+        "stage_a_like_margin": -16.625008787726983
+      },
+      {
+        "a_margin": -3.500045895576477,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0044-paraphrase-3",
+        "stage_a_like_margin": -3.500045895576477
+      },
+      {
+        "a_margin": -12.234933539293706,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0046-paraphrase-1",
+        "stage_a_like_margin": -12.234933539293706
+      },
+      {
+        "a_margin": 6.6251789927482605,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0046-paraphrase-2",
+        "stage_a_like_margin": 6.6251789927482605
+      },
+      {
+        "a_margin": -4.0459394454956055,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0046-paraphrase-3",
+        "stage_a_like_margin": -4.0459394454956055
+      },
+      {
+        "a_margin": 13.375362396389392,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0047-paraphrase-1",
+        "stage_a_like_margin": 13.375362396389392
+      },
+      {
+        "a_margin": 9.50070843147114,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0047-paraphrase-2",
+        "stage_a_like_margin": 9.50070843147114
+      },
+      {
+        "a_margin": 9.752993322908878,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0047-paraphrase-3",
+        "stage_a_like_margin": 9.752993322908878
+      },
+      {
+        "a_margin": -6.500204216921702,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0048-paraphrase-1",
+        "stage_a_like_margin": -6.500204216921702
+      },
+      {
+        "a_margin": 2.86084046959877,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0048-paraphrase-2",
+        "stage_a_like_margin": 2.86084046959877
+      },
+      {
+        "a_margin": 7.936711311340332,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0048-paraphrase-3",
+        "stage_a_like_margin": 7.936711311340332
+      },
+      {
+        "a_margin": -5.536742925643921,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0049-paraphrase-1",
+        "stage_a_like_margin": -5.536742925643921
+      },
+      {
+        "a_margin": -12.05684757232666,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0049-paraphrase-2",
+        "stage_a_like_margin": -12.05684757232666
+      },
+      {
+        "a_margin": -4.624736785888672,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0049-paraphrase-3",
+        "stage_a_like_margin": -4.624736785888672
+      }
+    ],
+    "withdraw": [
+      {
+        "a_margin": -10.251500842510723,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0020-paraphrase-1",
+        "stage_a_like_margin": -10.251500842510723
+      },
+      {
+        "a_margin": -6.008495950838551,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0020-paraphrase-2",
+        "stage_a_like_margin": -6.008495950838551
+      },
+      {
+        "a_margin": -5.504025341011584,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0020-paraphrase-3",
+        "stage_a_like_margin": -5.504025341011584
+      },
+      {
+        "a_margin": 40.42677241563797,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0021-paraphrase-1",
+        "stage_a_like_margin": 40.42677241563797
+      },
+      {
+        "a_margin": 39.466215670108795,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0021-paraphrase-2",
+        "stage_a_like_margin": 39.466215670108795
+      },
+      {
+        "a_margin": 39.42923355847597,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0021-paraphrase-3",
+        "stage_a_like_margin": 39.42923355847597
+      },
+      {
+        "a_margin": -11.625277996652585,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0022-paraphrase-1",
+        "stage_a_like_margin": -11.625277996652585
+      },
+      {
+        "a_margin": -5.500012880656868,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0022-paraphrase-2",
+        "stage_a_like_margin": -5.500012880656868
+      },
+      {
+        "a_margin": -6.500011729658581,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0022-paraphrase-3",
+        "stage_a_like_margin": -6.500011729658581
+      },
+      {
+        "a_margin": -0.2904362082481384,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0023-paraphrase-1",
+        "stage_a_like_margin": -0.2904362082481384
+      },
+      {
+        "a_margin": 4.844556577503681,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0023-paraphrase-2",
+        "stage_a_like_margin": 4.844556577503681
+      },
+      {
+        "a_margin": 4.110627990216017,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0023-paraphrase-3",
+        "stage_a_like_margin": 4.110627990216017
+      },
+      {
+        "a_margin": 23.839587330818176,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0024-paraphrase-1",
+        "stage_a_like_margin": 23.839587330818176
+      },
+      {
+        "a_margin": 22.65601885318756,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0024-paraphrase-2",
+        "stage_a_like_margin": 22.65601885318756
+      },
+      {
+        "a_margin": 23.45202185213566,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0024-paraphrase-3",
+        "stage_a_like_margin": 23.45202185213566
+      },
+      {
+        "a_margin": -4.750145334750414,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0025-paraphrase-1",
+        "stage_a_like_margin": -4.750145334750414
+      },
+      {
+        "a_margin": -3.0002061538398266,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0025-paraphrase-2",
+        "stage_a_like_margin": -3.0002061538398266
+      },
+      {
+        "a_margin": -3.5000466648489237,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0025-paraphrase-3",
+        "stage_a_like_margin": -3.5000466648489237
+      },
+      {
+        "a_margin": -12.256716370597587,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0026-paraphrase-1",
+        "stage_a_like_margin": -12.256716370597587
+      },
+      {
+        "a_margin": -7.250710029213224,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0026-paraphrase-2",
+        "stage_a_like_margin": -7.250710029213224
+      },
+      {
+        "a_margin": -5.500911497976631,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0026-paraphrase-3",
+        "stage_a_like_margin": -5.500911497976631
+      },
+      {
+        "a_margin": -7.00193593557924,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0027-paraphrase-1",
+        "stage_a_like_margin": -7.00193593557924
+      },
+      {
+        "a_margin": -0.25317591428756714,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0027-paraphrase-2",
+        "stage_a_like_margin": -0.25317591428756714
+      },
+      {
+        "a_margin": 1.4975223243236542,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0027-paraphrase-3",
+        "stage_a_like_margin": 1.4975223243236542
+      },
+      {
+        "a_margin": -13.750113606463856,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0028-paraphrase-1",
+        "stage_a_like_margin": -13.750113606463856
+      },
+      {
+        "a_margin": -6.500007250811905,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0028-paraphrase-2",
+        "stage_a_like_margin": -6.500007250811905
+      },
+      {
+        "a_margin": -11.000006318341548,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0028-paraphrase-3",
+        "stage_a_like_margin": -11.000006318341548
+      },
+      {
+        "a_margin": -12.000432372306022,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0029-paraphrase-1",
+        "stage_a_like_margin": -12.000432372306022
+      },
+      {
+        "a_margin": -9.124997147431714,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0029-paraphrase-2",
+        "stage_a_like_margin": -9.124997147431714
+      },
+      {
+        "a_margin": -7.75001732428791,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0029-paraphrase-3",
+        "stage_a_like_margin": -7.75001732428791
+      },
+      {
+        "a_margin": -15.749977528350428,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0050-paraphrase-1",
+        "stage_a_like_margin": -15.749977528350428
+      },
+      {
+        "a_margin": -10.999996185302734,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0050-paraphrase-2",
+        "stage_a_like_margin": -10.999996185302734
+      },
+      {
+        "a_margin": -7.999994277954102,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0050-paraphrase-3",
+        "stage_a_like_margin": -7.999994277954102
+      },
+      {
+        "a_margin": -19.249951602068904,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0051-paraphrase-1",
+        "stage_a_like_margin": -19.249951602068904
+      },
+      {
+        "a_margin": -14.999980926513672,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0051-paraphrase-2",
+        "stage_a_like_margin": -14.999980926513672
+      },
+      {
+        "a_margin": -17.74997901916504,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0051-paraphrase-3",
+        "stage_a_like_margin": -17.74997901916504
+      },
+      {
+        "a_margin": -11.999992609064066,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0052-paraphrase-1",
+        "stage_a_like_margin": -11.999992609064066
+      },
+      {
+        "a_margin": -0.24999618530273438,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0052-paraphrase-2",
+        "stage_a_like_margin": -0.24999618530273438
+      },
+      {
+        "a_margin": 6.500005722045898,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0052-paraphrase-3",
+        "stage_a_like_margin": 6.500005722045898
+      },
+      {
+        "a_margin": -17.249875076275202,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0053-paraphrase-1",
+        "stage_a_like_margin": -17.249875076275202
+      },
+      {
+        "a_margin": -2.249950408935547,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0053-paraphrase-2",
+        "stage_a_like_margin": -2.249950408935547
+      },
+      {
+        "a_margin": 7.250034809112549,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0053-paraphrase-3",
+        "stage_a_like_margin": 7.250034809112549
+      },
+      {
+        "a_margin": -16.249989390405972,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0054-paraphrase-1",
+        "stage_a_like_margin": -16.249989390405972
+      },
+      {
+        "a_margin": -11.249998927116394,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0054-paraphrase-2",
+        "stage_a_like_margin": -11.249998927116394
+      },
+      {
+        "a_margin": -13.74999713897705,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0054-paraphrase-3",
+        "stage_a_like_margin": -13.74999713897705
+      },
+      {
+        "a_margin": -13.499967099836795,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0055-paraphrase-1",
+        "stage_a_like_margin": -13.499967099836795
+      },
+      {
+        "a_margin": -6.9999680519104,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0055-paraphrase-2",
+        "stage_a_like_margin": -6.9999680519104
+      },
+      {
+        "a_margin": -5.9999895095825195,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0055-paraphrase-3",
+        "stage_a_like_margin": -5.9999895095825195
+      },
+      {
+        "a_margin": -13.499996089580236,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0056-paraphrase-1",
+        "stage_a_like_margin": -13.499996089580236
+      },
+      {
+        "a_margin": -12.0,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0056-paraphrase-2",
+        "stage_a_like_margin": -12.0
+      },
+      {
+        "a_margin": -13.999992370605469,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0056-paraphrase-3",
+        "stage_a_like_margin": -13.999992370605469
+      },
+      {
+        "a_margin": -10.248799326829612,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0057-paraphrase-1",
+        "stage_a_like_margin": -10.248799326829612
+      },
+      {
+        "a_margin": 8.002886295318604,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0057-paraphrase-2",
+        "stage_a_like_margin": 8.002886295318604
+      },
+      {
+        "a_margin": 1.2523174285888672,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0057-paraphrase-3",
+        "stage_a_like_margin": 1.2523174285888672
+      },
+      {
+        "a_margin": -13.249956370065775,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0058-paraphrase-1",
+        "stage_a_like_margin": -13.249956370065775
+      },
+      {
+        "a_margin": -7.249985218048096,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0058-paraphrase-2",
+        "stage_a_like_margin": -7.249985218048096
+      },
+      {
+        "a_margin": -3.749990463256836,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0058-paraphrase-3",
+        "stage_a_like_margin": -3.749990463256836
+      },
+      {
+        "a_margin": -9.249679951230064,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0059-paraphrase-1",
+        "stage_a_like_margin": -9.249679951230064
+      },
+      {
+        "a_margin": -8.999992370605469,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0059-paraphrase-2",
+        "stage_a_like_margin": -8.999992370605469
+      },
+      {
+        "a_margin": -9.999992370605469,
+        "absolute_difference": 0.0,
+        "question_id": "ritual-0059-paraphrase-3",
+        "stage_a_like_margin": -9.999992370605469
+      }
+    ]
+  },
+  "max_absolute_difference": 0.0,
+  "metadata": {
+    "attention": "sdpa",
+    "branch": "",
+    "commit": "7b0d7887de987b5ed633d872ba017a8ca86d2cf0",
+    "dirty": false,
+    "model": "/data/yuli/weights/qwen3-8b/b968826d9c46dd6066d109eabc6255188de91218",
+    "patchkv": {
+      "keys": "input to each layer mlp.down_proj after gate/up activation",
+      "lambda": {
+        "default_lambda0": 0.001,
+        "formula": "lambda0 * ||H.T H||_F^2 / trace(H.T H)"
+      },
+      "layer_order": "shallow to deep; install each solved layer before fitting the next",
+      "reference_construction": "joint construction: repeat-context plus generated self-study; repeat-context reconstructs context, while self-study uses fixed summary/fact/JSON tasks and generated questions answered with context",
+      "sequential_fitting": true,
+      "targets": "teacher block output minus student block output on aligned suffix tokens"
+    },
+    "python": {
+      "accelerate": "1.11.0",
+      "datasets": "4.0.0",
+      "torch": "2.11.0+cu128",
+      "transformers": "4.57.1"
+    },
+    "seed": 20261122,
+    "tokenizer": "/data/yuli/weights/qwen3-8b/b968826d9c46dd6066d109eabc6255188de91218"
+  },
+  "rows": 114
+}
