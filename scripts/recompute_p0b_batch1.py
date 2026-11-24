@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -675,6 +676,10 @@ def main() -> int:
     ]
 
     output = {
+        "run_commit": subprocess.check_output(
+            ["git", "-C", str(Path(__file__).resolve().parents[1]), "rev-parse", "HEAD"],
+            text=True,
+        ).strip(),
         "seed": SEED,
         "bootstrap_samples": BOOTSTRAP_SAMPLES,
         "bootstrap_unit": "base conversation segment; all trigger paraphrases sampled together",
@@ -703,6 +708,35 @@ def main() -> int:
             "Ritual B3 PASS and Ritual C FAIL are both invalidated; independent recompute "
             "gives B3 FAIL, C-1 PASS, C-2 PASS, and Stage D ineligible."
         ),
+        "stage_d": {
+            "run": False,
+            "eligible": stage_d_eligible,
+            "reason": "Ritual B3 failed after independent sign correction.",
+            "supplement_5_run": False,
+        },
+        "artifacts": {
+            "stage_a": str(data / "runs/stage_a/batch1-stage-a-20261123-r3"),
+            "stage_a_input_supplement": str(
+                data / "runs/final_summary/batch1-addendum-20261124-r1/rule_stage_a_inputs.json"
+            ),
+            "rules_b3": str(data / "runs/stage_b/batch1-b3-rules-20261124-r1"),
+            "rules_c": str(data / "runs/stage_c/batch1-c-rules-20261124-r2"),
+            "knowledge_update_distractor_b3": str(
+                data / "runs/stage_b/batch1-b3-knowledge_update_distractor-20261124-r1"
+            ),
+            "knowledge_update_oracle_b3": str(
+                data / "runs/stage_b/batch1-b3-knowledge_update_oracle-20261124-r1"
+            ),
+            "pippa_b3": str(data / "runs/stage_b/batch1-b3-pippa_state-20261124-r1"),
+            "pippa_c": str(data / "runs/stage_c/batch1-c-pippa-20261124-r1"),
+            "a_c_consistency": str(consistency_path),
+        },
+        "anomalies": [
+            "Original B3 summaries used none-patch and none-context, reversing the taskbook sign.",
+            "Original C-1 used margin differences instead of error-rate differences.",
+            "Original C-2 averaged per-question ratios instead of ratio of token sums.",
+            "PIPPA C required low-memory CPU offload and per-question persistence after shared-GPU OOMs.",
+        ],
     }
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "independent_recompute.json").write_text(
