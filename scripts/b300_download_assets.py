@@ -53,6 +53,10 @@ MODELS = {
         "repo_id": "Qwen/Qwen3-4B",
         "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
     },
+    "qwen3.5-27b": {
+        "repo_id": "Qwen/Qwen3.5-27B",
+        "revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9",
+    },
 }
 MODEL_IGNORE = ["*.h5", "*.msgpack", "*.onnx", "*.gguf"]
 
