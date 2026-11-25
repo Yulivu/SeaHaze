@@ -177,6 +177,33 @@ def test_lexical_bm25_method_uses_top1_then_pairwise_relation(monkeypatch):
     assert calls == 1
 
 
+def test_lexical_v2_uses_strict_same_state_relation_prompt(monkeypatch):
+    import scripts.s11_method_search as method_search
+
+    class Model:
+        device = "cpu"
+
+    prompts = []
+    monkeypatch.setattr(method_search, "_lexical_update_refs", lambda _q: [(1, 1)])
+
+    def capture_prompt(_tokenizer, prompt, _device):
+        prompts.append(prompt)
+        return {}, 1
+
+    monkeypatch.setattr(method_search, "_chat_input", capture_prompt)
+    monkeypatch.setattr(method_search, "bm25_old_candidates", lambda *_args, **_kwargs: [(0, 0)])
+    monkeypatch.setattr(method_search, "_generate_links", lambda *_args: ("NONE", 1))
+    args = type("Args", (), {"method": "lexical_bm25_pairwise_v2", "max_new_tokens": 512})()
+    links, updates, status, _tokens, _elapsed, calls = method_search._infer_links(
+        args, Model(), object(), make_question()
+    )
+    assert status == "ok"
+    assert links == []
+    assert updates == [[1, 1]]
+    assert calls == 1
+    assert "shared change-related words are not enough" in prompts[0]
+
+
 def test_reserve_reuses_only_a_passed_development_smoke(tmp_path, monkeypatch):
     from argparse import Namespace
 
@@ -200,7 +227,7 @@ def test_reserve_reuses_only_a_passed_development_smoke(tmp_path, monkeypatch):
         json.dumps(
             {
                 "code_commit": "abc",
-                "method": "lexical_bm25_pairwise",
+                "method": "lexical_bm25_pairwise_v2",
                 "partition": "development",
                 "taskbook_deadline_epoch": 123,
                 "model_path": "model",
@@ -212,7 +239,7 @@ def test_reserve_reuses_only_a_passed_development_smoke(tmp_path, monkeypatch):
         json.dumps(
             {
                 "code_commit": "abc",
-                "method": "lexical_bm25_pairwise",
+                "method": "lexical_bm25_pairwise_v2",
                 "partition": "reserve",
                 "taskbook_deadline_epoch": 123,
                 "model_path": "model",
@@ -223,7 +250,7 @@ def test_reserve_reuses_only_a_passed_development_smoke(tmp_path, monkeypatch):
     args = Namespace(
         development_run_dir=dev,
         commit="abc",
-        method="lexical_bm25_pairwise",
+        method="lexical_bm25_pairwise_v2",
         deadline_epoch=123,
         out=reserve,
     )

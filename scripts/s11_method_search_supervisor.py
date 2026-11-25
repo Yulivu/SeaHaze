@@ -288,7 +288,7 @@ def main() -> int:
     parser.add_argument("--deadline-epoch", type=int, required=True)
     parser.add_argument(
         "--method",
-        choices=("global_link", "bm25_pairwise", "lexical_bm25_pairwise"),
+        choices=("global_link", "bm25_pairwise", "lexical_bm25_pairwise", "lexical_bm25_pairwise_v2"),
         default="global_link",
     )
     parser.add_argument("--partition", choices=("development", "reserve"), default="development")
@@ -296,8 +296,8 @@ def main() -> int:
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--selfcheck-first", type=int, default=5)
     args = parser.parse_args()
-    if args.partition == "reserve" and args.method != "lexical_bm25_pairwise":
-        parser.error("reserve partition is only supported for the frozen lexical method")
+    if args.partition == "reserve" and args.method != "lexical_bm25_pairwise_v2":
+        parser.error("reserve partition is only supported for the frozen lexical v2 method")
     if args.partition != "reserve" and args.development_run_dir is not None:
         parser.error("development-run-dir is only valid for reserve evaluation")
     signal.signal(signal.SIGTERM, _request_stop)
