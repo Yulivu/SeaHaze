@@ -18,10 +18,25 @@ KU_FULL_OUT="$PROJECT/runs/s10/t-ledger-ku-full-r1"
 KU_LAST8_OUT="$PROJECT/runs/s10/t-ledger-ku-last8-r1"
 SUMMARY_RULES="$PROJECT/runs/s10/t-summary-rules-build-r1"
 SUMMARY_KU="$PROJECT/runs/s10/t-summary-ku-build-r1"
+GPU=GPU-95f7bed8-be93-501d-b266-59504ed186d8
+
+[[ "$CUDA_VISIBLE_DEVICES" == "$GPU" ]] || { echo 'unexpected GPU selection' >&2; exit 1; }
+[[ -f "$PROJECT/runs/s10/t-natural-r1/rules.jsonl" ]] || { echo 'T natural output missing' >&2; exit 1; }
+[[ $(wc -l < "$PROJECT/runs/s10/t-natural-r1/rules.jsonl") -eq 60 ]] || {
+  echo 'T natural incomplete; inspect and resume before ledger' >&2; exit 1;
+}
+grep -Fqx '[s10] finished' "$PROJECT/logs/s10_t_natural_after_27b.log" || {
+  echo 'T natural completion marker missing; inspect before ledger' >&2; exit 1;
+}
 
 run_step() {
   local name="$1" out="$2" child
   shift 2
+  local free_mib anon
+  free_mib=$(nvidia-smi -i "$GPU" --query-gpu=memory.free --format=csv,noheader,nounits | tr -d ' ')
+  anon=$(awk '$1 == "anon" {print $2}' /sys/fs/cgroup/memory.stat)
+  [[ "$free_mib" =~ ^[0-9]+$ && "$free_mib" -ge 40960 ]] || { echo 'GPU1 memory headroom' >&2; exit 1; }
+  [[ "$anon" =~ ^[0-9]+$ && "$anon" -lt 200000000000 ]] || { echo 'cgroup anon limit' >&2; exit 1; }
   "$@" & child=$!
   printf '[t-ledger] step=%s pid=%s gpu=%s log=%s output=%s commit=%s\n' \
     "$name" "$child" "$CUDA_VISIBLE_DEVICES" "$PROJECT/logs/s10_t_ledger_after_natural.log" \
