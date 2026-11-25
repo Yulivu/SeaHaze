@@ -190,6 +190,8 @@ def a_generation(args: argparse.Namespace) -> int:
     from transformers import AutoTokenizer
     from vllm import LLM, SamplingParams
 
+    if args.batch_size < 1:
+        raise ValueError("batch-size must be positive")
     questions = load_effective_questions(args.questions, args.stage_a_summary)
     if args.variant_set not in {"paraphrase", "original"}:
         raise ValueError("variant-set must be paraphrase or original")
@@ -254,33 +256,37 @@ def a_generation(args: argparse.Namespace) -> int:
         seed=SEED,
     )
     sampling = SamplingParams(temperature=0, max_tokens=48, seed=SEED)
-    outputs = llm.generate(prompts, sampling, use_tqdm=False)
-    if len(outputs) != len(tasks):
-        raise RuntimeError(f"vLLM returned {len(outputs)} outputs for {len(tasks)} prompts")
     flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
     fd = os.open(raw_path, flags, 0o600)
+    completed = 0
     try:
         with os.fdopen(fd, "a", encoding="utf-8") as handle:
-            for index, (task, output) in enumerate(zip(tasks, outputs, strict=True), 1):
-                reply = output.outputs[0].text
-                checks = check_reply(reply, task["p1"], task["p2"])
-                row = {
-                    **{key: value for key, value in task.items() if key not in {"p1", "p2"}},
-                    "checks": checks,
-                    "reply": reply,
-                    "token_ids": list(output.outputs[0].token_ids),
-                }
-                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-                if index % 100 == 0 or index == len(tasks):
-                    handle.flush()
-                    os.fsync(handle.fileno())
-                    print(
-                        json.dumps(
-                            {"done": index, "total": len(tasks), "variant_set": args.variant_set},
-                            sort_keys=True,
-                        ),
-                        flush=True,
-                    )
+            for start_index in range(0, len(tasks), args.batch_size):
+                stop_index = min(start_index + args.batch_size, len(tasks))
+                outputs = llm.generate(prompts[start_index:stop_index], sampling, use_tqdm=False)
+                batch = tasks[start_index:stop_index]
+                if len(outputs) != len(batch):
+                    raise RuntimeError(f"vLLM returned {len(outputs)} outputs for {len(batch)} prompts")
+                for task, output in zip(batch, outputs, strict=True):
+                    reply = output.outputs[0].text
+                    checks = check_reply(reply, task["p1"], task["p2"])
+                    row = {
+                        **{key: value for key, value in task.items() if key not in {"p1", "p2"}},
+                        "checks": checks,
+                        "reply": reply,
+                        "token_ids": list(output.outputs[0].token_ids),
+                    }
+                    handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+                completed += len(batch)
+                print(
+                    json.dumps(
+                        {"done": completed, "total": len(tasks), "variant_set": args.variant_set},
+                        sort_keys=True,
+                    ),
+                    flush=True,
+                )
     finally:
         del llm
     os.chmod(raw_path, 0o600)
@@ -452,6 +458,7 @@ def main() -> int:
             command.add_argument("--questions", type=Path, required=True)
             command.add_argument("--stage-a-summary", type=Path, required=True)
             command.add_argument("--variant-set", choices=("paraphrase", "original"), required=True)
+            command.add_argument("--batch-size", type=int, default=32)
     args = parser.parse_args()
     if args.command == "a-generate":
         return a_generation(args)
