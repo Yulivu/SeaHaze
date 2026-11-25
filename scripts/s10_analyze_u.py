@@ -224,6 +224,11 @@ def oof_fixed(points: list[dict[str, Any]], config: str) -> dict[str, Any]:
     }
 
 
+def fallback_comparison_groups(points: list[dict[str, Any]]) -> dict[str, list[int]]:
+    groups = oof_fixed(points, "amp|det|1.0")["groups"]
+    return combine_groups([groups["modify"], groups["withdraw"]])
+
+
 def in_sample_best(points: list[dict[str, Any]], family: str, loc: str, baseline_hold: float) -> dict[str, Any]:
     selected = select_param(points, family, loc, baseline_hold)
     config = config_name(family, loc, selected["param"])
@@ -463,8 +468,7 @@ def main() -> int:
                 "pass": bool(diff["high"] < 0),
             }
     elif results["controls"]:
-        fallback_groups = results["methods"]["amp|det"]["groups"]
-        fallback_combined = combine_groups([fallback_groups["modify"], fallback_groups["withdraw"]])
+        fallback_combined = fallback_comparison_groups(points)
         controls = [(name, data["combined_modify_withdraw"]) for name, data in results["controls"].items()]
         controls.sort(key=lambda item: item[1]["mean"])
         control_name = controls[0][0]
