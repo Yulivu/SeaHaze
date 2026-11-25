@@ -1,0 +1,53 @@
+# Local Repository Migration Record
+
+Date: 2026-11-25
+
+## Scope
+
+Move the local checkout of ACL_SeaHaze without cloning it or changing the
+remote experiment contract:
+
+- Source: `/Users/yuli/Documents/ChatGPT/ACL_SeaHaze`
+- Target: `/Users/yuli/Desktop/Research/projects/ACL_SeaHaze`
+- B300 code path, unchanged: `/data/yuli/code/ACL_SeaHaze`
+- B300 synchronization method, unchanged: git bundle
+
+Local experiment edits are paused during the migration. Existing untracked
+experiment files are preserved but are not folded into migration commits.
+
+## Pre-Migration Inventory
+
+- Branch: `main`
+- HEAD: `9a057a1f71905939239cb3e3a812732dbdeca8fb`
+- HEAD subject: `S10: stage U analysis, detector reuse, stage M builder`
+- Tracked files: 133
+- All regular files, including ignored files: 27,113
+- Ignored/untracked status entries: 26,837
+- Tracked working-tree diff: empty
+- Untracked files:
+  - `PLANNER_STATUS.md`
+  - `scripts/run_s10_27b.sh`
+- Total checkout size: 810 MB
+- `.venv` size: 806 MB
+- `.git` size: 1.1 MB
+
+The exact HEAD, status, tracked path list, ignored path list, complete regular
+file list, tracked diff, and SHA-256 values for the two untracked files plus
+`scripts/s10_analyze_u.py` are stored outside the repository at:
+
+`/Users/yuli/Desktop/Research/migration-records/ACL_SeaHaze_20261125/`
+
+## Process Audit
+
+- No local process has the source checkout as an open path after the audit.
+- The B300 S10 queue remains active under the `/data/yuli` project paths.
+- The active B300 worker has cwd `/data/yuli/code/ACL_SeaHaze` and does not
+  reference the old local macOS path.
+- The external B300 GPU tenant and the running project queue were not stopped.
+
+## Environment Rule
+
+The source `.venv` is part of the full checkout copy for fidelity, but it must
+be removed and rebuilt at the target because its console-script shebangs and
+interpreter symlinks contain source-path references. A copied environment is
+not accepted as migrated.
