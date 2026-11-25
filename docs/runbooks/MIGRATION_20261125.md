@@ -75,3 +75,23 @@ Immediately after the copy:
 
 The exact post-copy file list is stored next to the pre-copy inventory in the
 same migration-records directory.
+
+## Rebuilt Environment
+
+The copied `.venv` was moved out of the checkout before any target-side test
+execution. A fresh environment was created with:
+
+```bash
+uv sync --frozen --extra dev
+```
+
+The extra is required because `pytest` and `ruff` are optional development
+dependencies in `pyproject.toml`. Verification of the rebuilt environment:
+
+- Python: 3.12.16
+- `sys.prefix`: `/Users/yuli/Desktop/Research/projects/ACL_SeaHaze/.venv`
+- Installed import: `/Users/yuli/Desktop/Research/projects/ACL_SeaHaze/src/seahaze/__init__.py`
+- `pytest`: 8.4.2
+- `ruff`: 0.17.6
+- `pytest` and `seahaze` console-script shebangs point to the target `.venv`
+- No source-path reference remains under the rebuilt `.venv`
