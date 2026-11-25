@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.s10_analyze_u import knowledge_u2
+from scripts.s10_analyze_u import folds, knowledge_u2
 
 
 def point(history, base, method=(1.0, 0.0), full=(0.0, 1.0)):
@@ -39,3 +39,20 @@ def test_knowledge_u2_rejects_nonfinite():
     points = [point("oracle", "a", method=(float("nan"), 0)), point("s_with_short_distractors", "a")]
     with pytest.raises(ValueError, match="missing or non-finite"):
         analyze(points)
+
+
+def test_knowledge_u2_uses_equal_fold_not_pooled_for_odd_base_count():
+    ids = ["a", "b", "c"]
+    assignment = folds(ids)
+    points = []
+    for history in ("oracle", "s_with_short_distractors"):
+        for base in ids:
+            # Fold a has two errors; fold b has none.
+            method = (0.0, 1.0) if assignment[base] == "a" else (1.0, 0.0)
+            points.append(point(history, base, method=method))
+    result = analyze(points)
+    for value in result["history"].values():
+        assert value["method"]["mean"] == 0.5
+        assert value["method"]["pooled_mean"] == pytest.approx(2 / 3)
+        assert value["method"]["errors"] == 2
+        assert value["paired_method_minus_full"]["mean"] == -0.5

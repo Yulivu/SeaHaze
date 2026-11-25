@@ -309,11 +309,12 @@ def knowledge_u2(points: list[dict[str, Any]], config: str, *, fallback: bool, a
         method_groups = errors_for(subset, config, ("stale",))
         if set(full_groups) != set(ids) or set(method_groups) != set(ids):
             raise ValueError("U2 unmatched base IDs")
-        full_rate = boot_rate(full_groups)
-        method_rate = boot_rate(method_groups)
+        assignment = folds(ids)
+        full_rate = boot_fold_mean(full_groups, assignment)
+        method_rate = boot_fold_mean(method_groups, assignment)
         full_rate["errors"] = sum(sum(group) for group in full_groups.values())
         method_rate["errors"] = sum(sum(group) for group in method_groups.values())
-        diff = boot_paired(method_groups, full_groups)
+        diff = boot_fold_mean(method_groups, assignment, full_groups)
         per_history[history] = {
             "config": config,
             "full": full_rate,
