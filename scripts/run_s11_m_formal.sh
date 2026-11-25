@@ -24,7 +24,7 @@ anon=$(awk '$1 == "anon" {print $2}' /sys/fs/cgroup/memory.stat)
 oom=$(awk '$1 == "oom_kill" {print $2}' /sys/fs/cgroup/memory.events)
 [[ -z "$apps" && "$free" =~ ^[0-9]+$ && "$free" -ge 40960 ]]
 [[ "$anon" =~ ^[0-9]+$ && "$anon" -lt 200000000000 && "$oom" == 0 ]]
-python scripts.s11_prepare_m.py --questions "$QUESTIONS" --detector "$DETECTOR" --out "$INPUT"
+python scripts/s11_prepare_m.py --questions "$QUESTIONS" --detector "$DETECTOR" --out "$INPUT"
 CUDA_VISIBLE_DEVICES="" python - "$U" "$U_GATE" "$STAGE_A" "$INPUT" <<'PY'
 import json, sys
 from pathlib import Path
