@@ -49,6 +49,10 @@ def thinking_prompt(prompt: str) -> str:
     return prompt if re.search(r"<think>\s*$", prompt) else prompt + "<think>\n"
 
 
+def select_questions(rules: list, ku: list, source: str | None) -> list:
+    return rules if source == "rules" else ku if source == "lme_oracle" else rules + ku
+
+
 @torch.inference_mode()
 def score_after_thought(model, tokenizer, prefix: list[int], question) -> list[float]:
     results = []
@@ -107,6 +111,7 @@ def main() -> None:
     parser.add_argument("--stage-a-summary", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--max-thought-tokens", type=int, default=1024)
+    parser.add_argument("--only-source", choices=("rules", "lme_oracle"), default=None, help="optional smoke scope")
     parser.add_argument("--limit", type=int, default=None, help="smoke test only")
     args = parser.parse_args()
     if not 1 <= args.max_thought_tokens <= 1024:
@@ -120,7 +125,7 @@ def main() -> None:
           if q.source == SOURCE_LONGMEM_ORACLE and q.question_id in effective][:60]
     if not ku:
         raise ValueError("no effective LME oracle questions")
-    questions = rules + ku
+    questions = select_questions(rules, ku, args.only_source)
     if args.limit is not None:
         questions = questions[:args.limit]
     done = set()

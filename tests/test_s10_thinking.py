@@ -1,6 +1,6 @@
 import torch
 
-from scripts.s10_thinking import StopOnSequence, mentions_update, thinking_prompt
+from scripts.s10_thinking import StopOnSequence, mentions_update, select_questions, thinking_prompt
 from seahaze.constants import SOURCE_LONGMEM_ORACLE, SOURCE_RULES
 from seahaze.schema import Question
 
@@ -15,6 +15,8 @@ def test_thought_stopping_only_after_generated_terminator():
 def test_thinking_prompt_handles_templates_with_and_without_open_tag():
     assert thinking_prompt("assistant\n") == "assistant\n<think>\n"
     assert thinking_prompt("assistant\n<think>\n") == "assistant\n<think>\n"
+    assert select_questions([1], [2], "lme_oracle") == [2]
+    assert select_questions([1], [2], None) == [1, 2]
 
 
 def test_update_mention_heuristic_and_hold_na():
