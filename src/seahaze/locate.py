@@ -207,48 +207,91 @@ def global_link_prompt(question: Question) -> tuple[str, list[Ref]]:
 def parse_global_links(text: str, refs: Sequence[Ref]) -> tuple[list[dict[str, object]], str]:
     """Parse and validate model-produced links; invalid output fails closed."""
     decoder = json.JSONDecoder()
-    payload = None
-    for start, character in enumerate(text):
+    payloads: list[list[object]] = []
+    in_string = False
+    escaped = False
+    position = 0
+    while position < len(text):
+        character = text[position]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+            position += 1
+            continue
+        if character == '"':
+            in_string = True
+            position += 1
+            continue
         if character != "[":
+            position += 1
             continue
         try:
-            candidate, _ = decoder.raw_decode(text[start:])
+            candidate, end = decoder.raw_decode(text[position:])
         except json.JSONDecodeError:
+            position += 1
             continue
         if isinstance(candidate, list):
-            payload = candidate
-            break
-    if payload is None:
+            payloads.append(candidate)
+            position += end
+        else:
+            position += 1
+
+    if not payloads:
         return [], "parse_error"
 
-    links: list[dict[str, object]] = []
-    seen: set[tuple[int, int, str]] = set()
-    for row in payload:
-        if not isinstance(row, dict):
-            return [], "invalid_schema"
-        update_number, old_number = row.get("update"), row.get("old")
-        relation = row.get("relation")
-        if (
-            not isinstance(update_number, int)
-            or isinstance(update_number, bool)
-            or not isinstance(old_number, int)
-            or isinstance(old_number, bool)
-            or relation not in ("modify", "withdraw")
-        ):
-            return [], "invalid_schema"
-        if not (1 <= old_number < update_number <= len(refs)):
-            return [], "invalid_reference"
-        key = (update_number, old_number, str(relation))
-        if key in seen:
+    valid: dict[tuple[tuple[int, int, str], ...], list[dict[str, object]]] = {}
+    failure_statuses: set[str] = set()
+    for payload in payloads:
+        links: list[dict[str, object]] = []
+        seen: set[tuple[int, int, str]] = set()
+        status = "ok"
+        for row in payload:
+            if not isinstance(row, dict):
+                status = "invalid_schema"
+                break
+            update_number, old_number = row.get("update"), row.get("old")
+            relation = row.get("relation")
+            if (
+                not isinstance(update_number, int)
+                or isinstance(update_number, bool)
+                or not isinstance(old_number, int)
+                or isinstance(old_number, bool)
+                or relation not in ("modify", "withdraw")
+            ):
+                status = "invalid_schema"
+                break
+            if not (1 <= old_number < update_number <= len(refs)):
+                status = "invalid_reference"
+                break
+            key = (update_number, old_number, str(relation))
+            if key in seen:
+                continue
+            seen.add(key)
+            links.append(
+                {
+                    "update": update_number,
+                    "old": old_number,
+                    "update_ref": refs[update_number - 1],
+                    "old_ref": refs[old_number - 1],
+                    "relation": relation,
+                }
+            )
+        if status != "ok":
+            failure_statuses.add(status)
             continue
-        seen.add(key)
-        links.append(
-            {
-                "update": update_number,
-                "old": old_number,
-                "update_ref": refs[update_number - 1],
-                "old_ref": refs[old_number - 1],
-                "relation": relation,
-            }
-        )
-    return links, "ok"
+        signature = tuple(sorted(seen))
+        valid[signature] = links
+
+    if len(valid) == 1:
+        return next(iter(valid.values())), "ok"
+    if len(valid) > 1:
+        return [], "ambiguous_json_arrays"
+    if "invalid_reference" in failure_statuses:
+        return [], "invalid_reference"
+    if "invalid_schema" in failure_statuses:
+        return [], "invalid_schema"
+    return [], "parse_error"

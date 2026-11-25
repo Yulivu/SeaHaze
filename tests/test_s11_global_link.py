@@ -79,6 +79,31 @@ def test_parse_global_links_deduplicates_exact_links_but_rejects_mixed_bad_rows(
     assert parse_global_links(mixed, refs) == ([], "invalid_reference")
 
 
+def test_parse_global_links_skips_unrelated_json_arrays_before_the_schema_array():
+    refs = [(0, 0), (1, 1)]
+    text = (
+        'A numbered example: [1, 2]. Final: '
+        '[{"update":2,"old":1,"relation":"modify"}]'
+    )
+    links, status = parse_global_links(text, refs)
+    assert status == "ok"
+    assert len(links) == 1
+    quoted = (
+        'Quoted text "[{\\"update\\":2,\\"old\\":1,\\"relation\\":\\"modify\\"}]" '
+        'then []'
+    )
+    assert parse_global_links(quoted, refs) == ([], "ok")
+
+
+def test_parse_global_links_rejects_conflicting_valid_arrays():
+    refs = [(0, 0), (1, 1), (2, 0)]
+    text = (
+        '[{"update":2,"old":1,"relation":"modify"}] '
+        '[{"update":3,"old":1,"relation":"withdraw"}]'
+    )
+    assert parse_global_links(text, refs) == ([], "ambiguous_json_arrays")
+
+
 def test_frozen_split_has_30_development_and_25_reserve_ids():
     questions = {}
     effective = set()
