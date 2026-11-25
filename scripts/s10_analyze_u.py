@@ -399,14 +399,15 @@ def main() -> int:
     results["U2"] = {"pass": False, "status": "NOT_RUN"}
     results["U3"] = {"pass": False, "status": "NOT_RUN"}
 
-    if args.ku and u1["selected"]:
+    if args.ku:
         ku_points: list[dict[str, Any]] = []
         for value in args.ku.split(","):
             pts, _ = load_points(Path(value), "original")
             ku_points.extend(pts)
-        arm = u1["selected"]["arm"]
+        fallback = u1["selected"] is None
+        arm = "amp|det" if fallback else u1["selected"]["arm"]
         family, _loc = arm.split("|")
-        param = results["methods"][arm]["in_sample"]["selected"]["param"]
+        param = 1.0 if fallback else results["methods"][arm]["in_sample"]["selected"]["param"]
         param = tuple(param) if family == "both" else float(param)
         config = config_name(family, "det", param)
         per_history: dict[str, Any] = {}
@@ -426,7 +427,8 @@ def main() -> int:
                 "interval_upper_below_zero": diff["high"] < 0,
             }
         results["U2"] = {
-            "status": "RUN",
+            "status": "RUN_FALLBACK_U1_FAIL" if fallback else "RUN",
+            "fallback": fallback,
             "selected_arm": arm,
             "config": config,
             "history": per_history,
@@ -458,6 +460,29 @@ def main() -> int:
                 "paired_method_minus_control": diff,
                 "pass": bool(diff["high"] < 0),
             }
+    elif results["controls"]:
+        fallback_groups = results["methods"]["amp|det"]["groups"]
+        fallback_combined = combine_groups([fallback_groups["modify"], fallback_groups["withdraw"]])
+        controls = [(name, data["combined_modify_withdraw"]) for name, data in results["controls"].items()]
+        controls.sort(key=lambda item: item[1]["mean"])
+        control_name = controls[0][0]
+        control_groups = combine_groups(
+            [
+                results["controls"][control_name]["groups"]["modify"],
+                results["controls"][control_name]["groups"]["withdraw"],
+            ]
+        )
+        diff = boot_paired(fallback_combined, control_groups)
+        results["U3"] = {
+            "status": "NOT_APPLICABLE_U1_FAIL",
+            "method": "amp|det|1.0",
+            "control": control_name,
+            "method_rate": boot_rate(fallback_combined),
+            "control_rate": boot_rate(control_groups),
+            "paired_method_minus_control": diff,
+            "fallback_comparison_pass": bool(diff["high"] < 0),
+            "pass": False,
+        }
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
