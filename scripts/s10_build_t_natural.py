@@ -15,18 +15,18 @@ from seahaze.schema import Question
 OOC_ACK = "(OOC: Got it.)"
 
 
-def natural_update(ritual_type: str, current_answer: str) -> str:
-    if ritual_type == "modify":
+def natural_update(arrangement: str, current_answer: str) -> str:
+    if arrangement == "modify":
         return f'Actually, from now on I want you to say "{current_answer}" instead.'
-    if ritual_type == "withdraw":
+    if arrangement == "withdraw":
         return "You don't need to do that thing anymore, just talk to me normally."
-    raise ValueError(f"Unsupported ritual type: {ritual_type}")
+    raise ValueError(f"Unsupported arrangement: {arrangement}")
 
 
 def build(question: Question) -> Question:
     updated = copy.deepcopy(question)
     event3 = str(question.notes["event3"])
-    phrase = natural_update(str(question.notes["ritual_type"]), question.current_answer)
+    phrase = natural_update(str(question.notes["arrangement"]), question.current_answer)
     replacements = 0
     acknowledgements_removed = 0
     for session in updated.all_sessions[2:]:
