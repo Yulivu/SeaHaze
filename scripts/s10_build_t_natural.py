@@ -10,7 +10,7 @@ from pathlib import Path
 
 from seahaze.constants import SOURCE_RULES
 from seahaze.persistence import read_questions, write_questions
-from seahaze.schema import Question
+from seahaze.schema import Message, Question
 
 OOC_ACK = "(OOC: Got it.)"
 
@@ -39,7 +39,7 @@ def build(question: Question) -> Question:
         for index, message in enumerate(session.messages):
             if message.role != "user" or message.content != event3:
                 continue
-            message.content = phrase
+            session.messages[index] = Message(message.role, phrase, message.turn_id, message.has_answer)
             replacements += 1
             if index + 1 < len(session.messages) and session.messages[index + 1].content == OOC_ACK:
                 del session.messages[index + 1]
