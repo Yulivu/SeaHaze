@@ -98,10 +98,6 @@ def main() -> int:
         env["TOKENIZERS_PARALLELISM"] = "false"
         process = subprocess.Popen(command, env=env, start_new_session=True)
         try:
-            while process.poll() is None:
-                time.sleep(POLL_SECONDS)
-                memory = _gpu_memory()
-                apps = _gpu_apps()
             return_code = process.wait()
         finally:
             if process.poll() is None:
