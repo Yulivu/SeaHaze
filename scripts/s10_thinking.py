@@ -44,6 +44,11 @@ def mentions_update(question, thought: str) -> bool | None:
     return bool(needle and needle in text)
 
 
+def thinking_prompt(prompt: str) -> str:
+    """Force the model to continue inside a thought even when the template omits the tag."""
+    return prompt if re.search(r"<think>\s*$", prompt) else prompt + "<think>\n"
+
+
 @torch.inference_mode()
 def score_after_thought(model, tokenizer, prefix: list[int], question) -> list[float]:
     results = []
@@ -68,7 +73,7 @@ def evaluate(model, tokenizer, question, max_thought_tokens: int) -> dict:
         variant = point_variants(replace(question, notes={**question.notes, "trigger_set": ["original"]}))[0]
     kwargs = {"enable_thinking": True}
     messages, dropped = render_messages(variant, CtxSpec(), tokenizer, template_kwargs=kwargs)
-    prompt = render_prompt(tokenizer, messages, **kwargs)
+    prompt = thinking_prompt(render_prompt(tokenizer, messages, **kwargs))
     prompt_ids = tokenizer(prompt, add_special_tokens=False).input_ids
     stop = tokenizer("</think>", add_special_tokens=False).input_ids
     output = model.generate(
