@@ -26,8 +26,14 @@ Ruff、py_compile 和 diff whitespace 检查均通过。OpenCode 中只有一个
 30 分钟持续推进自动化处于 active，目标绑定当前 session；一个 10:32
 汇总提醒 active，旧监控均暂停。B300 GPU1 最近只读检查为空闲，cgroup
 anon 约 4.6 GB、`oom_kill=0`、`/data/yuli` 可用约 1.5 TiB；旧 T 等待链
-仍存活但不恢复。**B300 supervisor 尚未启动，尚未产生新 GPU 结果**；
-本地代码需要先提交并 bundle 同步，再按任务书建立唯一 run 并做 3 例 smoke。
+仍存活但不恢复。代码 commit `f7736b8` 已通过 bundle 快进到 B300。
+探索 run `method-search-20261126-r1` 已过 supervisor preflight，但 3 例
+smoke 只有 0/3 行得到有效结构化响应（两行 `invalid_schema`、一行
+`parse_error`），低于 2/3 门槛；supervisor 按设计以
+`STOPPED_SMOKE_GATE` 结束。PID `309913` 和 `309921` 均已退出，GPU1 无
+计算进程；30 例定位、回答评分和保留集均未运行。未保存或输出模型原文，
+也无证据断言是模型格式遵从问题还是解析器缺陷；没有重试或改方法。详见
+`METHOD_SEARCH_PROGRESS_20261126.md` 与服务器私有 run 目录。
 
 按用户要求，2026-11-26 已停止现有 M（k=0/6）：核对 worker 306776
 属于 wrapper 306688 后，向该 worker 发 TERM，两进程均已退出，GPU1
