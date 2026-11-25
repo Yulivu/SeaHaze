@@ -102,16 +102,15 @@ def main() -> int:
         finally:
             if process.poll() is None:
                 _terminate_group(process)
-        if return_code != 0:
-            print(f"child exited with status {return_code}", flush=True)
-            return return_code
-
         release_deadline = time.monotonic() + 60
         while time.monotonic() < release_deadline:
             memory = _gpu_memory()
             apps = _gpu_apps()
             if memory[GPU1_UUID] == 0 and not apps[GPU1_UUID]:
                 print("GPU1 released; GPU0 was not used", flush=True)
+                if return_code != 0:
+                    print(f"child exited with status {return_code}", flush=True)
+                    return return_code
                 return 0
             time.sleep(POLL_SECONDS)
         print("GPU1 did not release within 60 seconds; refusing another GPU process", flush=True)
