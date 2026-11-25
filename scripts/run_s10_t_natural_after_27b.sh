@@ -3,7 +3,7 @@
 set -euo pipefail
 
 PROJECT=/data/yuli/projects/ACL_SeaHaze
-PID_FILE="$PROJECT/logs/s10_27b_after_m.pid"
+PID_FILE="${S10_PREVIOUS_PID_FILE:-$PROJECT/logs/s10_27b_r1.pid}"
 
 while kill -0 "$(<"$PID_FILE")" 2>/dev/null; do
   sleep 30
