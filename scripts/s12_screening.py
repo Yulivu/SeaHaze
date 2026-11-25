@@ -9,6 +9,7 @@ import os
 import random
 import re
 import sys
+import time
 import unicodedata
 from collections import defaultdict
 from pathlib import Path
@@ -243,6 +244,7 @@ def a_generation(args: argparse.Namespace) -> int:
         )
         prompts.append(task["prompt"])
 
+    started = time.monotonic()
     llm = LLM(
         model=str(args.model),
         dtype="bfloat16",
@@ -282,7 +284,20 @@ def a_generation(args: argparse.Namespace) -> int:
     finally:
         del llm
     os.chmod(raw_path, 0o600)
-    print(json.dumps({"status": "complete", "variant_set": args.variant_set, "rows": len(tasks)}, sort_keys=True))
+    elapsed_seconds = time.monotonic() - started
+    print(
+        json.dumps(
+            {
+                "status": "complete",
+                "variant_set": args.variant_set,
+                "rows": len(tasks),
+                "elapsed_seconds": round(elapsed_seconds, 3),
+                "truncated_prompts": sum(int(task["n_trimmed"] > 0) for task in tasks),
+                "dropped_messages": sum(task["n_trimmed"] for task in tasks),
+            },
+            sort_keys=True,
+        )
+    )
     return 0
 
 
@@ -407,7 +422,17 @@ def a_report(args: argparse.Namespace) -> int:
                    "revoke_correct": p["rewrite"]["revoke"]["rate"]},
             "A3": {"pass": a3, "del_revise_nothing": p["del"]["revise"]["nothing_k"] / p["del"]["revise"]["nothing_n"]},
         }
-    result = {"seed": SEED, "bootstrap_draws": BOOTSTRAPS, "reports": reports, "gates": gates}
+    result = {
+        "seed": SEED,
+        "bootstrap_draws": BOOTSTRAPS,
+        "reports": reports,
+        "gates": gates,
+        "input_truncation": {
+            "prompts": sum(int(row.get("n_trimmed", 0) > 0) for row in rows),
+            "dropped_messages": sum(int(row.get("n_trimmed", 0)) for row in rows),
+            "max_input_tokens": max((int(row["input_tokens"]) for row in rows), default=0),
+        },
+    }
     target = args.out / "a_metrics.json"
     target.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     os.chmod(target, 0o600)
