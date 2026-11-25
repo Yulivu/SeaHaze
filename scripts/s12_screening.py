@@ -202,7 +202,7 @@ def a_generation(args: argparse.Namespace) -> int:
             for line in handle:
                 if line.strip():
                     row = json.loads(line)
-                    done.add((row["base_id"], row["trigger_variant"], row["condition"]))
+                    done.add((row["variant_id"], row["trigger_variant"], row["condition"]))
     tasks: list[dict[str, Any]] = []
     for base in questions:
         variants = rule_trigger_variants(base, include_original=True)
@@ -306,14 +306,14 @@ def a_hf_check(args: argparse.Namespace) -> int:
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     raw_path = args.out / "a_raw.jsonl"
+    candidates = []
     with raw_path.open(encoding="utf-8") as handle:
-        candidates = [
-            json.loads(line)
-            for line in handle
-            if line.strip()
-            and json.loads(line)["condition"] == "full"
-            and json.loads(line)["trigger_variant"] in PARAPHRASE_VARIANTS
-        ]
+        for line in handle:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if row["condition"] == "full" and row["trigger_variant"] in PARAPHRASE_VARIANTS:
+                candidates.append(row)
     if len(candidates) < 5:
         raise ValueError("need at least five paraphrased full-context outputs for the HF check")
     rng = random.Random(SEED)
