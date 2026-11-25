@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import pytest
+
 from scripts.s12_screening import (
     MAX_HISTORY_TOKENS,
+    _condition_metrics,
     boot_ci,
     build_condition_messages,
     check_reply,
@@ -105,3 +108,20 @@ def test_trim_counts_input_ids_not_batch_encoding_fields() -> None:
     assert trimmed[0] == messages[0]
     assert trimmed[-1] == messages[-1]
     assert messages[1] in messages
+
+
+def test_a_report_rejects_a_missing_complete_dialogue() -> None:
+    rows = [
+        {
+            "condition": "full",
+            "group": "keep",
+            "base_id": f"keep-{base_index}",
+            "trigger_variant": variant,
+            "checks": {"has_p1": True, "has_p2": False, "start_p1": True, "start_p2": False},
+        }
+        for base_index in range(16)
+        for variant in ("paraphrase-1", "paraphrase-2", "paraphrase-3")
+    ]
+
+    with pytest.raises(ValueError, match="incomplete A condition"):
+        _condition_metrics(rows, "full", "keep")

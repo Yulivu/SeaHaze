@@ -30,6 +30,7 @@ MAX_HISTORY_TOKENS = 24_000
 CONDITIONS = ("full", "nohist", "del", "rewrite", "pin")
 GROUPS = ("keep", "revise", "revoke")
 PARAPHRASE_VARIANTS = ("paraphrase-1", "paraphrase-2", "paraphrase-3")
+EXPECTED_BASES = {"keep": 17, "revise": 18, "revoke": 20}
 
 
 def norm(text: str) -> str:
@@ -365,7 +366,12 @@ def _condition_metrics(rows: list[dict[str, Any]], condition: str, group: str) -
     for row in selected:
         grouped[row["base_id"]].append(row)
     expected_variants = 3 if selected and all(row["trigger_variant"] in PARAPHRASE_VARIANTS for row in selected) else 1
-    if any(len(values) != expected_variants for values in grouped.values()):
+    expected_labels = set(PARAPHRASE_VARIANTS) if expected_variants == 3 else {"original"}
+    if len(grouped) != EXPECTED_BASES[group] or any(
+        len(values) != expected_variants
+        or {row["trigger_variant"] for row in values} != expected_labels
+        for values in grouped.values()
+    ):
         raise ValueError(f"incomplete A condition: {condition}/{group}")
     ordered = [grouped[key] for key in sorted(grouped)]
     lenient = [[int(correct(group, row["checks"], strict=False)) for row in dialogue] for dialogue in ordered]
