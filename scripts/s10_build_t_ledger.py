@@ -12,7 +12,7 @@ from pathlib import Path
 
 from seahaze.constants import SOURCE_RULES
 from seahaze.modeling import load_model_and_tokenizer
-from seahaze.persistence import read_questions, write_questions
+from seahaze.persistence import question_to_dict, read_questions
 from seahaze.schema import Message, Question, Session
 from seahaze.scoring import generate_text
 
@@ -49,6 +49,22 @@ def _load_cache(path: Path) -> dict[str, str]:
             row = json.loads(line)
             cache[str(row["key"])] = str(row["ledger"])
     return cache
+
+
+def _append_verified(path: Path, desired: list[dict]) -> None:
+    """Resume only a matching complete-line prefix; never replace existing JSONL."""
+    existing = []
+    if path.exists():
+        raw = path.read_text(encoding="utf-8")
+        if raw and not raw.endswith("\n"):
+            raise ValueError(f"incomplete final line; preserve and inspect {path}")
+        existing = [json.loads(line) for line in raw.splitlines() if line.strip()]
+        if existing != desired[:len(existing)]:
+            raise ValueError(f"existing data differs; refusing to overwrite {path}")
+    with path.open("a", encoding="utf-8") as handle:
+        for row in desired[len(existing):]:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+            handle.flush()
 
 
 def _with_ledger(question: Question, ledger: str) -> Question:
@@ -116,29 +132,19 @@ def main() -> int:
             accuracy[arrangement][1] += int(stale_absent)
             print(f"[{index}/{len(questions)}] {question.question_id} {arrangement}", flush=True)
 
-    with (args.out_dir / "ledgers.jsonl").open("w", encoding="utf-8") as handle:
-        for question in questions:
-            handle.write(
-                json.dumps(
-                    {
-                        "base_id": question.question_id,
-                        "arrangement": question.notes["arrangement"],
-                        "current_answer": question.current_answer,
-                        "stale_answer": question.stale_answer,
-                        "ledger": ledgers[question.question_id],
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n"
-            )
-
-    write_questions(
-        args.out_dir / "ledger_full_questions.jsonl",
-        [_with_ledger(question, ledgers[question.question_id]) for question in questions],
+    _append_verified(
+        args.out_dir / "ledgers.jsonl",
+        [{"base_id": question.question_id, "arrangement": question.notes["arrangement"],
+          "current_answer": question.current_answer, "stale_answer": question.stale_answer,
+          "ledger": ledgers[question.question_id]} for question in questions],
     )
-    write_questions(
+    _append_verified(
+        args.out_dir / "ledger_full_questions.jsonl",
+        [question_to_dict(_with_ledger(question, ledgers[question.question_id])) for question in questions],
+    )
+    _append_verified(
         args.out_dir / "ledger_last8_questions.jsonl",
-        [_last_eight(question, ledgers[question.question_id]) for question in questions],
+        [question_to_dict(_last_eight(question, ledgers[question.question_id])) for question in questions],
     )
     summary = {
         "questions": len(questions),
@@ -151,7 +157,13 @@ def main() -> int:
             for name, values in accuracy.items()
         },
     }
-    (args.out_dir / "ledger_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    summary_path = args.out_dir / "ledger_summary.json"
+    if summary_path.exists():
+        if json.loads(summary_path.read_text(encoding="utf-8")) != summary:
+            raise ValueError(f"existing summary differs; refusing to overwrite {summary_path}")
+    else:
+        with summary_path.open("x", encoding="utf-8") as handle:
+            json.dump(summary, handle, indent=2)
     print(json.dumps(summary, indent=2), flush=True)
     return 0
 
