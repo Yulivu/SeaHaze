@@ -71,3 +71,42 @@
   空闲 274,114 MiB；cgroup anon 约 4.59 GB、`oom_kill=0`；无该探索活跃进程。
   r1/r2 supervisor 与子进程均已结束。距离 10:30 CST 硬截止约 8 小时 41 分，
   总体仍服从累计最多 10 GPU 小时、只用 GPU1 与 sdpa 的边界。
+
+## 后续更新：r3 替代方案 smoke 通过、定位门失败（01:54 CST）
+
+- 新算法 commit `c2a63244ee4b909d977dfdf9d5691946adc4b71d` 经 bundle 快进到
+  B300；远端相关 pytest 20 passed、Ruff passed，代码树干净。唯一新目录
+  `$PROJECT_DATA/runs/method-search-20261126-r3/`，manifest 固定开发 30（保持/
+  修改/撤回各 10）、保留 25；保留集没有参与任何提示、门槛或运行。
+- 3 例 smoke 结构有效 3/3，`CONTINUE`，8 calls，平均 1.027 秒。supervisor
+  随后按冻结协议完成全部 30 个开发基础对话；`links.jsonl` 30/30 行完整，
+  parse 状态 `ok` 27、`ambiguous_update_lists` 3。定位门最终
+  `STOP_LOCALIZATION_GATE_FAIL`；回答评分 `NOT_RUN`，保留集未触碰。
+- 核心配对结果：变化组正确更新—旧规则—关系三元组 **0/20**（修改 0/10、
+  撤回 0/10）；方法预测 3 个旧消息、命中 0，故 pair precision **0/3**、
+  recall **0/20**。BM25 仅收到 1 个预测更新查询，且该 query 不是 gold update，
+  因而 top-1/top-5 有效分母为 0，召回为 `null`，不能据此判断 BM25 在正确
+  更新条件下的候选排序。保持组误触发 0/10，但新方法在保持组和大多数变化组
+  均输出空链接，不能把零误触发解释为有用的安全性。
+- 同 30 ID 旧 detector：旧消息预测 22、命中 0/20（保持 7 个误报，修改预测 4，
+  撤回预测 11）；因此本次没有观察到相对该基线的定位改善。BM25 top-1 直接
+  选择只产生 1 个候选、命中 0，样本条件同样不足。探索定位门要求 14/20，
+  实际 0/20，明显失败。按任务书 §6、§9 立即停止本轮，不启动回答评分、不
+  做保留集、不追加方法版本；历史自检 3 `NOT_VERIFIABLE`、M 自检 5
+  `INVALID_M_U_SELF_CHECK` 原样保留。
+- 成本/资源：开发阶段 35 model calls、169,567 input tokens、worker elapsed
+  26.841 秒、记录的生成 elapsed 合计 15.665 秒；smoke 另 8 calls、13,627
+  tokens、生成 elapsed 合计约 3.08 秒。supervisor 总墙钟 50.452 秒。GPU 利用
+  时间没有被独立计时，不能把以上墙钟等同精确 GPU-hours；各阶段远小于 10 GPU
+  小时上限。结束后 GPU1 空闲 274,114 MiB、无 compute app，cgroup anon 约
+  4.59 GB、`oom_kill=0`；没有启动其他任务。r1/r2 失败输出与 r3 全部保留。
+- StateMem（arXiv:2608.19652）全文方法核对已补入 pivot：§5 状态单元/supersession/
+  dependency recheck，§6.4 与 Appendix F 的 answer-time state-trace wrapper 和
+  length/cost-matched control 与本方向高度重叠；目前没有经近邻审查后可明确主张
+  的新颖方法差异。完整论文支持重叠风险，不代表独立复现。
+- 自动化核对：旧监控保持 paused；30 分钟方法监控与 10:32 CST 截止汇总仍 active，
+  均绑定旧 session。其方法监控指令要求定位 gate 失败即停止，不应再启动 GPU；
+  截止汇总只读核查，不构成新实验授权。
+- 本轮没有取得真实、可复现且明显优于对照的正向效果信号；仅验证新管线可执行，
+  这不是科学效果。下一方法/任何新 GPU 方案均须先有新授权和重新冻结的协议，
+  不从本次失败数据继续调参。

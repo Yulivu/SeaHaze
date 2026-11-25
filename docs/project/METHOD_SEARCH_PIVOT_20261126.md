@@ -22,6 +22,17 @@ answer-time state wrapper 对照。该工作与“识别过时状态并在回答
 state-trace 和同预算控制比较。StateMem 全文已读到方法/实验相关部分，Zep
 全文已读到时间抽取/边失效部分；未核查代码复现或独立复核其数字。
 
+StateMem 的直接机制也已核读：§5.1 每轮抽取带 source/dependency 的状态单元；
+§5.2 对旧单元标记 `superseded` 并传播依赖重查；§5.3 回答时只从活动状态组装
+结构化状态。更接近本项目的是 §6.4/Appendix F 的单调用 wrapper：从完整对话、
+检索片段和问题生成最多 250 词、带 turn 编号的值变更链，再按
+later-supersedes-earlier、standing-rule-over-instance 等规则提交答案；其对照
+匹配调用数、上下文和文字预算。论文报告该 wrapper 在 LongMemEval 的增益依底座
+而异，不能简化成各底座都有结构收益；StateMemBench 的收益更大。故简单把 BM25
+旧候选换成 answer-time trace 或增加“规则优先级/最新覆盖”不能作为剩余新颖点。
+当前尚未找到经完整近邻审查后可声称新颖的差异；这是文献定位结论，不是对 StateMem
+代码或结果的独立复现。
+
 ## 冻结方法
 
 1. 仅用同一固定 30 个 Stage-A 开发 ID（保持/修改/撤回各 10）；它们已被旧
