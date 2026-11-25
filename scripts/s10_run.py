@@ -72,6 +72,18 @@ def memory_score_profile(question) -> str:
     return "all"
 
 
+def stage_a_effective_questions(questions, source: str, summary: dict):
+    """Select only the pre-existing stage-A effective set, without changing order."""
+    ids = summary.get("sources", {}).get(source, {}).get("effective_ids")
+    if not isinstance(ids, list) or not ids or len(ids) != len(set(ids)):
+        raise ValueError("stage-A effective IDs missing, empty, or duplicated")
+    expected = set(ids)
+    available = [q.question_id for q in questions]
+    if len(available) != len(set(available)) or not expected <= set(available):
+        raise ValueError("stage-A effective IDs do not match available questions")
+    return [question for question in questions if question.question_id in expected]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -79,6 +91,8 @@ def main() -> int:
     ap.add_argument("--detector-file", default=None, help="reuse a detector JSONL from another run")
     ap.add_argument("--skip-detector", action="store_true", help="require --detector-file to cover every question")
     ap.add_argument("--questions", required=True)
+    ap.add_argument("--stage-a-summary", type=Path, default=None,
+                    help="score only this source's pre-existing stage-A effective questions")
     ap.add_argument("--source", required=True, choices=sorted(SOURCE_ALIASES))
     ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, default=None)
@@ -105,6 +119,9 @@ def main() -> int:
         out.mkdir(parents=True, exist_ok=True)
     source = SOURCE_ALIASES[args.source]
     questions = [q for q in read_questions(Path(args.questions)) if q.source == source]
+    if args.stage_a_summary is not None:
+        summary = json.loads(args.stage_a_summary.read_text(encoding="utf-8"))
+        questions = stage_a_effective_questions(questions, source, summary)
     if args.limit:
         questions = questions[: args.limit]
     result_path = out / f"{args.source}{args.tag}.jsonl"
