@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from seahaze.constants import SOURCE_RULES
+from seahaze.constants import SOURCE_LONGMEM_ORACLE, SOURCE_RULES
 from seahaze.modeling import load_model_and_tokenizer
 from seahaze.persistence import question_to_dict, read_questions
 from seahaze.schema import Message, Question, Session
@@ -88,24 +88,42 @@ def _last_eight(question: Question, ledger: str) -> Question:
     return updated
 
 
+def select_questions(questions: list[Question], source: str, summary: dict | None) -> list[Question]:
+    selected = [question for question in questions if question.source == source]
+    if source == SOURCE_RULES:
+        if len(selected) != 60:
+            raise ValueError(f"Expected 60 rule questions, found {len(selected)}")
+    elif source == SOURCE_LONGMEM_ORACLE:
+        if summary is None:
+            raise ValueError("stage-A summary required for knowledge-update ledger")
+        ids = set(summary["sources"][source]["effective_ids"])
+        selected = [question for question in selected if question.question_id in ids]
+        if not selected or {q.question_id for q in selected} != ids:
+            raise ValueError("knowledge-update effective IDs missing or empty")
+    else:
+        raise ValueError(f"unsupported source: {source}")
+    return selected
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True)
     parser.add_argument("--questions", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--source", choices=(SOURCE_RULES, SOURCE_LONGMEM_ORACLE), default=SOURCE_RULES)
+    parser.add_argument("--stage-a-summary", type=Path, default=None)
     parser.add_argument("--max-new-tokens", type=int, default=256)
     args = parser.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     cache_path = args.out_dir / "llm_cache.jsonl"
     cache = _load_cache(cache_path)
-    questions = [question for question in read_questions(args.questions) if question.source == SOURCE_RULES]
-    if len(questions) != 60:
-        raise ValueError(f"Expected 60 rule questions, found {len(questions)}")
+    summary_input = json.loads(args.stage_a_summary.read_text(encoding="utf-8")) if args.stage_a_summary else None
+    questions = select_questions(read_questions(args.questions), args.source, summary_input)
 
     model, tokenizer = load_model_and_tokenizer(args.model, local_files_only=True, device_map={"": 0})
     ledgers: dict[str, str] = {}
-    accuracy = {"hold": [0, 0], "modify": [0, 0], "withdraw": [0, 0]}
+    accuracy = {"hold": [0, 0], "modify": [0, 0], "withdraw": [0, 0], "stale": [0, 0]}
     with cache_path.open("a", encoding="utf-8") as handle:
         for index, question in enumerate(questions, 1):
             ledger = ""
@@ -125,7 +143,7 @@ def main() -> int:
                     handle.flush()
                 ledger = cache[key]
             ledgers[question.question_id] = ledger
-            arrangement = str(question.notes["arrangement"])
+            arrangement = str(question.notes.get("arrangement") or "stale")
             current_present = question.current_answer.casefold() in ledger.casefold()
             stale_absent = not question.stale_answer or question.stale_answer.casefold() not in ledger.casefold()
             accuracy[arrangement][0] += int(current_present)
@@ -134,7 +152,7 @@ def main() -> int:
 
     _append_verified(
         args.out_dir / "ledgers.jsonl",
-        [{"base_id": question.question_id, "arrangement": question.notes["arrangement"],
+        [{"base_id": question.question_id, "arrangement": question.notes.get("arrangement") or "stale",
           "current_answer": question.current_answer, "stale_answer": question.stale_answer,
           "ledger": ledgers[question.question_id]} for question in questions],
     )
@@ -152,7 +170,7 @@ def main() -> int:
             name: {
                 "current_present": values[0],
                 "stale_absent": values[1],
-                "n": sum(1 for question in questions if question.notes["arrangement"] == name),
+                "n": sum(1 for question in questions if (question.notes.get("arrangement") or "stale") == name),
             }
             for name, values in accuracy.items()
         },
