@@ -115,3 +115,22 @@ target checkout then passed:
 
 The structured pytest result is stored as `pytest-final.xml` in the migration
 records directory.
+
+## Source Retirement
+
+After validation, the source directory's user-write permission was restored
+and the exact path `/Users/yuli/Documents/ChatGPT/ACL_SeaHaze` was moved to:
+
+`/Users/yuli/.Trash/ACL_SeaHaze_20261125`
+
+- The old source path no longer exists.
+- The retired source remains recoverable in the macOS Trash.
+- No ACL was changed on `Documents` or `ChatGPT`.
+- No command used a wildcard or a parent-directory deletion.
+- The lowercase `acl-seahaze` scaffold was not targeted by the move. It was
+  not present in `Documents/ChatGPT` at the final check.
+- New local sessions must use
+  `/Users/yuli/Desktop/Research/projects/ACL_SeaHaze` as their working
+  directory.
+- B300 remains on `/data/yuli/code/ACL_SeaHaze` and continues to use git
+  bundles for synchronization.
