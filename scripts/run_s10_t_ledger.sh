@@ -16,6 +16,8 @@ KU_DETECTOR="$PROJECT/runs/s10/u-ku-r1/detector_lme_oracle.jsonl"
 KU_LAST8_DETECTOR="$KU_BUILD/detector_lme_oracle_last8.jsonl"
 KU_FULL_OUT="$PROJECT/runs/s10/t-ledger-ku-full-r1"
 KU_LAST8_OUT="$PROJECT/runs/s10/t-ledger-ku-last8-r1"
+SUMMARY_RULES="$PROJECT/runs/s10/t-summary-rules-build-r1"
+SUMMARY_KU="$PROJECT/runs/s10/t-summary-ku-build-r1"
 
 run_step() {
   local name="$1" out="$2" child
@@ -79,3 +81,23 @@ run_step oracle-full "$KU_FULL_OUT" python scripts/s10_run.py --model "$MODEL" -
 
 run_step oracle-last8 "$KU_LAST8_OUT" python scripts/s10_run.py --model "$MODEL" --skip-detector --detector-file "$KU_LAST8_DETECTOR" \
   --questions "$KU_BUILD/ledger_last8_questions.jsonl" --source lme_oracle --no-recall --out "$KU_LAST8_OUT"
+
+run_step summary-rules-build "$SUMMARY_RULES" python scripts/s10_build_t_summary.py \
+  --model "$MODEL" --questions "$PROJECT/data/processed/s10_p_rules_questions.jsonl" \
+  --source ritual_rules --out-dir "$SUMMARY_RULES"
+
+run_step summary-rules-score "$PROJECT/runs/s10/t-summary-rules-r1" python scripts/s10_run.py \
+  --model "$MODEL" --skip-detector --detector-file "$LAST8_DETECTOR" \
+  --questions "$SUMMARY_RULES/summary_questions.jsonl" --source rules --no-controls --no-recall \
+  --out "$PROJECT/runs/s10/t-summary-rules-r1"
+
+run_step summary-oracle-build "$SUMMARY_KU" python scripts/s10_build_t_summary.py \
+  --model "$MODEL" --questions "$PROJECT/data/processed/p0b_questions.jsonl" \
+  --source knowledge_update_oracle \
+  --stage-a-summary "$PROJECT/runs/stage_a/batch1-stage-a-20261123-r3/stage_a_summary.json" \
+  --out-dir "$SUMMARY_KU"
+
+run_step summary-oracle-score "$PROJECT/runs/s10/t-summary-ku-r1" python scripts/s10_run.py \
+  --model "$MODEL" --skip-detector --detector-file "$KU_LAST8_DETECTOR" \
+  --questions "$SUMMARY_KU/summary_questions.jsonl" --source lme_oracle --no-controls --no-recall \
+  --out "$PROJECT/runs/s10/t-summary-ku-r1"
