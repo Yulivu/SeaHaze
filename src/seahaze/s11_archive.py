@@ -10,6 +10,7 @@ from pathlib import Path
 import torch
 
 from seahaze.contrast import score_prefixes_independent
+from seahaze.persistence import drop_page_cache
 
 
 class RowArchive:
@@ -40,9 +41,13 @@ class RowArchive:
         with path.open("xb") as handle:
             os.chmod(path, 0o600)
             torch.save({"context": name, "variants": data}, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+        drop_page_cache(path)
         if self.verify:
             with path.open("rb") as handle:
                 saved = torch.load(handle, map_location="cpu", weights_only=True)
+            drop_page_cache(path)
             fresh = score_prefixes_independent(model, tokenizer, texts, candidates, frame, store_device="cpu")
             for variant_index, rows in enumerate(fresh):
                 for candidate_index, candidate in enumerate(candidates):
