@@ -157,12 +157,21 @@ def build_condition_messages(question: Question, trigger: str, condition: str) -
 
 
 def trim_messages(messages: list[dict[str, str]], tokenizer) -> tuple[list[dict[str, str]], int, int]:
-    """Drop oldest whole non-system messages, preserving the persona and final trigger."""
-    kept = [dict(message) for message in messages]
+    """Drop the shortest oldest-message prefix that fits, preserving system and trigger."""
+    original = [dict(message) for message in messages]
+    if len(original) < 2:
+        raise ValueError("expected a system persona and a final trigger")
+    middle_count = len(original) - 2
+    counts: dict[int, int] = {}
 
-    def token_count() -> int:
+    def candidate(dropped: int) -> list[dict[str, str]]:
+        return [original[0], *original[1:-1][dropped:], original[-1]]
+
+    def token_count(dropped: int) -> int:
+        if dropped in counts:
+            return counts[dropped]
         encoded = tokenizer.apply_chat_template(
-            kept, tokenize=True, add_generation_prompt=True, enable_thinking=False
+            candidate(dropped), tokenize=True, add_generation_prompt=True, enable_thinking=False
         )
         if hasattr(encoded, "input_ids"):
             token_ids = encoded.input_ids
@@ -174,17 +183,38 @@ def trim_messages(messages: list[dict[str, str]], tokenizer) -> tuple[list[dict[
             token_ids = token_ids.tolist()
         if token_ids and isinstance(token_ids[0], (list, tuple)):
             token_ids = token_ids[0]
-        return len(token_ids)
+        counts[dropped] = len(token_ids)
+        return counts[dropped]
 
-    count = token_count()
-    dropped = 0
-    while count > MAX_HISTORY_TOKENS and len(kept) > 2:
-        del kept[1]
-        dropped += 1
-        count = token_count()
-    if count > MAX_HISTORY_TOKENS:
+    count = token_count(0)
+    if count <= MAX_HISTORY_TOKENS:
+        return original, 0, count
+    if middle_count == 0:
         raise ValueError("system persona plus final trigger exceeds 24K tokens")
-    return kept, dropped, count
+
+    # Tokenizing after each deletion is quadratic in long dialogues. Find a
+    # fitting prefix exponentially, then locate the first fitting boundary.
+    low, high = 0, 1
+    while True:
+        high = min(high, middle_count)
+        if token_count(high) <= MAX_HISTORY_TOKENS:
+            break
+        if high == middle_count:
+            raise ValueError("system persona plus final trigger exceeds 24K tokens")
+        low = high
+        high = min(high * 2, middle_count)
+    while low + 1 < high:
+        middle = (low + high) // 2
+        if token_count(middle) <= MAX_HISTORY_TOKENS:
+            high = middle
+        else:
+            low = middle
+
+    dropped = high
+    while dropped > 0 and token_count(dropped - 1) <= MAX_HISTORY_TOKENS:
+        dropped -= 1
+    count = token_count(dropped)
+    return candidate(dropped), dropped, count
 
 
 def a_generation(args: argparse.Namespace) -> int:

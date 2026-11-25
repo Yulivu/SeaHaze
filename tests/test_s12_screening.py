@@ -90,11 +90,16 @@ def test_bootstrap_is_seeded_and_clustered() -> None:
 
 def test_trim_counts_input_ids_not_batch_encoding_fields() -> None:
     class FakeTokenizer:
+        def __init__(self) -> None:
+            self.calls = 0
+
         def apply_chat_template(self, messages, *, tokenize, **_kwargs):
+            self.calls += 1
             count = sum(len(message["content"].split()) + 1 for message in messages)
             ids = list(range(count))
             return {"input_ids": ids, "attention_mask": ids} if tokenize else "rendered"
 
+    tokenizer = FakeTokenizer()
     messages = [
         {"role": "system", "content": "persona"},
         {"role": "user", "content": "old " * MAX_HISTORY_TOKENS},
@@ -102,8 +107,9 @@ def test_trim_counts_input_ids_not_batch_encoding_fields() -> None:
         {"role": "user", "content": "latest history"},
         {"role": "user", "content": "final trigger"},
     ]
-    trimmed, dropped, tokens = trim_messages(messages, FakeTokenizer())
+    trimmed, dropped, tokens = trim_messages(messages, tokenizer)
     assert dropped == 1
+    assert tokenizer.calls <= 3
     assert tokens <= MAX_HISTORY_TOKENS
     assert trimmed[0] == messages[0]
     assert trimmed[-1] == messages[-1]
