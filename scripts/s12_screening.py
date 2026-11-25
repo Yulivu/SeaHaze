@@ -159,9 +159,19 @@ def trim_messages(messages: list[dict[str, str]], tokenizer) -> tuple[list[dict[
     kept = [dict(message) for message in messages]
 
     def token_count() -> int:
-        token_ids = tokenizer.apply_chat_template(
+        encoded = tokenizer.apply_chat_template(
             kept, tokenize=True, add_generation_prompt=True, enable_thinking=False
         )
+        if hasattr(encoded, "input_ids"):
+            token_ids = encoded.input_ids
+        elif isinstance(encoded, dict):
+            token_ids = encoded["input_ids"]
+        else:
+            token_ids = encoded
+        if hasattr(token_ids, "tolist"):
+            token_ids = token_ids.tolist()
+        if token_ids and isinstance(token_ids[0], (list, tuple)):
+            token_ids = token_ids[0]
         return len(token_ids)
 
     count = token_count()

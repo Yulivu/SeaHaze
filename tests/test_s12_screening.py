@@ -1,6 +1,14 @@
 from __future__ import annotations
 
-from scripts.s12_screening import boot_ci, build_condition_messages, check_reply, correct, norm
+from scripts.s12_screening import (
+    MAX_HISTORY_TOKENS,
+    boot_ci,
+    build_condition_messages,
+    check_reply,
+    correct,
+    norm,
+    trim_messages,
+)
 from seahaze.schema import Message, Question, Session
 
 
@@ -75,3 +83,25 @@ def test_bootstrap_is_seeded_and_clustered() -> None:
     assert first == second
     assert first[0] == 5 / 9
     assert 0 <= first[1] <= first[2] <= 1
+
+
+def test_trim_counts_input_ids_not_batch_encoding_fields() -> None:
+    class FakeTokenizer:
+        def apply_chat_template(self, messages, *, tokenize, **_kwargs):
+            count = sum(len(message["content"].split()) + 1 for message in messages)
+            ids = list(range(count))
+            return {"input_ids": ids, "attention_mask": ids} if tokenize else "rendered"
+
+    messages = [
+        {"role": "system", "content": "persona"},
+        {"role": "user", "content": "old " * MAX_HISTORY_TOKENS},
+        {"role": "assistant", "content": "ack"},
+        {"role": "user", "content": "latest history"},
+        {"role": "user", "content": "final trigger"},
+    ]
+    trimmed, dropped, tokens = trim_messages(messages, FakeTokenizer())
+    assert dropped == 1
+    assert tokens <= MAX_HISTORY_TOKENS
+    assert trimmed[0] == messages[0]
+    assert trimmed[-1] == messages[-1]
+    assert messages[1] in messages
