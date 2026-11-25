@@ -17,6 +17,16 @@ KU_LAST8_DETECTOR="$KU_BUILD/detector_lme_oracle_last8.jsonl"
 KU_FULL_OUT="$PROJECT/runs/s10/t-ledger-ku-full-r1"
 KU_LAST8_OUT="$PROJECT/runs/s10/t-ledger-ku-last8-r1"
 
+run_step() {
+  local name="$1" out="$2" child
+  shift 2
+  "$@" & child=$!
+  printf '[t-ledger] step=%s pid=%s gpu=%s log=%s output=%s commit=%s\n' \
+    "$name" "$child" "$CUDA_VISIBLE_DEVICES" "$PROJECT/logs/s10_t_ledger_after_natural.log" \
+    "$out" "$(git -C "$CODE_ROOT" rev-parse HEAD)"
+  wait "$child"
+}
+
 if [[ -e "$LAST8_OUT/rules.jsonl" && ! -e "$LAST8_DETECTOR" ]]; then
   echo 'Existing last-eight output predates detector mapping; preserve it and use a new output directory.' >&2
   exit 1
@@ -26,17 +36,17 @@ if [[ -e "$KU_LAST8_OUT/lme_oracle.jsonl" && ! -e "$KU_LAST8_DETECTOR" ]]; then
   exit 1
 fi
 
-python scripts/s10_build_t_ledger.py \
+run_step rules-build "$BUILD" python scripts/s10_build_t_ledger.py \
   --model "$MODEL" \
   --questions "$PROJECT/data/processed/s10_p_rules_questions.jsonl" \
   --out-dir "$BUILD"
 
-python scripts/s10_map_last8_detector.py \
+run_step rules-map "$LAST8_DETECTOR" python scripts/s10_map_last8_detector.py \
   --full "$BUILD/ledger_full_questions.jsonl" \
   --last8 "$BUILD/ledger_last8_questions.jsonl" \
   --detector "$DETECTOR" --out "$LAST8_DETECTOR"
 
-python scripts/s10_run.py \
+run_step rules-full "$PROJECT/runs/s10/t-ledger-full-r1" python scripts/s10_run.py \
   --model "$MODEL" \
   --skip-detector \
   --detector-file "$DETECTOR" \
@@ -45,7 +55,7 @@ python scripts/s10_run.py \
   --no-recall \
   --out "$PROJECT/runs/s10/t-ledger-full-r1"
 
-python scripts/s10_run.py \
+run_step rules-last8 "$LAST8_OUT" python scripts/s10_run.py \
   --model "$MODEL" \
   --skip-detector \
   --detector-file "$LAST8_DETECTOR" \
@@ -54,18 +64,18 @@ python scripts/s10_run.py \
   --no-recall \
   --out "$LAST8_OUT"
 
-python scripts/s10_build_t_ledger.py \
+run_step oracle-build "$KU_BUILD" python scripts/s10_build_t_ledger.py \
   --model "$MODEL" --questions "$PROJECT/data/processed/p0b_questions.jsonl" \
   --source knowledge_update_oracle \
   --stage-a-summary "$PROJECT/runs/stage_a/batch1-stage-a-20261123-r3/stage_a_summary.json" \
   --out-dir "$KU_BUILD"
 
-python scripts/s10_map_last8_detector.py \
+run_step oracle-map "$KU_LAST8_DETECTOR" python scripts/s10_map_last8_detector.py \
   --full "$KU_BUILD/ledger_full_questions.jsonl" --last8 "$KU_BUILD/ledger_last8_questions.jsonl" \
   --detector "$KU_DETECTOR" --out "$KU_LAST8_DETECTOR"
 
-python scripts/s10_run.py --model "$MODEL" --skip-detector --detector-file "$KU_DETECTOR" \
+run_step oracle-full "$KU_FULL_OUT" python scripts/s10_run.py --model "$MODEL" --skip-detector --detector-file "$KU_DETECTOR" \
   --questions "$KU_BUILD/ledger_full_questions.jsonl" --source lme_oracle --no-recall --out "$KU_FULL_OUT"
 
-python scripts/s10_run.py --model "$MODEL" --skip-detector --detector-file "$KU_LAST8_DETECTOR" \
+run_step oracle-last8 "$KU_LAST8_OUT" python scripts/s10_run.py --model "$MODEL" --skip-detector --detector-file "$KU_LAST8_DETECTOR" \
   --questions "$KU_BUILD/ledger_last8_questions.jsonl" --source lme_oracle --no-recall --out "$KU_LAST8_OUT"
