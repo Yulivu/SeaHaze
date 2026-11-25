@@ -126,6 +126,7 @@ def evaluate_base(
     template_kwargs: dict | None = None,
     ideal_override: dict[str, list[Ref]] | None = None,
     extra_info: dict[str, Any] | None = None,
+    score_profile: str = "all",
 ) -> BaseResult:
     template_kwargs = template_kwargs if template_kwargs is not None else {"enable_thinking": False}
     ideal = ideal_override if ideal_override is not None else ideal_location(question)
@@ -133,6 +134,19 @@ def evaluate_base(
     if controls and do_recall and question.source != SOURCE_PIPPA:
         recall_reply = recall_generation(model, tokenizer, question)
     specs = build_specs(question, ideal, det, controls=controls, recall_reply=recall_reply)
+    if score_profile == "t_memory_full":
+        names = ["full"]
+    elif score_profile == "t_memory_amp_det":
+        names = ["full", "amp|det|1.0"]
+    elif score_profile == "all":
+        names = configs_for(question.source)
+    else:
+        raise ValueError(f"Unknown score profile: {score_profile}")
+    if score_profile != "all":
+        if do_recall:
+            raise ValueError("T memory profiles do not support recall")
+        needed = {name for config in names for name in config_needs(config)}
+        specs = {name: spec for name, spec in specs.items() if name in needed}
     variants = point_variants(question)
     cands = [question.current_answer, question.stale_answer or ""]
     stored: dict[str, list] = {}
@@ -168,7 +182,6 @@ def evaluate_base(
                 if rows.targets[c] != targets[c]:
                     raise RuntimeError(f"candidate tokenisation differs across contexts: {name}")
 
-    names = configs_for(question.source)
     points: list[dict[str, Any]] = []
     for vi, variant in enumerate(variants):
         record_scores: dict[str, list[float]] = {}
@@ -208,6 +221,7 @@ def evaluate_base(
         "dropped": dropped,
         "tokens": token_counts,
         "has_recall": recall_reply is not None,
+        "score_profile": score_profile,
     }
     if extra_info:
         info.update(extra_info)

@@ -15,6 +15,7 @@ from pathlib import Path
 
 import torch
 
+from seahaze.constants import SOURCE_LONGMEM_ORACLE, SOURCE_RULES
 from seahaze.locate import detect_old, detect_updates, ideal_location
 from seahaze.modeling import load_model_and_tokenizer
 from seahaze.persistence import read_questions
@@ -56,6 +57,19 @@ def detect_for(question, tokenizer, generate, cache) -> dict:
     return {"upd": flagged, "old": sorted(old)}
 
 
+def memory_score_profile(question) -> str:
+    """Use T's specified full/fallback-AMP controls, not the unused parameter grid."""
+    if question.source not in (SOURCE_RULES, SOURCE_LONGMEM_ORACLE):
+        return "all"
+    if question.notes.get("t_memory") == "recursive_summary":
+        return "t_memory_full"
+    if question.notes.get("t_variant") == "ledger_last8":
+        return "t_memory_full"
+    if question.notes.get("t_variant") == "ledger_full":
+        return "t_memory_amp_det"
+    return "all"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -70,6 +84,7 @@ def main() -> int:
     ap.add_argument("--no-recall", action="store_true")
     ap.add_argument("--no-crop", action="store_true", help="deep-copy caches instead of cropping")
     ap.add_argument("--only-detector", action="store_true")
+    ap.add_argument("--full-grid", action="store_true", help="also compute unrequested T memory combinations")
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
 
@@ -93,6 +108,8 @@ def main() -> int:
     done = _done(result_path)
     todo = [q for q in questions if q.question_id not in done]
     print(f"[s10] source={args.source} total={len(questions)} done={len(done)} todo={len(todo)}", flush=True)
+    profiles = {"all" if args.full_grid or not args.no_recall else memory_score_profile(q) for q in todo}
+    print(f"[s10] score_profiles={sorted(profiles)}", flush=True)
 
     model, tokenizer = load_model_and_tokenizer(args.model, local_files_only=True, device_map={"": 0})
     generate = None
@@ -131,6 +148,7 @@ def main() -> int:
             controls=not args.no_controls,
             do_recall=not args.no_recall,
             can_crop=not args.no_crop,
+            score_profile="all" if args.full_grid or not args.no_recall else memory_score_profile(question),
         )
         write_jsonl_line(result_path, {"points": result.points, "info": result.info})
         cuda_cleanup()
