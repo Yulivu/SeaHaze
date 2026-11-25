@@ -246,12 +246,13 @@ def detection_metrics(infos: dict[str, dict[str, Any]]) -> dict[str, Any]:
         step1_tp += len(ideal & det)
         step1_pred += len(det)
         step1_truth += len(ideal)
-        if ideal & det:
-            ideal_old = {key(ref) for ref in info.get("ideal_old", [])}
-            det_old = {key(ref) for ref in info.get("det_old", [])}
-            step2_tp += len(ideal_old & det_old)
-            step2_pred += len(det_old)
-            step2_truth += len(ideal_old)
+        # Count all bases: conditioning on a correctly detected update hides both
+        # missed old messages and false positives on other detections.
+        ideal_old = {key(ref) for ref in info.get("ideal_old", [])}
+        det_old = {key(ref) for ref in info.get("det_old", [])}
+        step2_tp += len(ideal_old & det_old)
+        step2_pred += len(det_old)
+        step2_truth += len(ideal_old)
     return {
         "step1": {
             "tp": step1_tp,
@@ -266,6 +267,7 @@ def detection_metrics(infos: dict[str, dict[str, Any]]) -> dict[str, Any]:
             "truth": step2_truth,
             "precision": step2_tp / step2_pred if step2_pred else float("nan"),
             "recall": step2_tp / step2_truth if step2_truth else float("nan"),
+            "scope": "per-base union; cached detector does not retain update-to-old links",
         },
     }
 
