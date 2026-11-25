@@ -63,6 +63,13 @@ def ideal_location(question: Question) -> dict[str, list[Ref]]:
         old = _find_user(question, str(question.notes["event1"]), range(0, min(2, n_all)))
         return {"upd": upd, "old": old}
     if question.source in (SOURCE_LONGMEM_ORACLE, SOURCE_LONGMEM_DISTRACTOR):
+        if question.notes.get("t_variant") == "ledger_last8":
+            if "last8_ideal_upd" not in question.notes or "last8_ideal_old" not in question.notes:
+                raise ValueError("last-eight knowledge question lacks remapped ideal locations")
+            return {
+                "upd": [tuple(ref) for ref in question.notes["last8_ideal_upd"]],
+                "old": [tuple(ref) for ref in question.notes["last8_ideal_old"]],
+            }
         upd: list[Ref] = []
         old: list[Ref] = []
         for s, session in enumerate(question.all_sessions):

@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from seahaze.constants import SOURCE_LONGMEM_ORACLE, SOURCE_RULES
+from seahaze.locate import ideal_location
 from seahaze.modeling import load_model_and_tokenizer
 from seahaze.persistence import question_to_dict, read_questions
 from seahaze.schema import Message, Question, Session
@@ -78,13 +79,20 @@ def _with_ledger(question: Question, ledger: str) -> Question:
 
 def _last_eight(question: Question, ledger: str) -> Question:
     updated = copy.deepcopy(question)
-    flat = [message for session in question.all_sessions for message in session.messages if message.role != "system"]
+    flat = [((s, t), message) for s, session in enumerate(question.all_sessions)
+            for t, message in enumerate(session.messages) if message.role != "system"]
+    kept = flat[-8:]
     updated.old_sessions = []
-    updated.new_sessions = [Session("last8", "", flat[-8:])]
+    updated.new_sessions = [Session("last8", "", [message for _, message in kept])]
     updated.system_prompt = (
         f"{updated.system_prompt}\n\nCurrent list of rules, preferences and facts in force:\n{ledger}"
     ).strip()
     updated.notes = {**updated.notes, "t_variant": "ledger_last8"}
+    if question.source == SOURCE_LONGMEM_ORACLE:
+        original = ideal_location(question)
+        mapping = {ref: (0, i) for i, (ref, _) in enumerate(kept)}
+        updated.notes["last8_ideal_upd"] = [mapping[ref] for ref in original["upd"] if ref in mapping]
+        updated.notes["last8_ideal_old"] = [mapping[ref] for ref in original["old"] if ref in mapping]
     return updated
 
 

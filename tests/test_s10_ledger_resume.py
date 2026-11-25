@@ -1,8 +1,9 @@
 import pytest
 
-from scripts.s10_build_t_ledger import _append_verified, select_questions
+from scripts.s10_build_t_ledger import _append_verified, _last_eight, select_questions
 from seahaze.constants import SOURCE_LONGMEM_ORACLE
-from seahaze.schema import Question
+from seahaze.locate import ideal_location
+from seahaze.schema import Message, Question, Session
 
 
 def test_ledger_jsonl_resume_preserves_prefix_and_rejects_partial(tmp_path):
@@ -29,3 +30,16 @@ def test_ledger_selects_only_stage_a_effective_knowledge_questions():
     assert [q.question_id for q in select_questions(questions, SOURCE_LONGMEM_ORACLE, summary)] == ["0", "2"]
     with pytest.raises(ValueError, match="summary required"):
         select_questions(questions, SOURCE_LONGMEM_ORACLE, None)
+
+
+def test_knowledge_last8_remaps_ideal_old_and_new_independently():
+    old = Session("old", "", [Message("user", "old", has_answer=True)] +
+                  [Message("user", str(i)) for i in range(3)])
+    new = Session("new", "", [Message("user", "new", has_answer=True)] +
+                  [Message("user", str(i)) for i in range(4)])
+    question = Question("id", SOURCE_LONGMEM_ORACLE, "q", "new", "system", [old], [new], stale_answer="old")
+    last8 = _last_eight(question, "ledger")
+    assert ideal_location(last8) == {"upd": [(0, 3)], "old": []}
+    old.messages.pop()
+    last8 = _last_eight(question, "ledger")
+    assert ideal_location(last8) == {"upd": [(0, 3)], "old": [(0, 0)]}
