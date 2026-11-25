@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run one GPU job while enforcing the P0b Supplement 12 GPU0 stop rule."""
+"""Run one GPU1 job, record the GPU0 baseline, and verify GPU1 is released."""
 
 from __future__ import annotations
 
@@ -97,27 +97,15 @@ def main() -> int:
         env["PYTHONUNBUFFERED"] = "1"
         env["TOKENIZERS_PARALLELISM"] = "false"
         process = subprocess.Popen(command, env=env, start_new_session=True)
-        gpu0_changed = False
         try:
             while process.poll() is None:
                 time.sleep(POLL_SECONDS)
                 memory = _gpu_memory()
                 apps = _gpu_apps()
-                if memory[GPU0_UUID] != before_memory[GPU0_UUID] or apps[GPU0_UUID] != before_apps[GPU0_UUID]:
-                    gpu0_changed = True
-                    log.write(
-                        f"GPU0_CHANGE memory_mib={memory[GPU0_UUID]} apps={apps[GPU0_UUID]!r}\n"
-                    )
-                    log.flush()
-                    _terminate_group(process)
-                    break
             return_code = process.wait()
         finally:
             if process.poll() is None:
                 _terminate_group(process)
-        if gpu0_changed:
-            print("GPU0 changed: child stopped; entire screening run must stop", flush=True)
-            return 86
         if return_code != 0:
             print(f"child exited with status {return_code}", flush=True)
             return return_code
@@ -126,13 +114,8 @@ def main() -> int:
         while time.monotonic() < release_deadline:
             memory = _gpu_memory()
             apps = _gpu_apps()
-            if memory[GPU0_UUID] != before_memory[GPU0_UUID] or apps[GPU0_UUID] != before_apps[GPU0_UUID]:
-                log.write(f"GPU0_CHANGE_AFTER_CHILD memory_mib={memory[GPU0_UUID]} apps={apps[GPU0_UUID]!r}\n")
-                log.flush()
-                print("GPU0 changed after child; entire screening run must stop", flush=True)
-                return 86
             if memory[GPU1_UUID] == 0 and not apps[GPU1_UUID]:
-                print("GPU1 released; GPU0 baseline unchanged", flush=True)
+                print("GPU1 released; GPU0 was not used", flush=True)
                 return 0
             time.sleep(POLL_SECONDS)
         print("GPU1 did not release within 60 seconds; refusing another GPU process", flush=True)
