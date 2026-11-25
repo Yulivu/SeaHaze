@@ -1,9 +1,13 @@
 import pytest
 
-from scripts.s10_build_t_ledger import _append_verified, _last_eight, select_questions
+from scripts.s10_build_t_ledger import LEDGER_PROMPT, _append_verified, _last_eight, select_questions
 from seahaze.constants import SOURCE_LONGMEM_ORACLE
 from seahaze.locate import ideal_location
 from seahaze.schema import Message, Question, Session
+
+
+def test_ledger_prompt_matches_supplement():
+    assert "replace items that were changed" in LEDGER_PROMPT
 
 
 def test_ledger_jsonl_resume_preserves_prefix_and_rejects_partial(tmp_path):

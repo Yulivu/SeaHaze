@@ -19,7 +19,7 @@ from seahaze.scoring import generate_text
 
 LEDGER_PROMPT = """Here is the current list of rules, preferences and facts that are in force,
 followed by the latest session. Rewrite the list so that it contains only what
-is in force now: add new items, replace items that have been changed, and delete
+is in force now: add new items, replace items that were changed, and delete
 items that were cancelled. Output the list only, one item per line."""
 
 
