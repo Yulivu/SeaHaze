@@ -51,3 +51,27 @@ The source `.venv` is part of the full checkout copy for fidelity, but it must
 be removed and rebuilt at the target because its console-script shebangs and
 interpreter symlinks contain source-path references. A copied environment is
 not accepted as migrated.
+
+## Copy Verification
+
+The first rsync attempt was rejected by the system rsync before it copied any
+files because this macOS rsync does not support the requested `-A`/`-X`
+combination. The target was still empty. The checkout was then copied with
+macOS `ditto`, which preserves extended attributes, ACLs, permissions, and
+resource metadata.
+
+Immediately after the copy:
+
+- Source and target HEAD: `299db108e22fcd999de6673bdc2d5b71b38cde82`
+- Branch: `main`
+- Working tree: the same two untracked experiment files; no tracked diff
+- Tracked paths: 134 at both source and target
+- Regular files: 27,119 at both source and target
+- Complete relative path manifests: identical
+- SHA-256 values for `PLANNER_STATUS.md`, `scripts/run_s10_27b.sh`, and
+  `scripts/s10_analyze_u.py`: identical
+- `git fsck --no-progress --no-dangling`: clean
+- `.git`, `data`, and `docs`: present at the target
+
+The exact post-copy file list is stored next to the pre-copy inventory in the
+same migration-records directory.
