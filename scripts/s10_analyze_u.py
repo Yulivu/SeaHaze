@@ -27,6 +27,7 @@ GRIDS = {
     "ada": [1.0, 4.0, 16.0],
 }
 CONTROLS = ["ctx|hint", "ctx|mark_ideal", "ctx|mark_det", "ctx|recall", "ctx|fixed_ideal", "ctx|fixed_append"]
+KNOWLEDGE_HISTORIES = {"oracle", "s_with_short_distractors"}
 
 
 def config_name(family: str, loc: str, param: Any) -> str:
@@ -288,6 +289,44 @@ def fallback_comparison_groups(points: list[dict[str, Any]]) -> dict[str, list[i
     return errors_for(points, "amp|det|1.0", ("modify", "withdraw"))
 
 
+def knowledge_u2(points: list[dict[str, Any]], config: str, *, fallback: bool, arm: str) -> dict[str, Any]:
+    """Evaluate both U2 histories on complete matched points, never a partial subset."""
+    if {p.get("history") for p in points} != KNOWLEDGE_HISTORIES:
+        raise ValueError("U2 requires exactly both knowledge histories")
+    per_history = {}
+    for history in sorted(KNOWLEDGE_HISTORIES):
+        subset = [p for p in points if p["history"] == history]
+        ids = [p["base_id"] for p in subset]
+        if not ids or len(ids) != len(set(ids)) or any(p["arrangement"] != "stale" for p in subset):
+            raise ValueError("U2 requires one stale point per base and history")
+        for point in subset:
+            for name in ("full", config):
+                values = point["scores"].get(name)
+                if (not isinstance(values, list) or len(values) != 2
+                        or not all(np.isfinite(float(value)) for value in values)):
+                    raise ValueError("U2 missing or non-finite matched candidate scores")
+        full_groups = errors_for(subset, "full", ("stale",))
+        method_groups = errors_for(subset, config, ("stale",))
+        if set(full_groups) != set(ids) or set(method_groups) != set(ids):
+            raise ValueError("U2 unmatched base IDs")
+        full_rate = boot_rate(full_groups)
+        method_rate = boot_rate(method_groups)
+        full_rate["errors"] = sum(sum(group) for group in full_groups.values())
+        method_rate["errors"] = sum(sum(group) for group in method_groups.values())
+        diff = boot_paired(method_groups, full_groups)
+        per_history[history] = {
+            "config": config,
+            "full": full_rate,
+            "method": method_rate,
+            "paired_method_minus_full": diff,
+            "half_full": method_rate["mean"] < 0.5 * full_rate["mean"],
+            "interval_upper_below_zero": diff["high"] < 0,
+        }
+    return {"status": "RUN_FALLBACK_U1_FAIL" if fallback else "RUN", "fallback": fallback,
+            "selected_arm": arm, "config": config, "history": per_history,
+            "pass": all(v["half_full"] and v["interval_upper_below_zero"] for v in per_history.values())}
+
+
 def in_sample_best(points: list[dict[str, Any]], family: str, loc: str, baseline_hold: float) -> dict[str, Any]:
     selected = select_param(points, family, loc, baseline_hold)
     config = config_name(family, loc, selected["param"])
@@ -474,35 +513,11 @@ def main() -> int:
             ku_points.extend(pts)
         fallback = u1["selected"] is None
         arm = "amp|det" if fallback else u1["selected"]["arm"]
-        family, _loc = arm.split("|")
+        family, loc = arm.split("|")
         param = 1.0 if fallback else results["methods"][arm]["in_sample"]["selected"]["param"]
         param = tuple(param) if family == "both" else float(param)
-        config = config_name(family, "det", param)
-        per_history: dict[str, Any] = {}
-        for history in sorted({p.get("history") for p in ku_points if p.get("history")}):
-            subset = [p for p in ku_points if p.get("history") == history]
-            full_groups = errors_for(subset, "full", ("stale",))
-            method_groups = errors_for(subset, config, ("stale",))
-            full_rate = boot_rate(full_groups)
-            method_rate = boot_rate(method_groups)
-            diff = boot_paired(method_groups, full_groups)
-            per_history[history] = {
-                "config": config,
-                "full": full_rate,
-                "method": method_rate,
-                "paired_method_minus_full": diff,
-                "half_full": method_rate["mean"] < 0.5 * full_rate["mean"],
-                "interval_upper_below_zero": diff["high"] < 0,
-            }
-        results["U2"] = {
-            "status": "RUN_FALLBACK_U1_FAIL" if fallback else "RUN",
-            "fallback": fallback,
-            "selected_arm": arm,
-            "config": config,
-            "history": per_history,
-            "pass": bool(per_history)
-            and all(v["half_full"] and v["interval_upper_below_zero"] for v in per_history.values()),
-        }
+        config = config_name(family, loc, param)
+        results["U2"] = knowledge_u2(ku_points, config, fallback=fallback, arm=arm)
 
     if u1["selected"]:
         arm = u1["selected"]["arm"]
