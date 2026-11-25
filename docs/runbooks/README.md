@@ -3,12 +3,14 @@
 ## Local
 
 ```bash
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python -e '.[dev]'
+uv sync --frozen --extra dev
 .venv/bin/pytest
 .venv/bin/seahaze toy-check
 python3 scripts/check_portable_paths.py .
 ```
+
+The 2026-11-25 local checkout move is recorded in
+`docs/runbooks/MIGRATION_20261125.md`.
 
 ## Pro6000
 
