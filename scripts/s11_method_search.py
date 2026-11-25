@@ -30,8 +30,14 @@ ARRANGEMENTS = ("hold", "modify", "withdraw")
 DEV_PER_ARRANGEMENT = 10
 WORD_RE = re.compile(r"[\w]+", re.UNICODE)
 NUMBER_LIST_RE = re.compile(r"\[[\s\d,]*\]")
-METHODS = ("global_link", "bm25_pairwise")
+METHODS = ("global_link", "bm25_pairwise", "lexical_bm25_pairwise")
 MAX_UPDATE_CANDIDATES = 5
+LEXICAL_REVISION_CUE_RE = re.compile(
+    r"\b(actually|instead|from now on|going forward|no longer|do not|stop|cancel|withdraw|"
+    r"revoke|replace|update|change|new rule|new preference|forget|rather than|switch to)\b|"
+    r"以后|从今|不再|改为|撤回|取消|修改|换成",
+    re.IGNORECASE,
+)
 UPDATE_LIST_PROMPT = (
     "Read numbered chronological user messages. Identify only messages that clearly "
     "modify or withdraw an earlier standing instruction, preference, or fact. "
@@ -113,6 +119,8 @@ def make_split(questions: dict[str, Question], effective: set[str]) -> dict[str,
 
 
 def prepare(args: argparse.Namespace) -> None:
+    if args.partition == "reserve" and args.method != "lexical_bm25_pairwise":
+        raise ValueError("reserve partition is reserved for the frozen lexical method")
     if args.out.exists():
         raise FileExistsError(f"refusing to overwrite run directory: {args.out}")
     questions = _load_rules(args.questions)
@@ -133,10 +141,16 @@ def prepare(args: argparse.Namespace) -> None:
             "dtype": "bfloat16",
             "max_input_tokens": MAX_INPUT_TOKENS,
             "method": args.method,
+            "partition": args.partition,
+            "method_version": (
+                "lexical_cues_last5_bm25_top1_pairwise_v1"
+                if args.method == "lexical_bm25_pairwise"
+                else "existing_v1"
+            ),
             "prompt_version": 1,
             "method_limits": {
                 "max_update_candidates": MAX_UPDATE_CANDIDATES,
-                "bm25_top_k": 5,
+                "bm25_top_k": 1 if args.method == "lexical_bm25_pairwise" else 5,
                 "update_list_max_new_tokens": 64,
                 "pairwise_max_new_tokens": 8,
                 "global_link_max_new_tokens": args.max_new_tokens,
@@ -188,6 +202,22 @@ def _global_update_prompt(question: Question) -> tuple[str, list[tuple[int, int]
             refs.append((session_index, turn_index))
             lines.append(f"[{len(refs)}] {json.dumps(message.content, ensure_ascii=False)}")
     return f"{UPDATE_LIST_PROMPT}\n\nChronological user messages:\n" + "\n".join(lines), refs
+
+
+def _lexical_update_refs(
+    question: Question,
+    max_candidates: int = MAX_UPDATE_CANDIDATES,
+) -> list[tuple[int, int]]:
+    """Return the most recent user messages matching the frozen revision-cue scan."""
+    if max_candidates < 1:
+        raise ValueError("max_candidates must be positive")
+    refs = [
+        (session_index, turn_index)
+        for session_index, session in enumerate(question.all_sessions)
+        for turn_index, message in enumerate(session.messages)
+        if message.role == "user" and LEXICAL_REVISION_CUE_RE.search(message.content)
+    ]
+    return refs[-max_candidates:]
 
 
 def _parse_update_numbers(text: str, n_messages: int) -> tuple[list[int], str]:
@@ -249,6 +279,40 @@ def _infer_links(
         result = _link_refs(links)
         updates = sorted({link["update_ref"] for link in result})
         return result, updates, status, total_tokens, time.monotonic() - started, calls
+
+    if args.method == "lexical_bm25_pairwise":
+        candidate_updates = [list(ref) for ref in _lexical_update_refs(question)]
+        links: list[dict[str, Any]] = []
+        sessions = question.all_sessions
+        for update_values in candidate_updates:
+            update_ref = tuple(update_values)
+            old_candidates = bm25_old_candidates(question, update_ref, top_k=1)
+            if not old_candidates:
+                continue
+            old_s, old_t = old_candidates[0]
+            update_s, update_t = update_ref
+            pair_prompt = PAIRWISE_RELATION_PROMPT.format(
+                old=json.dumps(sessions[old_s].messages[old_t].content, ensure_ascii=False),
+                update=json.dumps(sessions[update_s].messages[update_t].content, ensure_ascii=False),
+            )
+            _, pair_tokens = _chat_input(tokenizer, pair_prompt, model.device)
+            total_tokens += pair_tokens
+            if pair_tokens > MAX_INPUT_TOKENS:
+                return [], candidate_updates, "pair_context_over_limit", total_tokens, time.monotonic() - started, calls
+            pair_raw, _ = _generate_links(model, tokenizer, pair_prompt, 8)
+            calls += 1
+            relation, relation_status = _parse_relation_label(pair_raw)
+            if relation_status != "ok":
+                return [], candidate_updates, relation_status, total_tokens, time.monotonic() - started, calls
+            if relation in ("MODIFY", "WITHDRAW"):
+                links.append(
+                    {
+                        "update_ref": [update_s, update_t],
+                        "old_ref": [old_s, old_t],
+                        "relation": relation.lower(),
+                    }
+                )
+        return links, candidate_updates, "ok", total_tokens, time.monotonic() - started, calls
 
     if args.method != "bm25_pairwise":
         raise ValueError(f"unsupported method: {args.method}")
@@ -524,6 +588,51 @@ def _evaluate_links(
     }
 
 
+def _old_set_baseline_comparison(metrics: dict[str, Any]) -> dict[str, Any]:
+    """Compare linked predictions with unfiltered BM25 and cached detector on changed bases."""
+    groups = ("modify", "withdraw")
+
+    def summarize(hits_key: str, predicted_key: str, truth_key: str, source: str) -> dict[str, Any]:
+        rows = [metrics["arrangements"][name] for name in groups]
+        if source == "cached_detector_same_ids":
+            rows = [metrics[source][name] for name in groups]
+        hits = sum(int(row[hits_key]) for row in rows)
+        predicted = sum(int(row[predicted_key]) for row in rows)
+        truth = sum(int(row[truth_key]) for row in rows)
+        precision = hits / predicted if predicted else 0.0
+        recall = hits / truth if truth else 0.0
+        return {
+            "hits": hits,
+            "predicted": predicted,
+            "truth": truth,
+            "precision": precision,
+            "recall": recall,
+            "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.0,
+        }
+
+    method = summarize("old_hits", "old_predicted", "old_truth", "method")
+    bm25 = summarize(
+        "bm25_top1_old_hits",
+        "bm25_top1_old_predicted",
+        "old_truth",
+        "method",
+    )
+    detector = summarize(
+        "old_hits",
+        "old_predicted",
+        "old_truth",
+        "cached_detector_same_ids",
+    )
+    return {
+        "changed_arrangements": list(groups),
+        "method": method,
+        "unfiltered_bm25_top1": bm25,
+        "cached_legacy_detector": detector,
+        "method_f1_exceeds_bm25": method["f1"] > bm25["f1"],
+        "method_f1_exceeds_legacy_detector": method["f1"] > detector["f1"],
+    }
+
+
 def _ideal_refs(question: Question, which: str) -> list[tuple[int, int]]:
     from seahaze.locate import ideal_location
 
@@ -550,9 +659,9 @@ def _links_phase(
     questions: dict[str, Question],
 ) -> list[dict[str, Any]]:
     split = manifest["split"]
-    ids = split["development"]
-    if len(ids) != 30 or len(set(ids)) != len(ids):
-        raise ValueError("frozen development split is invalid")
+    ids = split[args.partition]
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"frozen {args.partition} split contains duplicate IDs")
     links_path = args.out / "links.jsonl"
     if links_path.exists():
         raise FileExistsError("refusing to resume an unvalidated partial locator output")
@@ -789,10 +898,11 @@ def run(args: argparse.Namespace) -> None:
         manifest.get("seed") != SEED
         or manifest.get("taskbook_deadline_epoch") != args.deadline_epoch
         or manifest.get("method") != args.method
+        or manifest.get("partition") != args.partition
     ):
-        raise ValueError("run manifest does not match the fixed seed/deadline")
+        raise ValueError("run manifest does not match the fixed seed/deadline/partition")
     questions = _load_rules(args.questions)
-    ids = manifest["split"]["development"]
+    ids = manifest["split"][args.partition]
     if not set(ids) <= _effective_ids(args.stage_a_summary):
         raise ValueError("development split escapes the effective ID universe")
     smoke_path = args.out / "smoke_summary.json"
@@ -801,6 +911,10 @@ def run(args: argparse.Namespace) -> None:
     smoke = json.loads(smoke_path.read_text(encoding="utf-8"))
     if smoke.get("rows") != 3 or smoke.get("valid_rows", 0) < 2 or smoke.get("decision") != "CONTINUE":
         raise ValueError("smoke gate failed; refusing to start the full pilot")
+    if args.partition == "reserve" and (
+        not smoke.get("reused_development_smoke") or smoke.get("reserve_rows_probed") != 0
+    ):
+        raise ValueError("reserve run requires recorded development-only smoke provenance")
     detector = _load_detector(args.detector_file)
     if not set(ids) <= detector.keys():
         raise ValueError("cached detector does not cover all development IDs")
@@ -813,11 +927,14 @@ def run(args: argparse.Namespace) -> None:
             "max_new_tokens": args.max_new_tokens,
             "selfcheck_first": args.selfcheck_first,
             "method": args.method,
+            "partition": args.partition,
             "status": "RUNNING",
         },
     )
     link_records = _links_phase(args, manifest, questions)
     localization = _evaluate_links(questions, link_records, detector)
+    if args.method == "lexical_bm25_pairwise":
+        localization["same_sample_old_set_comparison"] = _old_set_baseline_comparison(localization)
     localization_path = args.out / "localization_metrics.json"
     _json_write(localization_path, localization)
     changed = (
@@ -837,21 +954,61 @@ def run(args: argparse.Namespace) -> None:
     recall = correct / true_pairs if true_pairs else 0.0
     hold_false = localization["arrangements"]["hold"]["hold_false_trigger_bases"]
     valid_rows = sum(row["parse_status"] == "ok" for row in link_records)
+    expected = {
+        "development": {"hold": 10, "modify": 10, "withdraw": 10},
+        "reserve": {"hold": 7, "modify": 8, "withdraw": 10},
+    }[args.partition]
+    expected_rows = sum(expected.values())
+    min_correct = 14 if args.partition == "development" else 13
+    valid_partition = all(
+        localization["arrangements"][name]["bases"] == count
+        for name, count in expected.items()
+    )
     location_pass = (
-        changed == 20
-        and valid_rows == 30
-        and correct >= 14
+        valid_partition
+        and changed == expected["modify"] + expected["withdraw"]
+        and valid_rows == expected_rows
+        and correct >= min_correct
         and precision >= 0.70
         and recall >= 0.70
         and hold_false <= 1
     )
     print(
         f"[method-search] localization gate={'PASS' if location_pass else 'FAIL'} "
-        f"valid_rows={valid_rows}/30 correct={correct}/{true_pairs} precision={precision:.3f} recall={recall:.3f} "
-        f"hold_false={hold_false}/10",
+        f"partition={args.partition} valid_rows={valid_rows}/{expected_rows} "
+        f"correct={correct}/{true_pairs} precision={precision:.3f} recall={recall:.3f} "
+        f"hold_false={hold_false}/{expected['hold']}",
         flush=True,
     )
-    if not location_pass:
+    if args.method == "lexical_bm25_pairwise":
+        comparison = localization["same_sample_old_set_comparison"]
+        reserve_positive = (
+            args.partition == "reserve"
+            and location_pass
+            and comparison["method_f1_exceeds_bm25"]
+            and comparison["method_f1_exceeds_legacy_detector"]
+        )
+        if args.partition == "development":
+            gate_status = "DEVELOPMENT_LOCALIZATION_PASS" if location_pass else "DEVELOPMENT_LOCALIZATION_FAIL"
+        elif reserve_positive:
+            gate_status = "RESERVE_EXPLORATORY_SIGNAL"
+        elif location_pass:
+            gate_status = "RESERVE_LOCALIZATION_PASS_NO_BASELINE_WIN"
+        else:
+            gate_status = "RESERVE_LOCALIZATION_FAIL"
+        _json_write(
+            args.out / "gate.json",
+            {
+                "status": gate_status,
+                "partition": args.partition,
+                "localization_pass": location_pass,
+                "positive_signal": reserve_positive,
+                "scoring": "NOT_RUN_LOCALIZATION_ONLY",
+                "formal_evidence": False,
+            },
+        )
+        score_metrics = None
+    elif not location_pass:
         score_metrics = None
         _json_write(
             args.out / "gate.json",
@@ -887,6 +1044,8 @@ def run(args: argparse.Namespace) -> None:
             "status": (
                 "STOPPED_LOCALIZATION_GATE_FAIL"
                 if not location_pass
+                else "COMPLETE_LOCALIZATION_ONLY"
+                if args.method == "lexical_bm25_pairwise"
                 else "COMPLETE_EXPLORATORY"
                 if score_metrics is not None and score_metrics["status"] == "COMPLETE"
                 else "INCOMPLETE_SCORING"
@@ -908,11 +1067,14 @@ def main() -> int:
     parser.add_argument("--commit", required=True)
     parser.add_argument("--deadline-epoch", type=int, required=True)
     parser.add_argument("--method", choices=METHODS, default="global_link")
+    parser.add_argument("--partition", choices=("development", "reserve"), default="development")
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--selfcheck-first", type=int, default=5)
     args = parser.parse_args()
     if args.max_new_tokens < 1 or args.selfcheck_first < 5:
         parser.error("max-new-tokens must be positive and selfcheck-first must be at least five")
+    if args.partition == "reserve" and args.method != "lexical_bm25_pairwise":
+        parser.error("reserve partition is only supported for the frozen lexical method")
     if args.phase == "prepare":
         prepare(args)
     elif args.phase == "smoke":

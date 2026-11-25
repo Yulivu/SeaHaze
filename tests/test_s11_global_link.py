@@ -120,6 +120,149 @@ def test_pairwise_method_fails_closed_before_exceeding_update_call_budget(monkey
     assert calls == 1
 
 
+def test_lexical_candidate_scan_uses_only_latest_five_cued_user_messages():
+    from scripts.s11_method_search import _lexical_update_refs
+
+    question = Question(
+        question_id="cued",
+        source=SOURCE_RULES,
+        question="unused",
+        current_answer="unused",
+        system_prompt="",
+        old_sessions=[
+            Session(
+                "s0",
+                "",
+                [
+                    Message("user", "change one"),
+                    Message("assistant", "withdraw assistant text"),
+                    Message("user", "replace two"),
+                    Message("user", "plain text"),
+                ],
+            ),
+            Session("s1", "", [Message("user", "instead three"), Message("user", "cancel four")]),
+        ],
+        new_sessions=[
+            Session("s2", "", [Message("user", "switch to five"), Message("user", "no longer six")])
+        ],
+        notes={"ideal_upd": [(0, 0)]},
+    )
+    assert _lexical_update_refs(question) == [(0, 2), (1, 0), (1, 1), (2, 0), (2, 1)]
+
+
+def test_lexical_bm25_method_uses_top1_then_pairwise_relation(monkeypatch):
+    import scripts.s11_method_search as method_search
+
+    class Model:
+        device = "cpu"
+
+    monkeypatch.setattr(method_search, "_lexical_update_refs", lambda _q: [(1, 1)])
+    monkeypatch.setattr(method_search, "_chat_input", lambda *_args: ({}, 1))
+
+    def candidates(_question, update_ref, top_k):
+        assert update_ref == (1, 1)
+        assert top_k == 1
+        return [(0, 0)]
+
+    monkeypatch.setattr(method_search, "bm25_old_candidates", candidates)
+    monkeypatch.setattr(method_search, "_generate_links", lambda *_args: ("MODIFY", 1))
+    args = type("Args", (), {"method": "lexical_bm25_pairwise", "max_new_tokens": 512})()
+    links, updates, status, input_tokens, _elapsed, calls = method_search._infer_links(
+        args, Model(), object(), make_question()
+    )
+    assert status == "ok"
+    assert updates == [[1, 1]]
+    assert links == [{"update_ref": [1, 1], "old_ref": [0, 0], "relation": "modify"}]
+    assert input_tokens == 1
+    assert calls == 1
+
+
+def test_reserve_reuses_only_a_passed_development_smoke(tmp_path, monkeypatch):
+    from argparse import Namespace
+
+    from scripts.s11_method_search_supervisor import _reuse_development_smoke
+
+    project = tmp_path / "project"
+    dev = project / "dev"
+    reserve = project / "reserve"
+    dev.mkdir(parents=True)
+    reserve.mkdir()
+    monkeypatch.setenv("PROJECT_DATA", str(project))
+    (dev / "gate.json").write_text(
+        json.dumps({"status": "DEVELOPMENT_LOCALIZATION_PASS", "localization_pass": True})
+    )
+    (dev / "smoke_summary.json").write_text(
+        json.dumps({"rows": 3, "valid_rows": 3, "decision": "CONTINUE"})
+    )
+    (dev / "run_metadata.json").write_text(json.dumps({"status": "COMPLETE_LOCALIZATION_ONLY"}))
+    split = {"development": ["d"], "reserve": ["r"]}
+    (dev / "manifest.json").write_text(
+        json.dumps(
+            {
+                "code_commit": "abc",
+                "method": "lexical_bm25_pairwise",
+                "partition": "development",
+                "taskbook_deadline_epoch": 123,
+                "model_path": "model",
+                "split": split,
+            }
+        )
+    )
+    (reserve / "manifest.json").write_text(
+        json.dumps(
+            {
+                "code_commit": "abc",
+                "method": "lexical_bm25_pairwise",
+                "partition": "reserve",
+                "taskbook_deadline_epoch": 123,
+                "model_path": "model",
+                "split": split,
+            }
+        )
+    )
+    args = Namespace(
+        development_run_dir=dev,
+        commit="abc",
+        method="lexical_bm25_pairwise",
+        deadline_epoch=123,
+        out=reserve,
+    )
+    reused = _reuse_development_smoke(args)
+    summary = json.loads((reserve / "smoke_summary.json").read_text())
+    assert reused["reserve_rows_probed"] == 0
+    assert summary["reused_development_smoke"] == str(dev)
+    assert summary["reserve_rows_probed"] == 0
+
+
+def test_old_set_baseline_comparison_uses_changed_groups_only():
+    from scripts.s11_method_search import _old_set_baseline_comparison
+
+    groups = {
+        name: {
+            "old_hits": 6 if name == "modify" else 4,
+            "old_predicted": 10 if name == "modify" else 8,
+            "old_truth": 10,
+            "bm25_top1_old_hits": 9,
+            "bm25_top1_old_predicted": 20,
+        }
+        for name in ("modify", "withdraw")
+    }
+    groups["hold"] = {"old_hits": 0, "old_predicted": 50, "old_truth": 0}
+    detector = {
+        "modify": {"old_hits": 0, "old_predicted": 9, "old_truth": 10},
+        "withdraw": {"old_hits": 0, "old_predicted": 7, "old_truth": 10},
+    }
+    result = _old_set_baseline_comparison(
+        {"arrangements": groups, "cached_detector_same_ids": detector}
+    )
+    assert result["method"]["hits"] == 10
+    assert result["method"]["truth"] == 20
+    assert result["method"]["f1"] == 10 / 19
+    assert result["unfiltered_bm25_top1"]["hits"] == 18
+    assert result["unfiltered_bm25_top1"]["predicted"] == 40
+    assert result["cached_legacy_detector"]["recall"] == 0.0
+
+
 def test_evaluator_reports_bm25_top1_control_on_same_predicted_updates():
     question = Question(
         question_id="base",

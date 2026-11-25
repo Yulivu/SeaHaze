@@ -100,8 +100,9 @@ def _preflight(args: argparse.Namespace) -> dict[str, Any]:
         manifest.get("code_commit") != args.commit
         or manifest.get("taskbook_deadline_epoch") != args.deadline_epoch
         or manifest.get("method") != args.method
+        or manifest.get("partition") != args.partition
     ):
-        raise RuntimeError("prepared run manifest does not match commit/deadline")
+        raise RuntimeError("prepared run manifest does not match commit/deadline/method/partition")
     return {
         "code_head": head,
         "code_dirty": False,
@@ -183,6 +184,8 @@ def _run_phase(args: argparse.Namespace, phase: str, log_handle, started: float,
         str(args.deadline_epoch),
         "--method",
         args.method,
+        "--partition",
+        args.partition,
         "--max-new-tokens",
         str(args.max_new_tokens),
         "--selfcheck-first",
@@ -234,6 +237,46 @@ def _run_phase(args: argparse.Namespace, phase: str, log_handle, started: float,
     return int(child.returncode or 0)
 
 
+def _reuse_development_smoke(args: argparse.Namespace) -> dict[str, Any]:
+    if args.development_run_dir is None:
+        raise ValueError("reserve evaluation requires a passed development run directory")
+    project_root = Path(os.environ["PROJECT_DATA"]).resolve()
+    source = args.development_run_dir.resolve()
+    if source != project_root and project_root not in source.parents:
+        raise ValueError("development run directory is outside PROJECT_DATA")
+    source_manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
+    source_gate = json.loads((source / "gate.json").read_text(encoding="utf-8"))
+    smoke = json.loads((source / "smoke_summary.json").read_text(encoding="utf-8"))
+    source_run = json.loads((source / "run_metadata.json").read_text(encoding="utf-8"))
+    reserve_manifest = json.loads((args.out / "manifest.json").read_text(encoding="utf-8"))
+    if (
+        source_manifest.get("code_commit") != args.commit
+        or source_manifest.get("method") != args.method
+        or source_manifest.get("partition") != "development"
+        or source_manifest.get("taskbook_deadline_epoch") != args.deadline_epoch
+        or source_manifest.get("split") != reserve_manifest.get("split")
+        or source_manifest.get("model_path") != reserve_manifest.get("model_path")
+        or source_run.get("status") != "COMPLETE_LOCALIZATION_ONLY"
+        or source_gate.get("status") != "DEVELOPMENT_LOCALIZATION_PASS"
+        or source_gate.get("localization_pass") is not True
+        or smoke.get("decision") != "CONTINUE"
+        or smoke.get("valid_rows", 0) < 2
+    ):
+        raise ValueError("development method/smoke gate is not a valid prerequisite for reserve run")
+    target = args.out / "smoke_summary.json"
+    if target.exists():
+        raise FileExistsError("refusing to overwrite reserve smoke provenance")
+    _write_status(
+        target,
+        {
+            **smoke,
+            "reused_development_smoke": str(source),
+            "reserve_rows_probed": 0,
+        },
+    )
+    return {"source": str(source), "decision": smoke["decision"], "reserve_rows_probed": 0}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--questions", required=True)
@@ -243,10 +286,20 @@ def main() -> int:
     parser.add_argument("--model", required=True)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--deadline-epoch", type=int, required=True)
-    parser.add_argument("--method", choices=("global_link", "bm25_pairwise"), default="global_link")
+    parser.add_argument(
+        "--method",
+        choices=("global_link", "bm25_pairwise", "lexical_bm25_pairwise"),
+        default="global_link",
+    )
+    parser.add_argument("--partition", choices=("development", "reserve"), default="development")
+    parser.add_argument("--development-run-dir", type=Path)
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--selfcheck-first", type=int, default=5)
     args = parser.parse_args()
+    if args.partition == "reserve" and args.method != "lexical_bm25_pairwise":
+        parser.error("reserve partition is only supported for the frozen lexical method")
+    if args.partition != "reserve" and args.development_run_dir is not None:
+        parser.error("development-run-dir is only valid for reserve evaluation")
     signal.signal(signal.SIGTERM, _request_stop)
     signal.signal(signal.SIGINT, _request_stop)
     out = args.out.resolve()
@@ -274,16 +327,20 @@ def main() -> int:
         started = time.monotonic()
         with log_path.open("x", encoding="utf-8") as log_handle:
             os.chmod(log_path, 0o600)
-            rc = _run_phase(args, "smoke", log_handle, started, status)
-            if rc != 0:
-                status.update(status="STOPPED_SMOKE_FAILED", smoke_exit_code=rc)
-                _write_status(status_path, status)
-                return rc
-            smoke = json.loads((out / "smoke_summary.json").read_text(encoding="utf-8"))
-            if smoke.get("decision") != "CONTINUE":
-                status.update(status="STOPPED_SMOKE_GATE", smoke=smoke)
-                _write_status(status_path, status)
-                return 1
+            if args.partition == "reserve":
+                smoke = _reuse_development_smoke(args)
+                status["smoke_source"] = smoke
+            else:
+                rc = _run_phase(args, "smoke", log_handle, started, status)
+                if rc != 0:
+                    status.update(status="STOPPED_SMOKE_FAILED", smoke_exit_code=rc)
+                    _write_status(status_path, status)
+                    return rc
+                smoke = json.loads((out / "smoke_summary.json").read_text(encoding="utf-8"))
+                if smoke.get("decision") != "CONTINUE":
+                    status.update(status="STOPPED_SMOKE_GATE", smoke=smoke)
+                    _write_status(status_path, status)
+                    return 1
             status.update(status="SMOKE_PASS", smoke=smoke)
             _write_status(status_path, status)
             rc = _run_phase(args, "run", log_handle, started, status)
