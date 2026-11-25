@@ -95,3 +95,23 @@ dependencies in `pyproject.toml`. Verification of the rebuilt environment:
 - `ruff`: 0.17.6
 - `pytest` and `seahaze` console-script shebangs point to the target `.venv`
 - No source-path reference remains under the rebuilt `.venv`
+
+## Pre-Retirement Validation
+
+The source checkout remained read-only through validation of the target. The
+target checkout then passed:
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -m pytest -q`: 27 passed,
+  1 skipped
+- `.venv/bin/ruff check src scripts tests`: all checks passed
+- `git diff --check`: clean
+- Git status: only the two pre-existing untracked experiment files
+- `bash -n scripts/run_s10_27b.sh`: clean
+- `lsof +D` on the source checkout: no local process held the source path
+- Source directory and source `.git`: read-only (`dr-xr-xr-x`)
+- `PROJECTS.yaml`: parsed successfully with the new `acl_seahaze` entry
+- B300 queue PID 237184: active, with worker cwd
+  `/data/yuli/code/ACL_SeaHaze`; no B300 process referenced the old local path
+
+The structured pytest result is stored as `pytest-final.xml` in the migration
+records directory.
