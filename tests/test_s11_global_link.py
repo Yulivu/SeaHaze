@@ -2,7 +2,16 @@ import json
 import subprocess
 import sys
 
-from scripts.s11_method_search import _score_summary, make_split
+from scripts.s11_method_search import (
+    _evaluate_links,
+    _global_update_prompt,
+    _infer_links,
+    _parse_relation_label,
+    _parse_update_numbers,
+    _score_summary,
+    bm25_old_candidates,
+    make_split,
+)
 from scripts.s11_method_search_supervisor import _terminate_own_child
 from seahaze.constants import SOURCE_RULES
 from seahaze.locate import global_link_prompt, parse_global_links
@@ -30,6 +39,121 @@ def test_global_prompt_numbers_chronological_user_messages_only():
     assert "ack" not in prompt
     assert "DO NOT USE AS INPUT" not in prompt
     assert "ideal_old" not in prompt
+
+
+def test_global_update_prompt_uses_only_json_encoded_user_messages():
+    prompt, refs = _global_update_prompt(make_question())
+    assert refs == [(0, 0), (1, 1)]
+    assert '[1] "old preference"' in prompt
+    assert '[2] "new preference"' in prompt
+    assert "DO NOT USE AS INPUT" not in prompt
+    assert "ideal_old" not in prompt
+
+
+def test_update_list_parser_is_strict_and_fails_closed_on_ambiguity():
+    assert _parse_update_numbers("[]", 2) == ([], "ok")
+    assert _parse_update_numbers("[2]", 2) == ([2], "ok")
+    assert _parse_update_numbers("no list", 2) == ([], "parse_error")
+    assert _parse_update_numbers("[0]", 2) == ([], "invalid_update_reference")
+    assert _parse_update_numbers("[1] then [2]", 2) == ([], "ambiguous_update_lists")
+
+
+def test_relation_parser_accepts_only_one_unambiguous_label():
+    assert _parse_relation_label("MODIFY") == ("MODIFY", "ok")
+    assert _parse_relation_label("`withdraw`.") == ("WITHDRAW", "ok")
+    assert _parse_relation_label("NONE") == ("NONE", "ok")
+    assert _parse_relation_label("I think MODIFY") == (None, "invalid_relation_format")
+
+
+def test_bm25_retrieval_only_returns_messages_strictly_before_update():
+    question = make_question()
+    assert bm25_old_candidates(question, (1, 1), top_k=5) == [(0, 0)]
+    assert bm25_old_candidates(question, (0, 0), top_k=5) == []
+
+
+def test_pairwise_method_tracks_calls_and_candidate_update_refs(monkeypatch):
+    import scripts.s11_method_search as method_search
+
+    class Model:
+        device = "cpu"
+
+    outputs = iter([("[2]", 1), ("WITHDRAW", 1)])
+    monkeypatch.setattr(method_search, "_chat_input", lambda *_args: ({}, 1))
+    monkeypatch.setattr(method_search, "_generate_links", lambda *_args: next(outputs))
+    monkeypatch.setattr(method_search, "bm25_old_candidates", lambda *_args, **_kwargs: [(0, 0)])
+    args = type("Args", (), {"method": "bm25_pairwise", "max_new_tokens": 512})()
+
+    links, updates, status, input_tokens, _elapsed, calls = _infer_links(
+        args, Model(), object(), make_question()
+    )
+    assert status == "ok"
+    assert updates == [[1, 1]]
+    assert links == [{"update_ref": [1, 1], "old_ref": [0, 0], "relation": "withdraw"}]
+    assert input_tokens == 2
+    assert calls == 2
+
+
+def test_pairwise_method_fails_closed_before_exceeding_update_call_budget(monkeypatch):
+    import scripts.s11_method_search as method_search
+
+    class Model:
+        device = "cpu"
+
+    refs = [(0, index) for index in range(6)]
+    monkeypatch.setattr(method_search, "_global_update_prompt", lambda _q: ("prompt", refs))
+    monkeypatch.setattr(method_search, "_chat_input", lambda *_args: ({}, 1))
+    monkeypatch.setattr(method_search, "_generate_links", lambda *_args: ("[1,2,3,4,5,6]", 1))
+    monkeypatch.setattr(method_search, "_parse_update_numbers", lambda *_args: (list(range(1, 7)), "ok"))
+    monkeypatch.setattr(
+        method_search,
+        "bm25_old_candidates",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("unexpected pairwise calls")),
+    )
+    args = type("Args", (), {"method": "bm25_pairwise", "max_new_tokens": 512})()
+
+    links, updates, status, _tokens, _elapsed, calls = _infer_links(
+        args, Model(), object(), make_question()
+    )
+    assert links == []
+    assert updates == []
+    assert status == "too_many_update_candidates"
+    assert calls == 1
+
+
+def test_evaluator_reports_bm25_top1_control_on_same_predicted_updates():
+    question = Question(
+        question_id="base",
+        source=SOURCE_RULES,
+        question="trigger",
+        current_answer="new",
+        system_prompt="",
+        old_sessions=[
+            Session("s0", "", [Message("user", "keep the preference concise")]),
+            Session("s1", "", [Message("user", "unrelated topic")]),
+        ],
+        new_sessions=[Session("s2", "", [Message("user", "change the preference to detailed")])],
+        notes={
+            "arrangement": "modify",
+            "event1": "keep the preference concise",
+            "event3": "change the preference to detailed",
+        },
+    )
+    record = {
+        "base_id": "base",
+        "links": [{"update_ref": [2, 0], "old_ref": [0, 0], "relation": "modify"}],
+        "candidate_updates": [[2, 0]],
+        "parse_status": "ok",
+        "model_calls": 2,
+    }
+
+    metrics = _evaluate_links({"base": question}, [record], {})
+    modify = metrics["arrangements"]["modify"]
+    assert modify["correct_pairs"] == 1
+    assert modify["bm25_top1_hits"] == 1
+    assert modify["bm25_top5_hits"] == 1
+    assert modify["bm25_top1_old_set_precision"] == 1.0
+    assert modify["bm25_top1_old_set_recall"] == 1.0
+    assert metrics["model_calls"] == 2
 
 
 def test_parse_global_links_validates_temporal_references_and_maps_refs():

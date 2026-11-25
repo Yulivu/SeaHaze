@@ -48,3 +48,26 @@
 - `S10_PROGRESS_20261125.md` 的既有未提交修改，以及
   `EXECUTOR_BRIEF.md`、`PLANNER_STATUS.md`、`SUPPLEMENT_11.md` 等未跟踪
   用户文件均未改动或暂存。
+
+## 后续更新：解析器复测失败与替代路线（01:49 CST）
+
+- `r2` 为新目录、代码 `899b4131fc07aad8a29d991a50f66835d56a873c`，只在同一
+  固定 smoke 三例上复测解析器修复；结果仍为 0/3 有效（hold
+  `invalid_schema`，modify `parse_error`，withdraw `invalid_schema`）。输入分别
+  5,607、5,462、2,155 tokens，三个定位调用合计约 20.22 秒；supervisor 墙钟
+  约 35 秒。未保存生成原文，不能断定解析器是首轮失败根因。`r2` 状态仍
+  `STOPPED_SMOKE_GATE`；没有跑 30 例定位/评分/保留集，旧 run 及 lock 保留。
+- 按当前持续寻找可行方向的任务，冻结一条不同算法的有界路线：Qwen 识别更新
+  编号（最多 5 个，否则整例安全回退），CPU BM25 top-5 召回更早用户消息，再逐对要求同一模型判断
+  MODIFY/WITHDRAW/NONE；结构不唯一或标签无效则失败关闭。协议、阈值、文献
+  边界见 `METHOD_SEARCH_PIVOT_20261126.md`。这不是对 r1/r2 的重试或调 prompt，
+  也不证明方法新颖；仅在 3 例新 smoke 至少 2 例完整有效时，才按原门控进入
+  30 例定位/评分。只允许一个新 run，不看生成原文、不调参、不动 reserve。
+- 文献全文核读：LongMemEval §3.2、§4–5；StateMem §3、§5、§6.4；Zep §2.2.3。
+  StateMem 在 supersession 与 answer-time state wrapper 上与目标直接重叠，且
+  报告 length/cost matched control。因此 BM25+pairwise 当前仅定位实验/工程
+  基线，不能据此声称新颖；即使开发集出现信号，也仍需与 state-trace 强基线比较。
+- 远端截至 01:49 CST：B300 HEAD 仍为 `899b413`，GPU1 无 compute app、利用率 0、
+  空闲 274,114 MiB；cgroup anon 约 4.59 GB、`oom_kill=0`；无该探索活跃进程。
+  r1/r2 supervisor 与子进程均已结束。距离 10:30 CST 硬截止约 8 小时 41 分，
+  总体仍服从累计最多 10 GPU 小时、只用 GPU1 与 sdpa 的边界。

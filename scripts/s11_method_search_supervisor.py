@@ -96,7 +96,11 @@ def _preflight(args: argparse.Namespace) -> dict[str, Any]:
     if time.time() >= args.deadline_epoch:
         raise TimeoutError("hard deadline has already passed")
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("code_commit") != args.commit or manifest.get("taskbook_deadline_epoch") != args.deadline_epoch:
+    if (
+        manifest.get("code_commit") != args.commit
+        or manifest.get("taskbook_deadline_epoch") != args.deadline_epoch
+        or manifest.get("method") != args.method
+    ):
         raise RuntimeError("prepared run manifest does not match commit/deadline")
     return {
         "code_head": head,
@@ -177,6 +181,8 @@ def _run_phase(args: argparse.Namespace, phase: str, log_handle, started: float,
         args.commit,
         "--deadline-epoch",
         str(args.deadline_epoch),
+        "--method",
+        args.method,
         "--max-new-tokens",
         str(args.max_new_tokens),
         "--selfcheck-first",
@@ -237,6 +243,7 @@ def main() -> int:
     parser.add_argument("--model", required=True)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--deadline-epoch", type=int, required=True)
+    parser.add_argument("--method", choices=("global_link", "bm25_pairwise"), default="global_link")
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--selfcheck-first", type=int, default=5)
     args = parser.parse_args()
