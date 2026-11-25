@@ -56,10 +56,11 @@ def ideal_location(question: Question) -> dict[str, list[Ref]]:
         arrangement = question.notes.get("arrangement")
         if arrangement not in ("modify", "withdraw"):
             return {"upd": [], "old": []}
-        # Stage M deliberately moves the update into session 2, 3, or 4.
-        start = 1 if question.notes.get("m_stage") else 2
+        # Stage M moves the update; T last-8 collapses retained turns into one session.
+        last8 = question.notes.get("t_variant") == "ledger_last8"
+        start = 0 if last8 else 1 if question.notes.get("m_stage") else 2
         upd = _find_user(question, str(question.notes["event3"]), range(start, n_all))
-        old = _find_user(question, str(question.notes["event1"]), range(0, 2))
+        old = _find_user(question, str(question.notes["event1"]), range(0, min(2, n_all)))
         return {"upd": upd, "old": old}
     if question.source in (SOURCE_LONGMEM_ORACLE, SOURCE_LONGMEM_DISTRACTOR):
         upd: list[Ref] = []
