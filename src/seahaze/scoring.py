@@ -162,7 +162,7 @@ def generate_texts_shared_prefix(
             for messages, limit in zip(prompt_messages, token_limits, strict=True)
         ]
 
-    cache = DynamicCache()
+    cache = DynamicCache(config=getattr(model, "config", None))
     prefix_ids = torch.tensor([token_rows[0][:prefix_length]], dtype=torch.long, device=model.device)
     outputs: list[str] = []
     with torch.inference_mode():

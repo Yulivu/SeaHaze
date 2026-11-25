@@ -190,7 +190,7 @@ def score_prefixes(
     device = model.device
     cache = None
     if shared > 1:
-        cache = DynamicCache()
+        cache = DynamicCache(config=getattr(model, "config", None))
         ids = torch.tensor([seqs[0][2][:shared]], device=device)
         model(input_ids=ids, past_key_values=cache, use_cache=True, logits_to_keep=1)
     else:
@@ -199,7 +199,7 @@ def score_prefixes(
     for i, cand, ids_list, _plen, n in seqs:
         ids = torch.tensor([ids_list[shared:]], device=device)
         if cache is None:
-            run_cache = DynamicCache()
+            run_cache = DynamicCache(config=getattr(model, "config", None))
         elif can_crop:
             cache.crop(shared)
             run_cache = cache
@@ -318,7 +318,7 @@ def generate_combined(
     last: dict[str, torch.Tensor] = {}
     for name, text in prompts.items():
         row = tokenizer(text, add_special_tokens=False).input_ids
-        cache = DynamicCache()
+        cache = DynamicCache(config=getattr(model, "config", None))
         out = model(
             input_ids=torch.tensor([row], device=device),
             past_key_values=cache,
