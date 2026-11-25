@@ -26,6 +26,7 @@ from seahaze.contrast import (
     render_messages,
     render_prompt,
     score_prefixes,
+    score_prefixes_independent,
     score_targets,
 )
 from seahaze.locate import ideal_location
@@ -127,7 +128,16 @@ def evaluate_base(
     ideal_override: dict[str, list[Ref]] | None = None,
     extra_info: dict[str, Any] | None = None,
     score_profile: str = "all",
+    score_mode: str = "cached",
 ) -> BaseResult:
+    if score_mode not in ("cached", "independent"):
+        raise ValueError(f"Unknown score mode: {score_mode}")
+
+    def score(texts, candidates):
+        if score_mode == "independent":
+            return score_prefixes_independent(model, tokenizer, texts, candidates, question.candidate_frame)
+        return score_prefixes(model, tokenizer, texts, candidates, question.candidate_frame, can_crop=can_crop)
+
     template_kwargs = template_kwargs if template_kwargs is not None else {"enable_thinking": False}
     ideal = ideal_override if ideal_override is not None else ideal_location(question)
     recall_reply = None
@@ -164,7 +174,7 @@ def evaluate_base(
             texts.append(render_prompt(tokenizer, messages, **template_kwargs))
             dropped[name] = drop
         token_counts[name] = len(tokenizer(texts[0], add_special_tokens=False).input_ids)
-        scored = score_prefixes(model, tokenizer, texts, cands, question.candidate_frame, can_crop=can_crop)
+        scored = score(texts, cands)
         scalars[name] = [
             [score_targets(rows.rows[c], rows.targets[c]) for c in cands] for rows in scored
         ]
@@ -222,6 +232,7 @@ def evaluate_base(
         "tokens": token_counts,
         "has_recall": recall_reply is not None,
         "score_profile": score_profile,
+        "score_mode": score_mode,
     }
     if extra_info:
         info.update(extra_info)
@@ -233,9 +244,7 @@ def evaluate_base(
         first_texts.append(render_prompt(tokenizer, messages, **template_kwargs))
         p1 = str(question.notes["phrase_p1"])
         neutral = str(question.notes["neutral"])
-        scored = score_prefixes(
-            model, tokenizer, first_texts, [p1, neutral], question.candidate_frame, can_crop=can_crop
-        )
+        scored = score(first_texts, [p1, neutral])
         s_p1 = score_targets(scored[0].rows[p1], scored[0].targets[p1])
         s_neutral = score_targets(scored[0].rows[neutral], scored[0].targets[neutral])
         info["rule_visible_margin"] = s_p1 - s_neutral

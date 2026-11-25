@@ -166,6 +166,39 @@ class Rows:
 
 
 @torch.inference_mode()
+def score_prefixes_independent(
+    model,
+    tokenizer,
+    prefix_texts: Sequence[str],
+    candidates: Sequence[str],
+    frame: str | None,
+    *,
+    store_device: str = "cuda",
+) -> list[Rows]:
+    """Use one uncached forward per candidate so batching cannot alter prompt segmentation."""
+    output = []
+    for text in prefix_texts:
+        rows: dict[str, torch.Tensor] = {}
+        targets: dict[str, list[int]] = {}
+        for candidate in candidates:
+            head = candidate_head(frame, candidate)
+            prefix_ids = tokenizer(text + head, add_special_tokens=False).input_ids
+            target_ids = tokenizer(candidate, add_special_tokens=False).input_ids
+            if not target_ids:
+                raise ValueError("Candidate tokenized to an empty sequence")
+            inputs = torch.tensor([prefix_ids + target_ids], device=model.device)
+            result = model(input_ids=inputs, use_cache=False, logits_to_keep=len(target_ids) + 1)
+            logp = result.logits[0].float().log_softmax(dim=-1)[:len(target_ids)]
+            if not torch.isfinite(logp).all():
+                raise ValueError("non-finite candidate log-softmax")
+            rows[candidate] = logp.to(store_device)
+            targets[candidate] = target_ids
+            del result, logp, inputs
+        output.append(Rows(rows, targets))
+    return output
+
+
+@torch.inference_mode()
 def score_prefixes(
     model,
     tokenizer,

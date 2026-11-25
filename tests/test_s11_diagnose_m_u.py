@@ -5,7 +5,7 @@ import torch
 from transformers import Qwen3Config, Qwen3ForCausalLM
 
 from scripts.s11_diagnose_m_u import margin, max_difference, select_samples, uncached
-from seahaze.contrast import score_prefixes
+from seahaze.contrast import score_prefixes, score_prefixes_independent
 
 
 class CharTokenizer:
@@ -38,8 +38,12 @@ def test_uncached_candidate_rows_and_self_recheck_match_cached_scoring():
     candidates = ["new", "old"]
     first = uncached(model, tok, "a test context", candidates, "{c}")
     second = uncached(model, tok, "a test context", candidates, "{c}")
+    independent = score_prefixes_independent(
+        model, tok, ["a test context", "a different context"], candidates, "{c}", store_device="cpu"
+    )[0]
     cached = score_prefixes(model, tok, ["a test context"], candidates, "{c}", store_device="cpu")[0]
     assert max_difference(first, second, candidates) < 1e-6
+    assert max_difference(first, independent, candidates) < 1e-6
     assert max_difference(first, cached, candidates) < 1e-5
     assert margin(first, candidates) == pytest.approx(margin(cached, candidates), abs=1e-5)
     second.rows["new"] = second.rows["new"].clone()
