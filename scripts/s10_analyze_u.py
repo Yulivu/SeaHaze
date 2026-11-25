@@ -149,6 +149,66 @@ def folds(base_ids: list[str]) -> dict[str, str]:
     return {base: ("a" if index % 2 == 0 else "b") for index, base in enumerate(ids)}
 
 
+def boot_fold_mean(
+    groups: dict[str, list[int]], assignment: dict[str, str],
+    right: dict[str, list[int]] | None = None,
+) -> dict[str, Any]:
+    """Average held-out fold rates equally, resampling base IDs within each fold.
+
+    If right is provided, use the same resampled bases for a paired difference.
+    The interval is conditional on the already-selected fold parameters.
+    The pooled count and rate are reported separately; unequal fold sizes mean
+    the pooled rate is not necessarily the equal-fold mean.
+    """
+    if right is not None and (
+        set(groups) != set(right) or any(len(groups[base]) != len(right[base]) for base in groups)
+    ):
+        raise ValueError("paired groups or point counts differ")
+    ids = sorted(groups)
+    if any(base not in assignment or assignment[base] not in ("a", "b") for base in ids):
+        raise ValueError("missing fold assignment")
+    fold_ids = {fold: [base for base in ids if assignment[base] == fold] for fold in ("a", "b")}
+    if any(not members for members in fold_ids.values()):
+        raise ValueError("each fold must contain at least one base for this metric")
+
+    def rate(members: list[str], source: dict[str, list[int]]) -> float:
+        values = [value for base in members for value in source[base]]
+        if not values:
+            raise ValueError("fold contains no evaluation points")
+        return float(np.mean(values))
+
+    def statistic(members: list[str]) -> float:
+        value = rate(members, groups)
+        return value if right is None else value - rate(members, right)
+
+    fold_rates = {fold: statistic(members) for fold, members in fold_ids.items()}
+    rng = np.random.default_rng(SEED)
+    draws = np.empty((2, DRAWS))
+    for fold_index, fold in enumerate(("a", "b")):
+        members = fold_ids[fold]
+        masks = rng.integers(0, len(members), size=(DRAWS, len(members)))
+        for draw, sample in enumerate(masks):
+            draws[fold_index, draw] = statistic([members[int(index)] for index in sample])
+    distribution = draws.mean(axis=0)
+    left_points = sum(len(groups[base]) for base in ids)
+    result = {
+        "n_groups": len(ids),
+        "mean": float(np.mean(list(fold_rates.values()))),
+        "low": float(np.quantile(distribution, 0.025)),
+        "high": float(np.quantile(distribution, 0.975)),
+        "fold_means": fold_rates,
+        "fold_groups": {fold: len(members) for fold, members in fold_ids.items()},
+        "pooled_mean": statistic(ids),
+        "aggregation": "equal_fold_mean",
+    }
+    if right is None:
+        result["n_points"] = left_points
+    else:
+        result["n_left"] = left_points
+        result["n_right"] = sum(len(right[base]) for base in ids)
+    return result
+
+
 def train_test(
     points: list[dict[str, Any]], assignment: dict[str, str], held_out: str
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -202,8 +262,8 @@ def oof_evaluate(points: list[dict[str, Any]], family: str, loc: str) -> dict[st
     combined = combine_groups([groups_by_arr["modify"], groups_by_arr["withdraw"]])
     return {
         "folds": per_fold,
-        "oof": {arr: boot_rate(groups_by_arr[arr]) for arr in ARRANGEMENTS},
-        "combined_modify_withdraw": boot_rate(combined),
+        "oof": {arr: boot_fold_mean(groups_by_arr[arr], assignment) for arr in ARRANGEMENTS},
+        "combined_modify_withdraw": boot_fold_mean(combined, assignment),
         "groups": groups_by_arr,
     }
 
@@ -218,15 +278,14 @@ def oof_fixed(points: list[dict[str, Any]], config: str) -> dict[str, Any]:
                 groups_by_arr[arr].setdefault(base, []).extend(values)
     combined = combine_groups([groups_by_arr["modify"], groups_by_arr["withdraw"]])
     return {
-        "oof": {arr: boot_rate(groups_by_arr[arr]) for arr in ARRANGEMENTS},
-        "combined_modify_withdraw": boot_rate(combined),
+        "oof": {arr: boot_fold_mean(groups_by_arr[arr], assignment) for arr in ARRANGEMENTS},
+        "combined_modify_withdraw": boot_fold_mean(combined, assignment),
         "groups": groups_by_arr,
     }
 
 
 def fallback_comparison_groups(points: list[dict[str, Any]]) -> dict[str, list[int]]:
-    groups = oof_fixed(points, "amp|det|1.0")["groups"]
-    return combine_groups([groups["modify"], groups["withdraw"]])
+    return errors_for(points, "amp|det|1.0", ("modify", "withdraw"))
 
 
 def in_sample_best(points: list[dict[str, Any]], family: str, loc: str, baseline_hold: float) -> dict[str, Any]:
@@ -343,8 +402,10 @@ def main() -> int:
         infos = {base: info for base, info in infos.items() if base in effective}
     print(f"points={len(points)} bases={len(infos)} variants={args.variant_mode}", flush=True)
 
+    assignment = folds(sorted({p["base_id"] for p in points}))
     baseline_full = oof_fixed(points, "full")
     baseline_hold = baseline_full["oof"]["hold"]["mean"]
+    baseline_hold_in_sample = pooled_rate(errors_for(points, "full", ("hold",)))
     results: dict[str, Any] = {
         "data": {
             "rules": args.rules,
@@ -373,7 +434,7 @@ def main() -> int:
                 "combined_modify_withdraw": oof["combined_modify_withdraw"],
                 "folds": oof["folds"],
                 "groups": oof["groups"],
-                "in_sample": in_sample_best(points, family, loc, baseline_hold),
+                "in_sample": in_sample_best(points, family, loc, baseline_hold_in_sample),
             }
     for control in CONTROLS + [f"cad|none|{beta}" for beta in GRIDS["amp"]]:
         if not any(control in p["scores"] for p in points):
@@ -457,13 +518,13 @@ def main() -> int:
                     results["controls"][control_name]["groups"]["withdraw"],
                 ]
             )
-            diff = boot_paired(method_combined, control_groups)
+            diff = boot_fold_mean(method_combined, assignment, control_groups)
             results["U3"] = {
                 "status": "RUN",
                 "method": arm,
                 "control": control_name,
-                "method_rate": boot_rate(method_combined),
-                "control_rate": boot_rate(control_groups),
+                "method_rate": boot_fold_mean(method_combined, assignment),
+                "control_rate": boot_fold_mean(control_groups, assignment),
                 "paired_method_minus_control": diff,
                 "pass": bool(diff["high"] < 0),
             }
@@ -478,13 +539,13 @@ def main() -> int:
                 results["controls"][control_name]["groups"]["withdraw"],
             ]
         )
-        diff = boot_paired(fallback_combined, control_groups)
+        diff = boot_fold_mean(fallback_combined, assignment, control_groups)
         results["U3"] = {
             "status": "NOT_APPLICABLE_U1_FAIL",
             "method": "amp|det|1.0",
             "control": control_name,
-            "method_rate": boot_rate(fallback_combined),
-            "control_rate": boot_rate(control_groups),
+            "method_rate": boot_fold_mean(fallback_combined, assignment),
+            "control_rate": boot_fold_mean(control_groups, assignment),
             "paired_method_minus_control": diff,
             "fallback_comparison_pass": bool(diff["high"] < 0),
             "pass": False,
