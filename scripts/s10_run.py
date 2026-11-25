@@ -61,6 +61,7 @@ def main() -> int:
     ap.add_argument("--model", required=True)
     ap.add_argument("--detector-model", default=None, help="Qwen3-8B path for the detector (default: --model)")
     ap.add_argument("--detector-file", default=None, help="reuse a detector JSONL from another run")
+    ap.add_argument("--skip-detector", action="store_true", help="require --detector-file to cover every question")
     ap.add_argument("--questions", required=True)
     ap.add_argument("--source", required=True, choices=sorted(SOURCE_ALIASES))
     ap.add_argument("--out", required=True)
@@ -94,20 +95,31 @@ def main() -> int:
     print(f"[s10] source={args.source} total={len(questions)} done={len(done)} todo={len(todo)}", flush=True)
 
     model, tokenizer = load_model_and_tokenizer(args.model, local_files_only=True, device_map={"": 0})
-    det_model, det_tok = model, tokenizer
-    if args.detector_model and args.detector_model != args.model:
-        det_model, det_tok = load_model_and_tokenizer(args.detector_model, local_files_only=True, device_map={"": 0})
-    generate = make_generate(det_model, det_tok)
+    generate = None
+    if not args.skip_detector:
+        det_model, det_tok = model, tokenizer
+        if args.detector_model and args.detector_model != args.model:
+            det_model, det_tok = load_model_and_tokenizer(
+                args.detector_model, local_files_only=True, device_map={"": 0}
+            )
+        generate = make_generate(det_model, det_tok)
     prompt_cache: dict = {}
     started = time.time()
     for index, question in enumerate(todo):
         if question.question_id not in det_cache:
+            if args.skip_detector:
+                raise RuntimeError(f"missing detector entry for {question.question_id}")
             det = detect_for(question, det_tok, generate, prompt_cache)
             det_cache[question.question_id] = det
             if not args.detector_file:
                 write_jsonl_line(
                     det_path,
-                    {"base_id": question.question_id, "upd": det["upd"], "old": det["old"], "ideal": ideal_location(question)},
+                    {
+                        "base_id": question.question_id,
+                        "upd": det["upd"],
+                        "old": det["old"],
+                        "ideal": ideal_location(question),
+                    },
                 )
         if args.only_detector:
             continue
@@ -124,7 +136,11 @@ def main() -> int:
         cuda_cleanup()
         elapsed = time.time() - started
         peak = torch.cuda.max_memory_allocated() / 2**30
-        print(f"[s10] {index + 1}/{len(todo)} {question.question_id} elapsed={elapsed:.0f}s peak={peak:.1f}GiB", flush=True)
+        print(
+            f"[s10] {index + 1}/{len(todo)} {question.question_id} "
+            f"elapsed={elapsed:.0f}s peak={peak:.1f}GiB",
+            flush=True,
+        )
     print("[s10] finished", flush=True)
     return 0
 

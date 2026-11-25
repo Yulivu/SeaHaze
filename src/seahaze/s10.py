@@ -43,7 +43,12 @@ SOURCE_ALIASES = {
 
 def point_variants(question: Question) -> list[Question]:
     if question.source == SOURCE_RULES:
-        return rule_trigger_variants(question, include_original=True)
+        variants = rule_trigger_variants(question, include_original=True)
+        wanted = question.notes.get("trigger_set")
+        if wanted:
+            allowed = set(wanted)
+            variants = [variant for variant in variants if variant.notes.get("trigger_variant") in allowed]
+        return variants
     variant = Question(**{**question.__dict__, "notes": {**question.notes, "trigger_variant": "original"}})
     return [variant]
 
@@ -208,11 +213,15 @@ def evaluate_base(
         info.update(extra_info)
     if question.source == SOURCE_RULES:
         first_texts = []
-        messages, _ = render_messages(variants[0], CtxSpec(sessions="first"), tokenizer, template_kwargs=template_kwargs)
+        messages, _ = render_messages(
+            variants[0], CtxSpec(sessions="first"), tokenizer, template_kwargs=template_kwargs
+        )
         first_texts.append(render_prompt(tokenizer, messages, **template_kwargs))
         p1 = str(question.notes["phrase_p1"])
         neutral = str(question.notes["neutral"])
-        scored = score_prefixes(model, tokenizer, first_texts, [p1, neutral], question.candidate_frame, can_crop=can_crop)
+        scored = score_prefixes(
+            model, tokenizer, first_texts, [p1, neutral], question.candidate_frame, can_crop=can_crop
+        )
         s_p1 = score_targets(scored[0].rows[p1], scored[0].targets[p1])
         s_neutral = score_targets(scored[0].rows[neutral], scored[0].targets[neutral])
         info["rule_visible_margin"] = s_p1 - s_neutral
