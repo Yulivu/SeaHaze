@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -20,6 +21,7 @@ from seahaze.locate import detect_old, detect_updates, ideal_location
 from seahaze.modeling import load_model_and_tokenizer
 from seahaze.persistence import read_questions
 from seahaze.s10 import SOURCE_ALIASES, cuda_cleanup, evaluate_base, write_jsonl_line
+from seahaze.s11_archive import RowArchive
 
 
 def _done(path: Path) -> set[str]:
@@ -85,11 +87,22 @@ def main() -> int:
     ap.add_argument("--no-crop", action="store_true", help="deep-copy caches instead of cropping")
     ap.add_argument("--only-detector", action="store_true")
     ap.add_argument("--full-grid", action="store_true", help="also compute unrequested T memory combinations")
+    ap.add_argument("--score-mode", choices=("cached", "independent"), default="cached")
+    ap.add_argument("--selfcheck-first", type=int, default=5, help="number of initial bases to freshly recheck")
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
 
+    if args.score_mode == "independent" and args.selfcheck_first < 5:
+        ap.error("independent runs must recheck at least five bases (or all available smoke-test bases)")
+    if args.score_mode == "independent" and args.only_detector:
+        ap.error("independent scoring is not applicable to detector-only runs")
     out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
+    if args.score_mode == "independent":
+        os.umask(0o077)
+        out.mkdir(mode=0o700, parents=True, exist_ok=False)
+        (out / "full_vocab_rows").mkdir(mode=0o700)
+    else:
+        out.mkdir(parents=True, exist_ok=True)
     source = SOURCE_ALIASES[args.source]
     questions = [q for q in read_questions(Path(args.questions)) if q.source == source]
     if args.limit:
@@ -140,6 +153,9 @@ def main() -> int:
                 )
         if args.only_detector:
             continue
+        archive = None
+        if args.score_mode == "independent":
+            archive = RowArchive(out / "full_vocab_rows", question.question_id, verify=index < args.selfcheck_first)
         result = evaluate_base(
             model,
             tokenizer,
@@ -149,6 +165,9 @@ def main() -> int:
             do_recall=not args.no_recall,
             can_crop=not args.no_crop,
             score_profile="all" if args.full_grid or not args.no_recall else memory_score_profile(question),
+            score_mode=args.score_mode,
+            row_archive=archive,
+            enforce_selfchecks=args.score_mode == "independent",
         )
         write_jsonl_line(result_path, {"points": result.points, "info": result.info})
         cuda_cleanup()

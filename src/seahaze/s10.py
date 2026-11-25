@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -129,9 +130,13 @@ def evaluate_base(
     extra_info: dict[str, Any] | None = None,
     score_profile: str = "all",
     score_mode: str = "cached",
+    row_archive=None,
+    enforce_selfchecks: bool = False,
 ) -> BaseResult:
     if score_mode not in ("cached", "independent"):
         raise ValueError(f"Unknown score mode: {score_mode}")
+    if row_archive is not None and score_mode != "independent":
+        raise ValueError("row archive requires independent scoring")
 
     def score(texts, candidates):
         if score_mode == "independent":
@@ -175,6 +180,8 @@ def evaluate_base(
             dropped[name] = drop
         token_counts[name] = len(tokenizer(texts[0], add_special_tokens=False).input_ids)
         scored = score(texts, cands)
+        if row_archive is not None:
+            row_archive.save(name, texts, cands, question.candidate_frame, scored, model, tokenizer)
         scalars[name] = [
             [score_targets(rows.rows[c], rows.targets[c]) for c in cands] for rows in scored
         ]
@@ -194,6 +201,25 @@ def evaluate_base(
 
     points: list[dict[str, Any]] = []
     for vi, variant in enumerate(variants):
+        if enforce_selfchecks:
+            for c in cands:
+                full = stored["full"][vi].rows[c]
+                target = targets[c]
+                baseline = score_targets(full, target)
+                upd = stored.get("noupd_det", stored["full"])[vi].rows[c]
+                old = stored.get("noold_det", stored["full"])[vi].rows[c]
+                contexts = {"full": full, "noupd_det": upd, "noold_det": old}
+                identical = {"full": full, "noupd_det": full, "noold_det": full}
+                checks = [
+                    ("amp|det|0.0", contexts), ("sub|det|0.0", contexts),
+                    ("both|det|0.0|0.0", contexts), ("ada|det|0.0", contexts),
+                    ("amp|det|8.0", identical), ("sub|det|2.0", identical),
+                    ("both|det|4.0|1.0", identical), ("ada|det|16.0", identical),
+                ]
+                for check_name, ctx in checks:
+                    value = score_targets(combine(check_name, ctx), target)
+                    if not math.isfinite(value) or abs(value - baseline) >= 1e-3:
+                        raise ValueError(f"combination self-check failed: {check_name}")
         record_scores: dict[str, list[float]] = {}
         for config in names:
             ctx = {n: [stored[n][vi].rows[c] for c in cands] for n in config_needs(config)}
@@ -207,6 +233,14 @@ def evaluate_base(
                 continue
             record_scores[f"ctx|{name}"] = values[vi]
         record_scores["full"] = scalars["full"][vi]
+        if enforce_selfchecks:
+            if any(not math.isfinite(value) for pair in record_scores.values() for value in pair):
+                raise ValueError("non-finite result score")
+            for config in names:
+                if all(n == "full" or aliases.get(n) == "full" for n in config_needs(config)):
+                    pair = zip(record_scores[config], record_scores["full"], strict=True)
+                    if any(abs(a - b) >= 1e-3 for a, b in pair):
+                        raise ValueError(f"identical-context self-check failed: {config}")
         points.append(
             {
                 "source": question.source,
@@ -245,9 +279,17 @@ def evaluate_base(
         p1 = str(question.notes["phrase_p1"])
         neutral = str(question.notes["neutral"])
         scored = score(first_texts, [p1, neutral])
+        if row_archive is not None:
+            row_archive.save(
+                "first_visible", first_texts, [p1, neutral], question.candidate_frame, scored, model, tokenizer
+            )
         s_p1 = score_targets(scored[0].rows[p1], scored[0].targets[p1])
         s_neutral = score_targets(scored[0].rows[neutral], scored[0].targets[neutral])
         info["rule_visible_margin"] = s_p1 - s_neutral
+    if row_archive is not None:
+        info["row_archive"] = row_archive.metadata()
+    if enforce_selfchecks:
+        info["selfchecks_1_2"] = "PASS"
     return BaseResult(points, info)
 
 
