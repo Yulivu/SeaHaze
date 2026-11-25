@@ -73,7 +73,7 @@ def validate(smoke: Path, verify: Path) -> dict:
 
 
 def main():
-    parser = argparse.Argument.ArgumentParser()
+    parser = argparse.ArgumentParser()
     parser.add_argument("--smoke-dir", type=Path, required=True)
     parser.add_argument("--verify-dir", type=Path, required=True)
     args = parser.parse_args()

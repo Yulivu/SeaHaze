@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 
 import pytest
 import torch
@@ -39,3 +41,10 @@ def test_smoke_gate_rejects_a_failed_diagnostic(tmp_path):
     (verify / "summary.json").write_text(json.dumps({"all_pass": False, "results": []}))
     with pytest.raises(ValueError, match="diagnostic incomplete"):
         validate(smoke, verify)
+
+
+def test_smoke_gate_cli_runs():
+    result = subprocess.run([sys.executable, "-m", "scripts.s11_smoke_gate", "--help"],
+                            capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+    assert "--smoke-dir" in result.stdout
