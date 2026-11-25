@@ -300,6 +300,18 @@ def repeated_trigram_share(ids: Sequence[int]) -> float:
     return 1.0 - len(set(grams)) / len(grams)
 
 
+def generation_eos_ids(tokenizer) -> set[int]:
+    """Only treat registered special tokens as terminators, not arbitrary vocabulary IDs."""
+    eos = {tokenizer.eos_token_id} if isinstance(tokenizer.eos_token_id, int) else set()
+    special_tokens = set(tokenizer.all_special_tokens)
+    for token in ("<|im_end|>", "<|endoftext|>", "</s>"):
+        if token in special_tokens:
+            tid = tokenizer.convert_tokens_to_ids(token)
+            if isinstance(tid, int) and tid >= 0:
+                eos.add(tid)
+    return eos
+
+
 @torch.inference_mode()
 def generate_combined(
     model,
@@ -327,11 +339,7 @@ def generate_combined(
         )
         caches[name] = cache
         last[name] = out.logits[0, -1].float().log_softmax(-1)
-    eos = {tokenizer.eos_token_id}
-    for extra in ("<|im_end|>", "<|endoftext|>", "</s>"):
-        tid = tokenizer.convert_tokens_to_ids(extra)
-        if isinstance(tid, int) and tid >= 0:
-            eos.add(tid)
+    eos = generation_eos_ids(tokenizer)
     chosen: list[int] = []
     full_lp: list[float] = []
     for _ in range(max_new_tokens):
