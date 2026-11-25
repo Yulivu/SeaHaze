@@ -26,7 +26,13 @@ def natural_update(arrangement: str, current_answer: str) -> str:
 def build(question: Question) -> Question:
     updated = copy.deepcopy(question)
     event3 = str(question.notes["event3"])
-    phrase = natural_update(str(question.notes["arrangement"]), question.current_answer)
+    arrangement = str(question.notes["arrangement"])
+    if arrangement == "hold":
+        if event3:
+            raise ValueError(f"Hold question unexpectedly has an update message: {question.question_id}")
+        updated.notes = {**updated.notes, "t_variant": "natural_role"}
+        return updated
+    phrase = natural_update(arrangement, question.current_answer)
     replacements = 0
     acknowledgements_removed = 0
     for session in updated.all_sessions[2:]:
