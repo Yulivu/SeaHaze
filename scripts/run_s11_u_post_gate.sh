@@ -19,7 +19,8 @@ while true; do
   current=$(ps -p "$WRAPPER_PID" -o lstart= || true)
   [[ -z "$current" ]] && break
   [[ "$current" == "$start" ]] || { echo '[post-u] wrapper PID reused; inspect' >&2; exit 1; }
-  status=$(ps -p "$WRAPPER_PID" -o stat= | awk '{print $1}')
+  status=$(ps -p "$WRAPPER_PID" -o stat= | awk '{print $1}' || true)
+  [[ -z "$status" ]] && break
   [[ "$status" == Z* ]] && break
   [[ "$status" != T* ]] || { echo '[post-u] wrapper stopped; inspect' >&2; exit 1; }
   sleep 15
