@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.s10_build_t_ledger import LEDGER_PROMPT, _append_verified, _last_eight, select_questions
+from scripts.s10_build_t_ledger import LEDGER_PROMPT, _append_verified, _last_eight, _load_cache, select_questions
 from seahaze.constants import SOURCE_LONGMEM_ORACLE
 from seahaze.locate import ideal_location
 from seahaze.schema import Message, Question, Session
@@ -8,6 +8,14 @@ from seahaze.schema import Message, Question, Session
 
 def test_ledger_prompt_matches_supplement():
     assert "replace items that were changed" in LEDGER_PROMPT
+
+
+def test_ledger_cache_does_not_append_after_incomplete_line(tmp_path):
+    path = tmp_path / "cache.jsonl"
+    path.write_text('{"key":"a","ledger":"b"}', encoding="utf-8")
+    with pytest.raises(ValueError, match="incomplete final cache line"):
+        _load_cache(path)
+    assert path.read_text(encoding="utf-8") == '{"key":"a","ledger":"b"}'
 
 
 def test_ledger_jsonl_resume_preserves_prefix_and_rejects_partial(tmp_path):

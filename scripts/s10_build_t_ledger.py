@@ -45,9 +45,14 @@ def _load_cache(path: Path) -> dict[str, str]:
     cache: dict[str, str] = {}
     if not path.exists():
         return cache
-    for line in path.read_text(encoding="utf-8").splitlines():
+    raw = path.read_text(encoding="utf-8")
+    if raw and not raw.endswith("\n"):
+        raise ValueError(f"incomplete final cache line; preserve and inspect {path}")
+    for line in raw.splitlines():
         if line.strip():
             row = json.loads(line)
+            if str(row["key"]) in cache and cache[str(row["key"])] != str(row["ledger"]):
+                raise ValueError(f"conflicting cached ledgers in {path}")
             cache[str(row["key"])] = str(row["ledger"])
     return cache
 

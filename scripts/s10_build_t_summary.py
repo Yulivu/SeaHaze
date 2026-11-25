@@ -57,13 +57,15 @@ def main() -> None:
     cache_path = args.out_dir / "summary_cache.jsonl"
     cache = {}
     if cache_path.exists():
-        with cache_path.open(encoding="utf-8") as handle:
-            for line in handle:
-                if line.strip():
-                    row = json.loads(line)
-                    if row["key"] in cache and cache[row["key"]] != row["summary"]:
-                        raise ValueError("conflicting cached summaries")
-                    cache[row["key"]] = row["summary"]
+        raw = cache_path.read_text(encoding="utf-8")
+        if raw and not raw.endswith("\n"):
+            raise ValueError(f"incomplete final cache line; preserve and inspect {cache_path}")
+        for line in raw.splitlines():
+            if line.strip():
+                row = json.loads(line)
+                if row["key"] in cache and cache[row["key"]] != row["summary"]:
+                    raise ValueError("conflicting cached summaries")
+                cache[row["key"]] = row["summary"]
     model, tokenizer = load_model_and_tokenizer(args.model, local_files_only=True, device_map={"": 0})
     summaries = {}
     with cache_path.open("a", encoding="utf-8") as handle:
