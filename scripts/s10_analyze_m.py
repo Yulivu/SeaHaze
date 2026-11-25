@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""Analyze completed stage M, with cluster bootstrap and explicit validity checks.
-
-Pass a separate corrected rerun for session-2 update rows; raw JSONL is never edited.
-"""
+"""Analyze a corrected, completed stage M with cluster bootstrap and validity checks."""
 
 from __future__ import annotations
 
@@ -87,6 +84,34 @@ def score_error(point: dict, name: str) -> tuple[int, float]:
     return int(margin <= 0), margin
 
 
+def validate_questions(questions: list[dict]) -> None:
+    if len(questions) != 360:
+        raise ValueError(f"expected 360 constructed M questions, found {len(questions)}")
+    identifiers = set()
+    for q in questions:
+        identifier = q["question_id"]
+        match = PATTERN.fullmatch(identifier)
+        if not match or identifier in identifiers:
+            raise ValueError(f"invalid or duplicate M question {identifier}")
+        identifiers.add(identifier)
+        k, pos = int(match.group(2)), int(match.group(3))
+        notes = q["notes"]
+        if notes["m_k"] != k or notes["m_position"] != pos:
+            raise ValueError(f"cell label mismatch: {identifier}")
+        sessions = q["old_sessions"] + q["new_sessions"]
+        old = [i for i, x in enumerate(sessions[0]["messages"])
+               if x["role"] == "user" and x["content"] == notes["event1"]]
+        updates = [(s, i) for s, session in enumerate(sessions) for i, x in enumerate(session["messages"])
+                   if x["role"] == "user" and x["content"] == notes["event3"]]
+        demos = [[i for i, x in enumerate(sessions[s]["messages"])
+                  if x["role"] == "user" and x["content"] == notes["trigger"]] for s in (0, 1)]
+        if (len(old) != 1 or len(updates) != 1 or updates[0][0] != pos
+                or any(len(group) != k // 2 for group in demos)
+                or any(i < old[0] for i in demos[0])
+                or (pos == 1 and any(i > updates[0][1] for i in demos[1]))):
+            raise ValueError(f"invalid demonstration or update placement: {identifier}")
+
+
 def analyze(original: list[dict], repaired: list[dict], u_rows: list[dict], analysis: dict) -> dict:
     indexed = {}
     for row in original:
@@ -104,19 +129,25 @@ def analyze(original: list[dict], repaired: list[dict], u_rows: list[dict], anal
             raise ValueError(f"repair still missing ideal update: {identifier}")
         repaired_ids.add(identifier)
         indexed[identifier] = row
-    if len(indexed) != 360 or len(repaired_ids) != 120:
-        raise ValueError(f"incomplete data: {len(indexed)}/360 rows, {len(repaired_ids)}/120 repairs")
+    if len(indexed) != 360 or len(repaired_ids) not in (0, 120):
+        raise ValueError(f"incomplete data: {len(indexed)}/360 rows, {len(repaired_ids)} repairs")
     assignment = fold_assignment(analysis)
+    m_bases = {PATTERN.fullmatch(identifier).group(1) for identifier in indexed if PATTERN.fullmatch(identifier)}
+    excluded = m_bases - set(assignment)
+    # These bases were not used to select U parameters, so either fold is held out for them.
+    for i, base in enumerate(sorted(excluded)):
+        assignment[base] = "a" if i % 2 == 0 else "b"
     u = {row["info"]["base_id"]: row for row in u_rows}
     records = []
     margins = []
     flips = 0
-    excluded = set()
     for identifier, row in sorted(indexed.items()):
         match = PATTERN.fullmatch(identifier)
         if not match or len(row["points"]) != 1:
             raise ValueError(f"bad stage M record: {identifier}")
         base, k, pos = match.group(1), int(match.group(2)), int(match.group(3))
+        if len(row["info"]["ideal_upd"]) != 1 or row["info"]["ideal_upd"][0][0] != pos:
+            raise ValueError(f"missing or incorrect ideal update: {identifier}")
         point = row["points"][0]
         full_error, full_margin = score_error(point, "full")
         if k == 0 and pos == 2 and base in u:
@@ -125,9 +156,6 @@ def analyze(original: list[dict], repaired: list[dict], u_rows: list[dict], anal
                 u_error, u_margin = score_error(up, "full")
                 margins.append(abs(full_margin - u_margin))
                 flips += full_error != u_error
-        if base not in assignment:
-            excluded.add(base)
-            continue
         record = {"base": base, "k": k, "position": pos, "arrangement": point["arrangement"], "full": full_error}
         for arm in ARMS:
             parameter = analysis["methods"][arm]["folds"][assignment[base]]["selected"]["param"]
@@ -161,8 +189,8 @@ def analyze(original: list[dict], repaired: list[dict], u_rows: list[dict], anal
         "self_check_k0_p2": check,
         "notes": ["Intervals bootstrap whole base dialogues 1000 times, seed 20261122.",
                   "OOF parameters reuse the U held-out fold for each effective base.",
-                  "Bases not in the U effective fold assignment are excluded, not assigned in-sample."],
-        "excluded_not_in_u_effective_folds": sorted(excluded),
+                  "Bases outside U effective folds were never used to select parameters; assigned alternately."],
+        "bases_not_in_u_effective_folds": sorted(excluded),
         "repaired_session2_rows": len(repaired_ids),
         "cells": cells,
         "slopes_log1p_k": trends,
@@ -172,12 +200,14 @@ def analyze(original: list[dict], repaired: list[dict], u_rows: list[dict], anal
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--original", type=Path, required=True)
-    parser.add_argument("--repaired", type=Path, required=True)
+    parser.add_argument("--repaired", type=Path, default=None)
+    parser.add_argument("--questions", type=Path, required=True)
     parser.add_argument("--u-rules", type=Path, required=True)
     parser.add_argument("--u-analysis", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    result = analyze(rows(args.original), rows(args.repaired), rows(args.u_rules),
+    validate_questions(rows(args.questions))
+    result = analyze(rows(args.original), rows(args.repaired) if args.repaired else [], rows(args.u_rules),
                      json.loads(args.u_analysis.read_text(encoding="utf-8")))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     if args.out.exists():

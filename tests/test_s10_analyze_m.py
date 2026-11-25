@@ -20,7 +20,7 @@ def test_stage_m_bootstrap_analysis_and_self_check(monkeypatch):
                 scores = {"full": [-1 if k == 6 else 1, 0]}
                 scores.update({m.config(arm, [1, 1] if arm.startswith("both") else 1): [1, 0]
                                for arm in m.ARMS})
-                row = {"info": {"base_id": f"{base}-m-k{k}-p{pos}", "ideal_upd": []},
+                row = {"info": {"base_id": f"{base}-m-k{k}-p{pos}", "ideal_upd": [[pos, 0]]},
                        "points": [{"variant": "paraphrase-1", "arrangement": arrangement, "scores": scores}]}
                 original.append(row)
                 if pos == 1:
