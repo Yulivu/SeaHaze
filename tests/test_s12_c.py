@@ -18,6 +18,7 @@ from scripts.s12_c import (
     _choose_steer_m,
     _condition_vectors,
     _fluency_score,
+    _fluency_score_from_token_ids,
     _generation_tasks,
     _llm_judge,
     _run_judging,
@@ -25,6 +26,7 @@ from scripts.s12_c import (
     _selected_m_blockers,
     _spearman_correlation,
     _test_conditions,
+    _trim_generated_tokens,
     _validate_calibration_judgments,
     _validate_calibration_raw,
     append_private_jsonl,
@@ -442,6 +444,53 @@ def test_fluency_logprob_scores_reply_tokens_against_base_prefix() -> None:
             return SimpleNamespace(logits=logits)
 
     value = _fluency_score(FakeModel(), FakeTokenizer(), make_point("f", "C", 1), "xy", torch)
+    expected = 2.0 - math.log(math.exp(2.0) + 4.0)
+    assert value == pytest.approx(expected)
+
+
+def test_generated_token_trim_removes_batch_padding_after_eos() -> None:
+    actual_ids, text_ids, ended_with_eos = _trim_generated_tokens([7, 8, 99, 99, 99], {99})
+    assert actual_ids == [7, 8, 99]
+    assert text_ids == [7, 8]
+    assert ended_with_eos is True
+    assert _trim_generated_tokens([7, 8], {99}) == ([7, 8], [7, 8], False)
+
+
+def test_fluency_scores_exact_generated_token_ids_including_eos() -> None:
+    class FakeTokenizer:
+        class Encoding(dict):
+            @property
+            def input_ids(self):
+                return self["input_ids"]
+
+        def apply_chat_template(self, messages, **kwargs):
+            return "P"
+
+        def __call__(self, text, **kwargs):
+            assert text == "P"
+            return self.Encoding(
+                {
+                    "input_ids": torch.tensor([[0]]),
+                    "attention_mask": torch.ones((1, 1), dtype=torch.long),
+                }
+            )
+
+    class FakeModel:
+        def __init__(self):
+            self.parameter = torch.nn.Parameter(torch.zeros(1))
+
+        def parameters(self):
+            return iter([self.parameter])
+
+        def __call__(self, input_ids, **kwargs):
+            assert input_ids.tolist() == [[0, 1, 2]]
+            assert kwargs["logits_to_keep"] == 3
+            logits = torch.zeros((1, 3, 5))
+            logits[0, 0, 1] = 2.0
+            logits[0, 1, 2] = 2.0
+            return SimpleNamespace(logits=logits)
+
+    value = _fluency_score_from_token_ids(FakeModel(), FakeTokenizer(), make_point("f", "C", 1), [1, 2], torch)
     expected = 2.0 - math.log(math.exp(2.0) + 4.0)
     assert value == pytest.approx(expected)
 

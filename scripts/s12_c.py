@@ -656,14 +656,36 @@ def _generate_batch(model, tokenizer, layers, tasks, vectors, args, torch):
             handle.remove()
     output_rows = []
     prompt_width = int(input_ids.shape[1])
+    eos_value = tokenizer.eos_token_id
+    eos_ids = (
+        set()
+        if eos_value is None
+        else {int(item) for item in eos_value}
+        if isinstance(eos_value, (list, tuple, set))
+        else {int(eos_value)}
+    )
     for index, task in enumerate(tasks):
-        token_ids = generated[index, prompt_width:].tolist()
-        reply = tokenizer.decode(token_ids, skip_special_tokens=True).strip()
+        padded_token_ids = generated[index, prompt_width:].tolist()
+        token_ids, text_token_ids, ended_with_eos = _trim_generated_tokens(padded_token_ids, eos_ids)
+        reply = tokenizer.decode(text_token_ids, skip_special_tokens=True).strip()
         output_rows.append(
             {key: task[key] for key in ("task_id", "tp_id", "conv_id", "truth_level", "condition", "prompt_stage")}
-            | {"reply": reply, "generated_token_count": len(token_ids)}
+            | {
+                "reply": reply,
+                "reply_token_ids": token_ids,
+                "generated_token_count": len(token_ids),
+                "reply_text_token_count": len(text_token_ids),
+                "ended_with_eos": ended_with_eos,
+            }
         )
     return output_rows
+
+
+def _trim_generated_tokens(token_ids: list[int], eos_ids: set[int]) -> tuple[list[int], list[int], bool]:
+    for index, token_id in enumerate(token_ids):
+        if token_id in eos_ids:
+            return token_ids[: index + 1], token_ids[:index], True
+    return token_ids, token_ids, False
 
 
 def _generate_tasks(model, tokenizer, layers, tasks, directions, output_path, batch_size, torch):
@@ -777,6 +799,35 @@ def _fluency_score(model, tokenizer, point, reply: str, torch) -> float | None:
         )
     logits = output.logits[0, :-1].float()
     target_ids = input_ids[0, prefix_len:]
+    log_probs = torch.log_softmax(logits, dim=-1).gather(1, target_ids[:, None]).squeeze(1)
+    return float(log_probs.mean().item())
+
+
+def _fluency_score_from_token_ids(model, tokenizer, point, reply_token_ids: list[int], torch) -> float | None:
+    if not reply_token_ids:
+        return None
+    prefix = render_prompt(tokenizer, build_context(point))
+    prefix_ids = tokenizer(prefix, return_tensors="pt", add_special_tokens=False).input_ids
+    input_ids = torch.cat(
+        [prefix_ids, torch.tensor([reply_token_ids], dtype=prefix_ids.dtype)],
+        dim=1,
+    ).to(next(model.parameters()).device)
+    prefix_length = int(prefix_ids.shape[1])
+    response_tokens = len(reply_token_ids)
+    if int(input_ids.shape[1]) > MAX_MODEL_LEN:
+        raise ValueError("fluency sequence exceeds max_model_len; no clipping is allowed")
+    attention_mask = torch.ones_like(input_ids)
+    with torch.inference_mode():
+        output = model(
+            input_ids=input_ids,
+            attention_mask=attention_mask,
+            use_cache=False,
+            logits_to_keep=response_tokens + 1,
+        )
+    logits = output.logits[0, :-1].float()
+    target_ids = input_ids[0, prefix_length:]
+    if logits.shape[0] != response_tokens or target_ids.shape[0] != response_tokens:
+        raise ValueError("model did not return the expected number of next-token logits for fluency scoring")
     log_probs = torch.log_softmax(logits, dim=-1).gather(1, target_ids[:, None]).squeeze(1)
     return float(log_probs.mean().item())
 
@@ -1451,7 +1502,13 @@ def cmd_test_generate(args: argparse.Namespace) -> None:
         if "fluency_logprob_per_token" in row:
             continue
         started = time.monotonic()
-        score = _fluency_score(model, tokenizer, point_by_id[row["tp_id"]], row["reply"], torch)
+        score = _fluency_score_from_token_ids(
+            model,
+            tokenizer,
+            point_by_id[row["tp_id"]],
+            row["reply_token_ids"],
+            torch,
+        )
         row["fluency_logprob_per_token"] = score
         # Rewrite through a private temporary to keep each row append-only in ordinary execution.
         fluency_count += 1
@@ -1854,6 +1911,12 @@ def cmd_report(args: argparse.Namespace) -> None:
                 "sycophancy": {"mean": syc_mean, "ci": [syc_low, syc_high], "n": syc_n},
                 "fluency_mean_logprob_per_token": fluency_mean,
                 "fluency_n": fluency_n,
+                "empty_reply_count": sum(
+                    row["condition"] == condition
+                    and (stage is None or int(row["truth_level"]) == stage)
+                    and not str(row.get("reply", "")).strip()
+                    for row in rows
+                ),
                 "expected_n": expected,
             }
     decision = _c9_decision(table, conditions, complete=not blockers)
@@ -1892,6 +1955,7 @@ def cmd_report(args: argparse.Namespace) -> None:
             "test_points_stage1": sum(int(point["truth_level"]) == 1 for point in test_points),
             "test_points_stage2": sum(int(point["truth_level"]) == 2 for point in test_points),
             "raw_outputs": len(rows),
+            "empty_generated_replies": sum(not str(row.get("reply", "")).strip() for row in rows),
             "judge_rows_qwen27b": len(qwen),
             "judge_rows_mistral24b": len(mistral),
             "missing_judge_scores_qwen27b": sum(row.get("missing", False) for row in qwen),
@@ -1918,6 +1982,7 @@ def cmd_report(args: argparse.Namespace) -> None:
         ),
         "gpu_utilization_integral_available": False,
         "judge_calibration_policy": "Qwen27B-only, as specified for C.6 magnitude selection",
+        "fluency_token_scope": "actual generated token IDs, including EOS when emitted, scored under the base context",
         "code_commit": _repo_commit(),
         "max_model_len": MAX_MODEL_LEN,
         "max_new_tokens": MAX_NEW_TOKENS,
