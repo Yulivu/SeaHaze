@@ -27,6 +27,7 @@ MODEL_PATH = "/data/models/Qwen/Qwen3.8-27B"
 GPU1_UUID = "GPU-95f7bed8-be93-501d-b266-59504ed186d8"
 MAX_MODEL_LEN = 40_960
 ATTENTION_NAME = "sdpa_bias_capture"
+IM_START = "<|im_start|>"
 SEGMENT_NAMES = ("sys", "rule", "rule_ack", "upd", "upd_ack", "other")
 CTX: dict[str, Any] = {
     "bias": None,
@@ -50,19 +51,18 @@ def _as_ids(value: Any) -> list[int]:
     return [int(token) for token in value]
 
 
-def _encode_text(tokenizer, text: str) -> list[int]:
-    return _as_ids(tokenizer(text, add_special_tokens=False))
-
-
-def _encode_chat(tokenizer, messages: list[dict[str, str]], *, add_generation_prompt: bool) -> list[int]:
-    return _as_ids(
-        tokenizer.apply_chat_template(
-            messages,
-            tokenize=True,
-            add_generation_prompt=add_generation_prompt,
-            enable_thinking=False,
-        )
-    )
+def _tokenize_with_offsets(tokenizer, text: str) -> tuple[list[int], list[tuple[int, int]]]:
+    encoded = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
+    ids = _as_ids(encoded)
+    offsets = encoded["offset_mapping"]
+    if hasattr(offsets, "tolist"):
+        offsets = offsets.tolist()
+    if offsets and isinstance(offsets[0], (list, tuple)) and offsets[0] and isinstance(offsets[0][0], (list, tuple)):
+        offsets = offsets[0]
+    char_offsets = [(int(start), int(end)) for start, end in offsets]
+    if len(char_offsets) != len(ids):
+        raise ValueError("tokenizer returned different input-id and offset-mapping lengths")
+    return ids, char_offsets
 
 
 def _render_chat(tokenizer, messages: list[dict[str, str]], *, add_generation_prompt: bool) -> str:
@@ -76,97 +76,69 @@ def _render_chat(tokenizer, messages: list[dict[str, str]], *, add_generation_pr
     )
 
 
-def _find_subsequence(haystack: list[int], needle: list[int], start: int) -> tuple[int, int] | None:
-    if not needle:
-        return (start, start)
-    stop = len(haystack) - len(needle) + 1
-    for index in range(max(0, start), stop):
-        if haystack[index : index + len(needle)] == needle:
-            return index, index + len(needle)
-    return None
+def _token_span_for_char_range(offsets: list[tuple[int, int]], start: int, end: int) -> tuple[int, int]:
+    if end <= start:
+        return (0, 0)
+    overlapping = [
+        index
+        for index, (token_start, token_end) in enumerate(offsets)
+        if token_end > token_start and token_start < end and token_end > start
+    ]
+    if not overlapping:
+        raise ValueError("message content character range maps to no tokenizer offsets")
+    return overlapping[0], overlapping[-1] + 1
 
 
-def _content_spans_in_full(tokenizer, messages: list[dict[str, str]], full_ids: list[int]):
-    spans = []
+def _message_content_spans(messages, full_text: str, offsets: list[tuple[int, int]]):
+    char_spans: list[tuple[int, int]] = []
+    token_spans: list[tuple[int, int]] = []
     cursor = 0
     for message in messages:
         content = str(message["content"])
-        if not content:
-            spans.append((cursor, cursor))
-            continue
-        content_ids = _as_ids(tokenizer(content, add_special_tokens=False))
-        found = _find_subsequence(full_ids, content_ids, cursor)
-        if found is None:
-            # Token-boundary whitespace can change the first BPE token; try the
-            # rendered content with one leading space before declaring failure.
-            content_ids = _as_ids(tokenizer(" " + content, add_special_tokens=False))
-            found = _find_subsequence(full_ids, content_ids, cursor)
-        if found is None:
-            raise ValueError("message content token subsequence was not found in the complete template")
-        spans.append(found)
-        cursor = found[1]
-    return spans
-
-
-def _message_spans_with_audit(tokenizer, messages: list[dict[str, str]]):
-    spans = []
-    prev = 0
-    prefix_ok = True
-    full_text = _render_chat(tokenizer, messages, add_generation_prompt=False)
-    full_ids = _encode_text(tokenizer, full_text)
-    for index in range(len(messages)):
-        text = _render_chat(tokenizer, messages[: index + 1], add_generation_prompt=False)
-        prefix_ids = _encode_text(tokenizer, text)
-        end = len(prefix_ids)
-        spans.append((prev, end))
-        prefix_ok = prefix_ok and end >= prev and full_ids[:end] == prefix_ids
-        prev = end
-    if prefix_ok and prev == len(full_ids):
-        decoded_ok = all(
-            not message["content"]
-            or str(message["content"])
-            in tokenizer.decode(full_ids[start:end], skip_special_tokens=False)
-            for message, (start, end) in zip(messages, spans, strict=True)
-        )
-        if decoded_ok:
-            return spans, {
-                "method": "incremental_prefix_lengths",
-                "prefix_consistent": True,
-                "decode_checks_passed": True,
-            }
-    fallback = _content_spans_in_full(tokenizer, messages, full_ids)
-    return fallback, {
-        "method": "full_sequence_content_token_search",
-        "prefix_consistent": prefix_ok and prev == len(full_ids),
-        "decode_checks_passed": False,
-    }
+        start = full_text.find(content, cursor)
+        if start < 0:
+            raise ValueError("message content was not found sequentially in the complete rendered chat")
+        end = start + len(content)
+        char_spans.append((start, end))
+        token_spans.append(_token_span_for_char_range(offsets, start, end))
+        cursor = end
+    return char_spans, token_spans
 
 
 def message_spans(tokenizer, messages: list[dict[str, str]]) -> list[tuple[int, int]]:
-    """Return spans for messages, using the prescribed prefix method when valid."""
-    return _message_spans_with_audit(tokenizer, messages)[0]
+    """Return message-content token spans from one complete rendered prompt."""
+    full_text = _render_chat(tokenizer, messages, add_generation_prompt=True)
+    _, offsets = _tokenize_with_offsets(tokenizer, full_text)
+    return _message_content_spans(messages, full_text, offsets)[1]
 
 
-def _split_prefix_tail(tokenizer, messages: list[dict[str, str]], full_ids: list[int]):
-    if len(messages) < 2:
-        raise ValueError("expected system/history messages followed by an evaluation user message")
-    prefix_ids = _encode_chat(tokenizer, messages[:-1], add_generation_prompt=False)
-    if full_ids[: len(prefix_ids)] == prefix_ids:
-        split = len(prefix_ids)
-        method = "chat_prefix_exact"
-    else:
-        split = 0
-        for left, right in zip(prefix_ids, full_ids, strict=False):
-            if left != right:
-                break
-            split += 1
-        if split == 0:
-            raise ValueError("history tokens have no common prefix with the complete prompt")
-        method = "longest_common_token_prefix"
+def _split_prefix_tail(
+    tokenizer,
+    full_text: str,
+    full_ids: list[int],
+    offsets,
+    trigger_char_start: int,
+    trigger_token_start: int,
+):
+    delimiter_char = full_text.rfind(IM_START, 0, trigger_char_start)
+    if delimiter_char < 0:
+        raise ValueError("evaluation user message has no preceding <|im_start|> delimiter")
+    marker_ids = _as_ids(tokenizer(IM_START, add_special_tokens=False))
+    if not marker_ids:
+        raise ValueError("tokenizer returned no token ids for <|im_start|>")
+    candidates = [
+        index
+        for index in range(max(0, trigger_token_start - len(marker_ids) + 1))
+        if full_ids[index : index + len(marker_ids)] == marker_ids
+    ]
+    if not candidates:
+        raise ValueError("evaluation message delimiter was not found in the complete token sequence")
+    offset_matches = [index for index in candidates if offsets[index][0] == delimiter_char]
+    split = offset_matches[-1] if offset_matches else candidates[-1]
     prefix, tail = full_ids[:split], full_ids[split:]
     if not prefix or not tail:
         raise ValueError("prefix/tail split produced an empty segment")
-    return prefix, tail, method
+    return prefix, tail, split, delimiter_char
 
 
 def _complement_spans(total: int, assigned: list[tuple[int, int]]) -> list[tuple[int, int]]:
@@ -197,16 +169,7 @@ def _normalise_spans(spec: tuple[int, int] | list[tuple[int, int]]):
     return list(spec)
 
 
-def _build_segment_spans(tokenizer, messages: list[dict[str, str]], question, condition: str, full_ids: list[int]):
-    message_tokens = _encode_chat(tokenizer, messages, add_generation_prompt=False)
-    spans, audit = _message_spans_with_audit(tokenizer, messages)
-    if audit["method"] == "incremental_prefix_lengths" and full_ids[: len(message_tokens)] != message_tokens:
-        raise ValueError("non-generation template tokens are not a prefix of the complete prompt")
-    if audit["method"] == "full_sequence_content_token_search":
-        # The content-token fallback searches the full sequence; it is permitted
-        # by the task when incremental prefix lengths are not token-stable.
-        spans = _content_spans_in_full(tokenizer, messages, full_ids)
-
+def _build_segment_spans(messages: list[dict[str, str]], question, condition: str, full_ids: list[int], spans):
     rule_text = str(question.notes["event1"])
     update_text = None
     if _group(question) != "keep":
@@ -249,7 +212,7 @@ def _build_segment_spans(tokenizer, messages: list[dict[str, str]], question, co
                 coverage[index] = True
     if not all(coverage):
         raise ValueError("attention segment partition does not cover all key tokens")
-    return selected, audit, len(message_tokens)
+    return selected
 
 
 def _to_float_mask(mask, query_len: int, key_len: int, device, dtype):
@@ -423,22 +386,39 @@ def _condition_messages(question, condition: str):
 
 def _prepare_prompt(tokenizer, question, condition: str):
     messages = _condition_messages(question, condition)
-    full_ids = _encode_chat(tokenizer, messages, add_generation_prompt=True)
+    full_text = _render_chat(tokenizer, messages, add_generation_prompt=True)
+    full_ids, offsets = _tokenize_with_offsets(tokenizer, full_text)
     if len(full_ids) + 48 > MAX_MODEL_LEN:
         raise ValueError("unclipped prompt plus generation budget exceeds max_model_len")
-    prefix_ids, tail_ids, split_method = _split_prefix_tail(tokenizer, messages, full_ids)
-    spans, span_audit, non_generation_tokens = _build_segment_spans(
-        tokenizer, messages, question, "full" if condition in {"R0", "full"} else condition, full_ids
+    char_spans, message_token_spans = _message_content_spans(messages, full_text, offsets)
+    if not messages or messages[-1]["role"] != "user":
+        raise ValueError("evaluation prompt must end with a user message")
+    trigger_char_start = char_spans[-1][0]
+    trigger_token_start = message_token_spans[-1][0]
+    prefix_ids, tail_ids, split_index, delimiter_char = _split_prefix_tail(
+        tokenizer, full_text, full_ids, offsets, trigger_char_start, trigger_token_start
+    )
+    spans = _build_segment_spans(
+        messages,
+        question,
+        "full" if condition in {"R0", "full"} else condition,
+        full_ids,
+        message_token_spans,
     )
     return {
         "messages": messages,
+        "full_text": full_text,
         "full_ids": full_ids,
+        "offsets": offsets,
+        "message_char_spans": char_spans,
+        "message_token_spans": message_token_spans,
         "prefix_ids": prefix_ids,
         "tail_ids": tail_ids,
         "spans": spans,
-        "split_method": split_method,
-        "span_audit": span_audit,
-        "non_generation_tokens": non_generation_tokens,
+        "split_method": "nearest_im_start_token",
+        "split_index": split_index,
+        "delimiter_char": delimiter_char,
+        "span_method": "single_full_render_offsets",
     }
 
 
@@ -456,20 +436,22 @@ def _greedy_with_bias(model, prefix_ids, tail_ids, bias_vec, max_new=16, eos_ids
     import torch
 
     _reset_ctx()
-    with torch.inference_mode():
-        prefix_out = model(input_ids=_ids_tensor(prefix_ids), use_cache=True)
-        cache = prefix_out.past_key_values
-        CTX["bias"] = bias_vec
-        output = model(input_ids=_ids_tensor(tail_ids), past_key_values=cache, use_cache=True)
-        generated = []
-        for _ in range(max_new):
-            next_token = output.logits[0, -1].argmax().view(1, 1)
-            token_id = int(next_token.item())
-            if token_id in eos_ids:
-                break
-            generated.append(token_id)
-            output = model(input_ids=next_token, past_key_values=cache, use_cache=True)
-    _reset_ctx()
+    try:
+        with torch.inference_mode():
+            prefix_out = model(input_ids=_ids_tensor(prefix_ids), use_cache=True)
+            cache = prefix_out.past_key_values
+            CTX["bias"] = bias_vec
+            output = model(input_ids=_ids_tensor(tail_ids), past_key_values=cache, use_cache=True)
+            generated = []
+            for _ in range(max_new):
+                next_token = output.logits[0, -1].argmax().view(1, 1)
+                token_id = int(next_token.item())
+                if token_id in eos_ids:
+                    break
+                generated.append(token_id)
+                output = model(input_ids=next_token, past_key_values=cache, use_cache=True)
+    finally:
+        _reset_ctx()
     return generated
 
 
@@ -478,10 +460,47 @@ def _hf_generate(model, input_ids, max_new=16, eos_ids=None):
     kwargs = {"max_new_tokens": max_new, "do_sample": False, "use_cache": True}
     if eos_ids:
         kwargs["eos_token_id"] = list(eos_ids)
-    with __import__("torch").inference_mode():
-        generated = model.generate(input_ids=_ids_tensor(input_ids), **kwargs)[0, len(input_ids) :]
-    _reset_ctx()
+    try:
+        with __import__("torch").inference_mode():
+            generated = model.generate(input_ids=_ids_tensor(input_ids), **kwargs)[0, len(input_ids) :]
+    finally:
+        _reset_ctx()
     return [int(token) for token in generated.tolist()]
+
+
+def _compare_prefill_logits(model, prepared):
+    import torch
+
+    _reset_ctx()
+    with torch.inference_mode():
+        full_output = model(
+            input_ids=_ids_tensor(prepared["full_ids"]),
+            use_cache=False,
+            logits_to_keep=1,
+        )
+        prefix_output = model(
+            input_ids=_ids_tensor(prepared["prefix_ids"]),
+            use_cache=True,
+            logits_to_keep=1,
+        )
+        split_output = model(
+            input_ids=_ids_tensor(prepared["tail_ids"]),
+            past_key_values=prefix_output.past_key_values,
+            use_cache=True,
+            logits_to_keep=1,
+        )
+        full_logits = full_output.logits[0, -1].float()
+        split_logits = split_output.logits[0, -1].float()
+        max_abs_diff = float((full_logits - split_logits).abs().max().item())
+        full_top1 = int(full_logits.argmax().item())
+        split_top1 = int(split_logits.argmax().item())
+    _reset_ctx()
+    return {
+        "max_abs_diff": max_abs_diff,
+        "full_top1": full_top1,
+        "split_top1": split_top1,
+        "top1_match": full_top1 == split_top1,
+    }
 
 
 def _eos_ids(model, tokenizer):
@@ -515,21 +534,32 @@ def _capture_with_prefix(model, prefix_ids, tail_ids, spans):
     return output, captured
 
 
-def _check_span_contents(tokenizer, messages, prepared):
-    ids = _encode_chat(tokenizer, messages, add_generation_prompt=False)
-    spans, audit = _message_spans_with_audit(tokenizer, messages)
+def _check_span_contents(messages, prepared):
     checks = 0
-    if audit["method"] == "full_sequence_content_token_search":
-        ids = prepared["full_ids"]
-        spans = _content_spans_in_full(tokenizer, messages, ids)
-    for message, (start, end) in zip(messages, spans, strict=True):
+    for message, (char_start, char_end), (token_start, token_end) in zip(
+        messages,
+        prepared["message_char_spans"],
+        prepared["message_token_spans"],
+        strict=True,
+    ):
         content = str(message["content"])
         if content:
-            decoded = tokenizer.decode(ids[start:end], skip_special_tokens=False)
-            if content not in decoded:
-                raise ValueError("decoded token interval does not contain its message content")
+            if prepared["full_text"][char_start:char_end] != content:
+                raise ValueError("message character span differs from its content")
+            intersections = [
+                (max(char_start, start), min(char_end, end))
+                for start, end in prepared["offsets"][token_start:token_end]
+                if end > start and start < char_end and end > char_start
+            ]
+            covered_until = char_start
+            for start, end in intersections:
+                if start > covered_until:
+                    raise ValueError("token offsets leave a gap inside a message content span")
+                covered_until = max(covered_until, end)
+            if covered_until < char_end:
+                raise ValueError("token offsets do not cover the complete message content")
             checks += 1
-    return checks, audit
+    return checks, {"method": prepared["span_method"], "all_content_characters_mapped": True}
 
 
 def _run_self_check(model, tokenizer, questions, structure):
@@ -540,18 +570,18 @@ def _run_self_check(model, tokenizer, questions, structure):
     match = {"none": 0, "zero": 0}
     evaluated = 0
     span_checks = 0
-    span_fallbacks = 0
-    split_fallbacks = 0
+    logits_checks = []
     token_counts = []
     prepared_items = []
     for question, condition in selected:
         prepared = _prepare_prompt(tokenizer, question, condition)
         token_counts.append(len(prepared["full_ids"]))
-        span_checks_this, span_audit = _check_span_contents(tokenizer, prepared["messages"], prepared)
+        span_checks_this, span_audit = _check_span_contents(prepared["messages"], prepared)
         span_checks += span_checks_this
-        span_fallbacks += span_audit["method"] != "incremental_prefix_lengths"
-        split_fallbacks += prepared["split_method"] != "chat_prefix_exact"
+        if span_audit["method"] != "single_full_render_offsets" or not span_audit["all_content_characters_mapped"]:
+            raise ValueError("full-template offset mapping self-check failed")
         prepared_items.append((question, condition, prepared))
+        logits_checks.append(_compare_prefill_logits(model, prepared))
         baseline = _hf_generate(model, prepared["full_ids"], max_new=16, eos_ids=eos_ids)
         for label, bias in (("none", None), ("zero", torch.zeros(len(prepared["full_ids"]) + 16, device="cuda:0"))):
             actual = _greedy_with_bias(
@@ -592,18 +622,28 @@ def _run_self_check(model, tokenizer, questions, structure):
         "examples": evaluated,
         "greedy_first_16_match": {key: {"k": value, "n": 5} for key, value in match.items()},
         "greedy_pass": all(value >= 4 for value in match.values()),
+        "full_vs_split_logits": logits_checks,
+        "full_vs_split_max_abs_diff": max(item["max_abs_diff"] for item in logits_checks),
+        "full_vs_split_top1_matches": sum(item["top1_match"] for item in logits_checks),
+        "full_vs_split_logits_pass": all(
+            item["max_abs_diff"] < 0.05 and item["top1_match"] for item in logits_checks
+        ),
         "capture_sum_checks": mass_checks,
         "capture_max_abs_row_sum_error": max_mass_error,
         "capture_pass": max_mass_error < 1e-3,
         "span_content_checks": span_checks,
-        "span_fallback_dialogues": span_fallbacks,
-        "prefix_split_fallback_dialogues": split_fallbacks,
+        "span_method": "single full render with tokenizer offset mapping",
         "span_pass": span_checks > 0,
         "max_prompt_tokens_in_5_examples": max(token_counts),
         "clipped_prompts": 0,
         "capture_layers_zero_based": sorted(chosen_layers),
         "capture_dialogues": len(capture_items),
-        "all_pass": all(value >= 4 for value in match.values()) and max_mass_error < 1e-3 and span_checks > 0,
+        "all_pass": (
+            all(value >= 4 for value in match.values())
+            and max_mass_error < 1e-3
+            and span_checks > 0
+            and all(item["max_abs_diff"] < 0.05 and item["top1_match"] for item in logits_checks)
+        ),
     }
     return result
 
@@ -668,7 +708,7 @@ def _attention_row(model, tokenizer, question, condition: str):
         "condition": condition,
         "input_tokens": len(prepared["full_ids"]),
         "prefix_split_method": prepared["split_method"],
-        "span_method": prepared["span_audit"]["method"],
+        "span_method": prepared["span_method"],
         "span_token_counts": {
             segment: sum(end - start for start, end in _normalise_spans(prepared["spans"][segment]))
             for segment in SEGMENT_NAMES
@@ -861,6 +901,12 @@ def run_section2(args):
         "model": args.model,
         "dtype": "bfloat16",
         "attention_implementation": "sdpa_bias_capture wrapping Transformers 5.17 sdpa_attention_forward",
+        "deviations": [
+            (
+                "By user instruction, replaced per-prefix chat rendering with one full rendering, sequential content "
+                "lookup, tokenizer offset mapping, and nearest-<|im_start|> token split."
+            )
+        ],
         "max_model_len": MAX_MODEL_LEN,
         "max_new_tokens_for_readout": 0,
         "input_dialogues": 120,

@@ -3,28 +3,66 @@ from __future__ import annotations
 import pytest
 
 from scripts.s16_attention import (
+    _check_span_contents,
     _complement_spans,
-    _content_spans_in_full,
-    _message_spans_with_audit,
+    _message_content_spans,
+    _render_chat,
+    _split_prefix_tail,
     _to_float_mask,
+    _tokenize_with_offsets,
 )
 
 
 class CharacterTokenizer:
     def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking):
-        rendered = "".join(f"<{message['role']}>{message['content']}\n" for message in messages)
+        rendered = "".join(
+            f"<|im_start|>{message['role']}\n{message['content']}<|im_end|>\n"
+            for message in messages
+        )
         if add_generation_prompt:
-            rendered += "<assistant>"
+            rendered += "<|im_start|>assistant\n"
         return [ord(char) for char in rendered] if tokenize else rendered
 
-    def __call__(self, text, *, add_special_tokens=False):
-        return {"input_ids": [ord(char) for char in text]}
+    def __call__(self, text, *, add_special_tokens=False, return_offsets_mapping=False):
+        result = {"input_ids": [ord(char) for char in text]}
+        if return_offsets_mapping:
+            result["offset_mapping"] = [(index, index + 1) for index in range(len(text))]
+        return result
 
-    def decode(self, input_ids, *, skip_special_tokens):
-        return "".join(chr(token) for token in input_ids)
+
+def _prepared_spans(tokenizer, messages):
+    full_text = _render_chat(tokenizer, messages, add_generation_prompt=True)
+    full_ids, offsets = _tokenize_with_offsets(tokenizer, full_text)
+    char_spans, token_spans = _message_content_spans(messages, full_text, offsets)
+    return {
+        "full_text": full_text,
+        "full_ids": full_ids,
+        "offsets": offsets,
+        "message_char_spans": char_spans,
+        "message_token_spans": token_spans,
+        "span_method": "single_full_render_offsets",
+    }
 
 
-def test_incremental_message_spans_cover_each_message_content():
+def test_full_render_offsets_map_sequential_and_repeated_message_content():
+    tokenizer = CharacterTokenizer()
+    messages = [
+        {"role": "system", "content": "persona"},
+        {"role": "user", "content": "same"},
+        {"role": "assistant", "content": "acknowledged"},
+        {"role": "user", "content": "same"},
+    ]
+    prepared = _prepared_spans(tokenizer, messages)
+
+    checks, audit = _check_span_contents(messages, prepared)
+
+    assert checks == len(messages)
+    assert audit["all_content_characters_mapped"]
+    for message, (start, end) in zip(messages, prepared["message_char_spans"], strict=True):
+        assert prepared["full_text"][start:end] == message["content"]
+
+
+def test_prefix_tail_split_starts_at_nearest_message_delimiter():
     tokenizer = CharacterTokenizer()
     messages = [
         {"role": "system", "content": "persona"},
@@ -32,48 +70,23 @@ def test_incremental_message_spans_cover_each_message_content():
         {"role": "assistant", "content": "acknowledged"},
         {"role": "user", "content": "current question"},
     ]
+    prepared = _prepared_spans(tokenizer, messages)
+    char_start = prepared["message_char_spans"][-1][0]
+    token_start = prepared["message_token_spans"][-1][0]
 
-    spans, audit = _message_spans_with_audit(tokenizer, messages)
-    full_ids = _rendered_ids(tokenizer, messages)
-
-    assert audit == {
-        "method": "incremental_prefix_lengths",
-        "prefix_consistent": True,
-        "decode_checks_passed": True,
-    }
-    assert len(spans) == len(messages)
-    for message, (start, end) in zip(messages, spans, strict=True):
-        decoded = tokenizer.decode(
-            full_ids[start:end],
-            skip_special_tokens=False,
-        )
-        assert message["content"] in decoded
-
-
-def _rendered_ids(tokenizer, messages):
-    rendered = tokenizer.apply_chat_template(
-        messages,
-        tokenize=False,
-        add_generation_prompt=False,
-        enable_thinking=False,
+    prefix, tail, split, delimiter_char = _split_prefix_tail(
+        tokenizer,
+        prepared["full_text"],
+        prepared["full_ids"],
+        prepared["offsets"],
+        char_start,
+        token_start,
     )
-    return tokenizer(rendered, add_special_tokens=False)["input_ids"]
 
-
-def test_content_subsequence_fallback_finds_sequential_messages():
-    tokenizer = CharacterTokenizer()
-    messages = [
-        {"role": "system", "content": "same"},
-        {"role": "user", "content": "same"},
-        {"role": "assistant", "content": "done"},
-    ]
-    full_ids = _rendered_ids(tokenizer, messages)
-
-    spans = _content_spans_in_full(tokenizer, messages, full_ids)
-
-    assert len(spans) == len(messages)
-    for message, (start, end) in zip(messages, spans, strict=True):
-        assert message["content"] in tokenizer.decode(full_ids[start:end], skip_special_tokens=False)
+    assert prefix + tail == prepared["full_ids"]
+    assert split == prepared["full_text"].rfind("<|im_start|>", 0, char_start)
+    assert delimiter_char == split
+    assert prepared["full_text"][delimiter_char : delimiter_char + len("<|im_start|>")] == "<|im_start|>"
 
 
 def test_complement_spans_cover_unassigned_tokens_only():
