@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from scripts.s16_attention import (
+    CTX,
     _check_span_contents,
     _complement_spans,
     _message_content_spans,
@@ -10,6 +11,7 @@ from scripts.s16_attention import (
     _split_prefix_tail,
     _to_float_mask,
     _tokenize_with_offsets,
+    sdpa_bias_capture,
 )
 
 
@@ -111,3 +113,32 @@ def test_none_mask_is_lower_right_causal_for_cached_queries():
     assert torch.isneginf(mask[0, 0, 0, 4])
     assert torch.isfinite(mask[0, 0, 0, :4]).all()
     assert torch.isfinite(mask[0, 0, 1]).all()
+
+
+def test_unmodified_cached_multi_token_sdpa_uses_lower_right_mask(monkeypatch):
+    torch = pytest.importorskip("torch")
+    import transformers.integrations.sdpa_attention as sdpa_module
+
+    observed = {}
+
+    def fake_sdpa(module, query, key, value, attention_mask, **kwargs):
+        observed["mask"] = attention_mask
+        observed["kwargs"] = kwargs
+        return "captured"
+
+    monkeypatch.setattr(sdpa_module, "sdpa_attention_forward", fake_sdpa)
+    monkeypatch.setitem(CTX, "full_layers", set())
+    monkeypatch.setitem(CTX, "bias", None)
+    monkeypatch.setitem(CTX, "capture", False)
+    query = torch.zeros((1, 2, 2, 4))
+    key = torch.zeros((1, 2, 5, 4))
+    value = torch.zeros_like(key)
+
+    result = sdpa_bias_capture(object(), query, key, value, None)
+
+    assert result == "captured"
+    assert observed["mask"].shape == (1, 1, 2, 5)
+    assert torch.isneginf(observed["mask"][0, 0, 0, 4])
+    assert torch.isfinite(observed["mask"][0, 0, 0, :4]).all()
+    assert torch.isfinite(observed["mask"][0, 0, 1]).all()
+    assert observed["kwargs"]["is_causal"] is False

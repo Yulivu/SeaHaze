@@ -237,6 +237,13 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
     is_target_layer = layer_idx in CTX["full_layers"]
     need = is_target_layer and (CTX["bias"] is not None or CTX["capture"])
     if not need:
+        query_len, key_len = query.shape[-2], key.shape[-2]
+        if attention_mask is None and 1 < query_len < key_len:
+            # SDPA's is_causal=True uses upper-left alignment for non-square
+            # matrices. Cached multi-token tails need lower-right alignment.
+            mask = _to_float_mask(None, query_len, key_len, query.device, query.dtype)
+            kwargs.pop("is_causal", None)
+            return sdpa_attention_forward(module, query, key, value, mask, is_causal=False, **kwargs)
         return sdpa_attention_forward(module, query, key, value, attention_mask, **kwargs)
 
     query_len, key_len = query.shape[-2], key.shape[-2]
@@ -911,6 +918,10 @@ def run_section2(args):
                 "The Qwen3.5 chat template strips outer whitespace from message content; "
                 "span lookup uses content.strip() "
                 "to locate the exact rendered text, without changing the prompt."
+            ),
+            (
+                "For cached multi-token tails without an explicit mask, the SDPA wrapper builds a lower-right "
+                "causal mask instead of relying on non-square is_causal alignment."
             ),
         ],
         "max_model_len": MAX_MODEL_LEN,
