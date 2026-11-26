@@ -10,6 +10,7 @@ from scripts.s16_attention import (
     SPLIT_ALIGNMENT_TOKENS,
     _check_span_contents,
     _complement_spans,
+    _condition_messages,
     _message_content_spans,
     _message_query_span,
     _render_chat,
@@ -171,6 +172,13 @@ def test_split_execution_requires_a_64_token_aligned_prefix():
 
     with pytest.raises(ValueError, match="positive multiple of 64"):
         _validate_aligned_prefix(list(range(SPLIT_ALIGNMENT_TOKENS + 1)))
+
+
+def test_s0_uses_the_unmodified_baseline_update(monkeypatch):
+    monkeypatch.setattr(s16_attention, "_original_trigger", lambda question: "trigger")
+    monkeypatch.setattr(s16_attention, "build_wording_messages", lambda question, trigger, condition: condition)
+
+    assert _condition_messages(object(), "S0") == "full"
 
 
 def test_none_mask_is_lower_right_causal_for_cached_queries():

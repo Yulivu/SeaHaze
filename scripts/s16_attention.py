@@ -459,7 +459,7 @@ def _original_trigger(question) -> str:
 
 
 def _condition_messages(question, condition: str):
-    actual = "full" if condition == "R0" else condition
+    actual = "full" if condition in {"R0", "S0"} else condition
     return build_wording_messages(question, _original_trigger(question), actual)
 
 
@@ -480,7 +480,7 @@ def _prepare_prompt(tokenizer, question, condition: str):
     spans = _build_segment_spans(
         messages,
         question,
-        "full" if condition in {"R0", "full"} else condition,
+        "full" if condition in {"R0", "S0", "full"} else condition,
         full_ids,
         message_token_spans,
     )
