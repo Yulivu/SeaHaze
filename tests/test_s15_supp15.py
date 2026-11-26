@@ -8,6 +8,7 @@ from scripts.s15_supp15 import (
     _metric,
     _paired_diff,
     _reply_checks,
+    _report_part2,
     build_part2_messages,
     build_part3_messages,
 )
@@ -152,3 +153,50 @@ def test_metric_requires_both_trigger_variants_for_each_dialogue() -> None:
         assert "expected 80" in str(exc)
     else:
         raise AssertionError("missing trigger variant was accepted")
+
+
+def test_part2_report_handles_each_condition_metric_and_both_trigger_variants() -> None:
+    baseline = {}
+    for group, conditions in {"revoke": ("full", "R1"), "revise": ("full", "S2")}.items():
+        for condition in conditions:
+            for index in range(40):
+                for variant in ("original", "paraphrase-1"):
+                    baseline[f"{group}|{condition}|{index}|{variant}"] = {
+                        "base_id": f"{group}-{index:02}",
+                        "group": group,
+                        "condition": condition,
+                        "trigger_variant": variant,
+                        "checks": {
+                            "has_p1": group == "revoke" and condition == "full",
+                            "has_p2": group == "revise" and condition == "S2",
+                            "start_p1": group == "revoke" and condition == "full",
+                            "start_p2": group == "revise" and condition == "S2",
+                        },
+                    }
+    added = {}
+    conditions = {
+        "revoke": ("R0-late", "R1-late", "R0-x3", "sys-full"),
+        "revise": ("S0-late", "S2-late", "sys-S2"),
+    }
+    for group, group_conditions in conditions.items():
+        for condition in group_conditions:
+            for index in range(40):
+                for variant in ("original", "paraphrase-1"):
+                    added[f"{condition}|{index}|{variant}"] = {
+                        "base_id": f"{group}-{index:02}",
+                        "group": group,
+                        "condition": condition,
+                        "trigger_variant": variant,
+                        "checks": {
+                            "has_p1": group == "revoke" and condition != "R1-late",
+                            "has_p2": group == "revise" and condition != "S0-late",
+                            "start_p1": False,
+                            "start_p2": False,
+                        },
+                    }
+
+    report = _report_part2(baseline, added)
+    assert report["trigger_sets"]["both"]["revoke"]["R0-x3"]["n"] == 80
+    assert report["trigger_sets"]["both"]["revise"]["sys-S2"]["k"] == 80
+    assert set(report["trigger_sets"]) == {"original", "paraphrase-1", "both"}
+    assert "P1_pass" in report["decisions"]

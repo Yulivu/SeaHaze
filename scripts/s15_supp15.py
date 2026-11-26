@@ -677,13 +677,13 @@ def _report_part2(s14_rows: dict[str, dict[str, Any]], new_rows: dict[str, dict[
         r0_late, r1, lambda row: int(row["checks"]["has_p1"])
     )
     p1 = report["paired_differences"]["P1_R0_late_minus_R1_old_rule_following"]
-    r0x3 = both["revoke"]["R0-x3"]["old_rule_following"]
+    r0x3 = both["revoke"]["R0-x3"]
     report["decisions"] = {
         "P1_pass": p1["left_minus_right"] >= 0.5 and p1["ci_low"] > 0,
         "P2_pass": r0x3["rate"] >= 0.5,
         "P3_report_only": {
-            "sys_full_old_rule_following": both["revoke"]["sys-full"]["old_rule_following"],
-            "sys_S2_wide_correct": both["revise"]["sys-S2"]["wide_correct"],
+            "sys_full_old_rule_following": both["revoke"]["sys-full"],
+            "sys_S2_wide_correct": both["revise"]["sys-S2"],
         },
     }
     return report
