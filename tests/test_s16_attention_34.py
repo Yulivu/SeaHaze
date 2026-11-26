@@ -148,6 +148,7 @@ def test_section4_prepares_prefix_before_update_and_captures_only_update_tail(mo
         {"role": "user", "content": "evaluation trigger"},
     ]
     base = _prepared(tokenizer, messages)
+    base["tail_ids"] = []
     question = SimpleNamespace(
         question_id="test-dialogue",
         notes={"event1": rule, "event3": update, "arrangement": "withdraw"},

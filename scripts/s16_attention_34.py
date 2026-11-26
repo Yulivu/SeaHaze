@@ -640,6 +640,7 @@ def _prepare_update_target(tokenizer, question, condition):
     prepared["split_index"] = split_index
     prepared["delimiter_char"] = delimiter_char
     prepared["delimiter_token_index"] = delimiter_token
+    prepared["tail_ids"] = prepared["full_ids"][split_index:]
 
     user_indices = [
         index for index, message in enumerate(prepared["messages"][:update_index]) if message["role"] == "user"
