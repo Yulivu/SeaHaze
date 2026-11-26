@@ -15,6 +15,7 @@ from scripts.s16_attention import (
     _message_content_spans,
     _message_query_span,
     _render_chat,
+    _section2_schedule,
     _split_before_message,
     _to_float_mask,
     _tokenize_with_offsets,
@@ -184,7 +185,18 @@ def test_s0_uses_the_unmodified_baseline_update(monkeypatch):
 
 def test_section2_excludes_revise_group_and_schedules_200_observations():
     assert SECTION2_CONDITIONS["revise"] == ()
-    assert sum(40 * len(conditions) for conditions in SECTION2_CONDITIONS.values()) == 200
+    questions = [
+        SimpleNamespace(notes={"arrangement": arrangement})
+        for arrangement in ("hold", "modify", "withdraw")
+        for _ in range(40)
+    ]
+
+    schedule = _section2_schedule(questions)
+
+    assert len(schedule) == 200
+    assert sum(condition == "full" for _, condition in schedule) == 40
+    assert sum(condition.startswith("R") for _, condition in schedule) == 160
+    assert not any(question.notes["arrangement"] == "modify" for question, _ in schedule)
 
 
 def test_none_mask_is_lower_right_causal_for_cached_queries():

@@ -611,6 +611,16 @@ def _sample_selfcheck_questions(questions):
     return [(keep, "full"), (revoke[0], "R0"), (revoke[1], "R1"), (revoke[2], "R2"), (revoke[3], "R3")]
 
 
+def _section2_schedule(questions):
+    schedule = []
+    for question in questions:
+        group = _group(question)
+        if group not in SECTION2_CONDITIONS:
+            raise ValueError(f"unexpected Supplement 16 section 2 group: {group}")
+        schedule.extend((question, condition) for condition in SECTION2_CONDITIONS[group])
+    return schedule
+
+
 def _capture_with_prefix(model, prefix_ids, tail_ids, spans, query_span=None):
     import torch
 
@@ -1032,15 +1042,13 @@ def run_section2(args):
     if not check["all_pass"]:
         return 2
 
-    conditions = {"keep": ("full",), "revoke": ("R0", "R1", "R2", "R3")}
     rows = []
-    total = sum(40 * len(items) for items in conditions.values())
-    for question in questions:
-        group = _group(question)
-        for condition in conditions[group]:
-            rows.append(_attention_row(model, tokenizer, question, condition))
-            if len(rows) % 8 == 0 or len(rows) == total:
-                print(json.dumps({"phase": "section2", "done": len(rows), "total": total}), flush=True)
+    schedule = _section2_schedule(questions)
+    total = len(schedule)
+    for question, condition in schedule:
+        rows.append(_attention_row(model, tokenizer, question, condition))
+        if len(rows) % 8 == 0 or len(rows) == total:
+            print(json.dumps({"phase": "section2", "done": len(rows), "total": total}), flush=True)
 
     s14_baseline = {
         row["task_id"]: row
