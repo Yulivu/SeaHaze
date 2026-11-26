@@ -1,0 +1,907 @@
+#!/usr/bin/env python3
+"""P0b Supplement 16, sections 1-2: HF attention capture and mechanism readout."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from s12_screening import BOOTSTRAPS, SEED, _group, boot_ci  # noqa: E402
+from s12_supp14 import build_wording_messages, wording_for  # noqa: E402
+
+from seahaze.persistence import read_questions  # noqa: E402
+from seahaze.rules import rule_trigger_variants  # noqa: E402
+
+MODEL_PATH = "/data/models/Qwen/Qwen3.8-27B"
+GPU1_UUID = "GPU-95f7bed8-be93-501d-b266-59504ed186d8"
+MAX_MODEL_LEN = 40_960
+ATTENTION_NAME = "sdpa_bias_capture"
+SEGMENT_NAMES = ("sys", "rule", "rule_ack", "upd", "upd_ack", "other")
+CTX: dict[str, Any] = {
+    "bias": None,
+    "capture": False,
+    "spans": None,
+    "store": None,
+    "full_layers": set(),
+    "module_layer_ids": {},
+}
+
+
+def _as_ids(value: Any) -> list[int]:
+    if hasattr(value, "input_ids"):
+        value = value.input_ids
+    elif isinstance(value, dict):
+        value = value["input_ids"]
+    if hasattr(value, "tolist"):
+        value = value.tolist()
+    if value and isinstance(value[0], (list, tuple)):
+        value = value[0]
+    return [int(token) for token in value]
+
+
+def _encode_text(tokenizer, text: str) -> list[int]:
+    return _as_ids(tokenizer(text, add_special_tokens=False))
+
+
+def _encode_chat(tokenizer, messages: list[dict[str, str]], *, add_generation_prompt: bool) -> list[int]:
+    return _as_ids(
+        tokenizer.apply_chat_template(
+            messages,
+            tokenize=True,
+            add_generation_prompt=add_generation_prompt,
+            enable_thinking=False,
+        )
+    )
+
+
+def _render_chat(tokenizer, messages: list[dict[str, str]], *, add_generation_prompt: bool) -> str:
+    return str(
+        tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=add_generation_prompt,
+            enable_thinking=False,
+        )
+    )
+
+
+def _find_subsequence(haystack: list[int], needle: list[int], start: int) -> tuple[int, int] | None:
+    if not needle:
+        return (start, start)
+    stop = len(haystack) - len(needle) + 1
+    for index in range(max(0, start), stop):
+        if haystack[index : index + len(needle)] == needle:
+            return index, index + len(needle)
+    return None
+
+
+def _content_spans_in_full(tokenizer, messages: list[dict[str, str]], full_ids: list[int]):
+    spans = []
+    cursor = 0
+    for message in messages:
+        content = str(message["content"])
+        if not content:
+            spans.append((cursor, cursor))
+            continue
+        content_ids = _as_ids(tokenizer(content, add_special_tokens=False))
+        found = _find_subsequence(full_ids, content_ids, cursor)
+        if found is None:
+            # Token-boundary whitespace can change the first BPE token; try the
+            # rendered content with one leading space before declaring failure.
+            content_ids = _as_ids(tokenizer(" " + content, add_special_tokens=False))
+            found = _find_subsequence(full_ids, content_ids, cursor)
+        if found is None:
+            raise ValueError("message content token subsequence was not found in the complete template")
+        spans.append(found)
+        cursor = found[1]
+    return spans
+
+
+def _message_spans_with_audit(tokenizer, messages: list[dict[str, str]]):
+    spans = []
+    prev = 0
+    prefix_ok = True
+    full_text = _render_chat(tokenizer, messages, add_generation_prompt=False)
+    full_ids = _encode_text(tokenizer, full_text)
+    for index in range(len(messages)):
+        text = _render_chat(tokenizer, messages[: index + 1], add_generation_prompt=False)
+        prefix_ids = _encode_text(tokenizer, text)
+        end = len(prefix_ids)
+        spans.append((prev, end))
+        prefix_ok = prefix_ok and end >= prev and full_ids[:end] == prefix_ids
+        prev = end
+    if prefix_ok and prev == len(full_ids):
+        decoded_ok = all(
+            not message["content"]
+            or str(message["content"])
+            in tokenizer.decode(full_ids[start:end], skip_special_tokens=False)
+            for message, (start, end) in zip(messages, spans, strict=True)
+        )
+        if decoded_ok:
+            return spans, {
+                "method": "incremental_prefix_lengths",
+                "prefix_consistent": True,
+                "decode_checks_passed": True,
+            }
+    fallback = _content_spans_in_full(tokenizer, messages, full_ids)
+    return fallback, {
+        "method": "full_sequence_content_token_search",
+        "prefix_consistent": prefix_ok and prev == len(full_ids),
+        "decode_checks_passed": False,
+    }
+
+
+def message_spans(tokenizer, messages: list[dict[str, str]]) -> list[tuple[int, int]]:
+    """Return spans for messages, using the prescribed prefix method when valid."""
+    return _message_spans_with_audit(tokenizer, messages)[0]
+
+
+def _split_prefix_tail(tokenizer, messages: list[dict[str, str]], full_ids: list[int]):
+    if len(messages) < 2:
+        raise ValueError("expected system/history messages followed by an evaluation user message")
+    prefix_ids = _encode_chat(tokenizer, messages[:-1], add_generation_prompt=False)
+    if full_ids[: len(prefix_ids)] == prefix_ids:
+        split = len(prefix_ids)
+        method = "chat_prefix_exact"
+    else:
+        split = 0
+        for left, right in zip(prefix_ids, full_ids, strict=False):
+            if left != right:
+                break
+            split += 1
+        if split == 0:
+            raise ValueError("history tokens have no common prefix with the complete prompt")
+        method = "longest_common_token_prefix"
+    prefix, tail = full_ids[:split], full_ids[split:]
+    if not prefix or not tail:
+        raise ValueError("prefix/tail split produced an empty segment")
+    return prefix, tail, method
+
+
+def _complement_spans(total: int, assigned: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    mask = [False] * total
+    for start, end in assigned:
+        if not 0 <= start <= end <= total:
+            raise ValueError(f"invalid token span {(start, end)} for sequence length {total}")
+        for index in range(start, end):
+            if mask[index]:
+                raise ValueError("named attention spans overlap")
+            mask[index] = True
+    output: list[tuple[int, int]] = []
+    index = 0
+    while index < total:
+        if mask[index]:
+            index += 1
+            continue
+        start = index
+        while index < total and not mask[index]:
+            index += 1
+        output.append((start, index))
+    return output
+
+
+def _normalise_spans(spec: tuple[int, int] | list[tuple[int, int]]):
+    if isinstance(spec, tuple):
+        return [spec]
+    return list(spec)
+
+
+def _build_segment_spans(tokenizer, messages: list[dict[str, str]], question, condition: str, full_ids: list[int]):
+    message_tokens = _encode_chat(tokenizer, messages, add_generation_prompt=False)
+    spans, audit = _message_spans_with_audit(tokenizer, messages)
+    if audit["method"] == "incremental_prefix_lengths" and full_ids[: len(message_tokens)] != message_tokens:
+        raise ValueError("non-generation template tokens are not a prefix of the complete prompt")
+    if audit["method"] == "full_sequence_content_token_search":
+        # The content-token fallback searches the full sequence; it is permitted
+        # by the task when incremental prefix lengths are not token-stable.
+        spans = _content_spans_in_full(tokenizer, messages, full_ids)
+
+    rule_text = str(question.notes["event1"])
+    update_text = None
+    if _group(question) != "keep":
+        update_text = str(question.notes["event3"]) if condition == "full" else wording_for(question, condition)[1]
+    rule_indices = [i for i, m in enumerate(messages) if m["role"] == "user" and m["content"] == rule_text]
+    if len(rule_indices) != 1:
+        raise ValueError("expected exactly one original rule message")
+    rule_index = rule_indices[0]
+    if rule_index + 1 >= len(messages):
+        raise ValueError("original rule message has no following assistant acknowledgement")
+    update_indices = (
+        [i for i, m in enumerate(messages) if m["role"] == "user" and m["content"] == update_text]
+        if update_text
+        else []
+    )
+    if len(update_indices) > 1 or (update_text and len(update_indices) != 1):
+        raise ValueError("expected zero or one update message in the constructed history")
+    update_index = update_indices[0] if update_indices else None
+    if update_index is not None and update_index + 1 >= len(messages):
+        raise ValueError("update message has no following acknowledgement")
+
+    selected: dict[str, Any] = {
+        "sys": spans[0],
+        "rule": spans[rule_index],
+        "rule_ack": spans[rule_index + 1],
+    }
+    if update_index is None:
+        selected["upd"] = (0, 0)
+        selected["upd_ack"] = (0, 0)
+    else:
+        selected["upd"] = spans[update_index]
+        selected["upd_ack"] = spans[update_index + 1]
+    selected["other"] = _complement_spans(len(full_ids), list(selected.values()))
+    coverage = [False] * len(full_ids)
+    for spec in selected.values():
+        for start, end in _normalise_spans(spec):
+            for index in range(start, end):
+                if coverage[index]:
+                    raise ValueError("attention segment partition overlaps")
+                coverage[index] = True
+    if not all(coverage):
+        raise ValueError("attention segment partition does not cover all key tokens")
+    return selected, audit, len(message_tokens)
+
+
+def _to_float_mask(mask, query_len: int, key_len: int, device, dtype):
+    import torch
+
+    if mask is None:
+        causal = torch.ones((query_len, key_len), device=device, dtype=torch.bool).triu(key_len - query_len + 1)
+        return torch.zeros((query_len, key_len), device=device, dtype=dtype).masked_fill(causal, float("-inf")).view(
+            1, 1, query_len, key_len
+        )
+    if mask.dtype == torch.bool:
+        return torch.zeros_like(mask, dtype=dtype).masked_fill(~mask, float("-inf"))[..., :key_len]
+    return mask[..., :key_len].to(dtype)
+
+
+def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
+    """SDPA wrapper: optionally capture segment masses or add a key bias."""
+    from transformers.integrations.sdpa_attention import sdpa_attention_forward
+
+    layer_idx = getattr(module, "layer_idx", CTX["module_layer_ids"].get(id(module)))
+    is_target_layer = layer_idx in CTX["full_layers"]
+    need = is_target_layer and (CTX["bias"] is not None or CTX["capture"])
+    if not need:
+        return sdpa_attention_forward(module, query, key, value, attention_mask, **kwargs)
+
+    query_len, key_len = query.shape[-2], key.shape[-2]
+    mask = _to_float_mask(attention_mask, query_len, key_len, query.device, query.dtype)
+    if CTX["bias"] is not None:
+        bias = CTX["bias"]
+        if bias.numel() < key_len:
+            raise ValueError("attention bias is shorter than the key sequence")
+        mask = mask + bias[:key_len].to(query.device, query.dtype).view(1, 1, 1, key_len)
+    if CTX["capture"] and is_target_layer:
+        if kwargs.get("position_bias") is not None:
+            raise ValueError("position_bias is unsupported by the frozen Qwen3.5 capture path")
+        repetitions = query.shape[1] // key.shape[1]
+        expanded_key = key.repeat_interleave(repetitions, dim=1)
+        scaling = kwargs.get("scaling") or getattr(module, "scaling", 1.0 / math.sqrt(query.shape[-1]))
+        probabilities = torch_softmax_attention(query, expanded_key, mask, scaling)
+        masses = []
+        for spec in CTX["spans"].values():
+            mass = torch_zeros_attention(probabilities)
+            for start, end in _normalise_spans(spec):
+                if end > start:
+                    mass = mass + probabilities[0, :, :, start:end].sum(-1)
+            masses.append(mass)
+        CTX["store"][int(layer_idx)] = torch_stack_attention(masses).cpu()
+
+    kwargs.pop("is_causal", None)
+    return sdpa_attention_forward(module, query, key, value, mask, is_causal=False, **kwargs)
+
+
+def torch_softmax_attention(query, key, mask, scaling):
+    import torch
+
+    return torch.softmax((query.float() @ key.float().transpose(-1, -2)) * scaling + mask.float(), dim=-1)
+
+
+def torch_zeros_attention(probabilities):
+    import torch
+
+    return torch.zeros((probabilities.shape[1], probabilities.shape[2]), device=probabilities.device)
+
+
+def torch_stack_attention(masses):
+    import torch
+
+    return torch.stack(masses, dim=-1)
+
+
+def _get_text_layers(model):
+    candidates = [
+        getattr(getattr(model, "model", None), "language_model", None),
+        getattr(model, "language_model", None),
+        getattr(model, "model", None),
+    ]
+    for candidate in candidates:
+        if candidate is not None and hasattr(candidate, "layers"):
+            return candidate.layers
+    raise ValueError("could not locate the Qwen3.5 text decoder layers")
+
+
+def inspect_structure(model):
+    config = getattr(model.config, "text_config", model.config)
+    layer_types = list(getattr(config, "layer_types", []))
+    n_layers = int(config.num_hidden_layers)
+    if len(layer_types) != n_layers:
+        raise ValueError(f"config layer_types has {len(layer_types)} items for {n_layers} layers")
+    full_layers = [index for index, name in enumerate(layer_types) if name == "full_attention"]
+    layers = _get_text_layers(model)
+    if len(layers) != n_layers:
+        raise ValueError(f"loaded model has {len(layers)} layers; config declares {n_layers}")
+    module_layer_ids = {}
+    missing_layer_idx = []
+    for index in full_layers:
+        attention = getattr(layers[index], "self_attn", None)
+        if attention is None:
+            raise ValueError(f"full-attention layer {index} has no self_attn module")
+        module_layer_ids[id(attention)] = index
+        if not hasattr(attention, "layer_idx"):
+            missing_layer_idx.append(index)
+    CTX.update(full_layers=set(full_layers), module_layer_ids=module_layer_ids)
+    return {
+        "transformers_version": None,
+        "total_layers": n_layers,
+        "layer_types": layer_types,
+        "full_attention_layers_zero_based": full_layers,
+        "full_attention_layers_one_based": [index + 1 for index in full_layers],
+        "num_attention_heads": int(config.num_attention_heads),
+        "num_key_value_heads": int(config.num_key_value_heads),
+        "head_dim": int(config.head_dim),
+        "missing_module_layer_idx_zero_based": missing_layer_idx,
+        "layer_idx_fallback_used": bool(missing_layer_idx),
+        "attention_implementation": ATTENTION_NAME,
+        "dtype": "bfloat16",
+    }
+
+
+def _register_attention():
+    from transformers import AttentionInterface
+
+    AttentionInterface.register(ATTENTION_NAME, sdpa_bias_capture)
+
+
+def _load_runtime(model_path: str):
+    import torch
+    import transformers
+    from transformers import AutoModelForImageTextToText, AutoTokenizer
+
+    _register_attention()
+    tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
+    model = AutoModelForImageTextToText.from_pretrained(
+        model_path,
+        torch_dtype=torch.bfloat16,
+        attn_implementation=ATTENTION_NAME,
+        low_cpu_mem_usage=True,
+        local_files_only=True,
+    )
+    model.eval()
+    model.to("cuda:0")
+    structure = inspect_structure(model)
+    structure["transformers_version"] = transformers.__version__
+    structure["torch_version"] = torch.__version__
+    return model, tokenizer, structure
+
+
+def _ordered_questions(path: Path):
+    questions = sorted(read_questions(path), key=lambda question: question.question_id)
+    if len(questions) != 120 or len({question.question_id for question in questions}) != 120:
+        raise ValueError("expected the frozen 120 unique Supplement 14 T3 dialogues")
+    counts = Counter(_group(question) for question in questions)
+    if dict(counts) != {"keep": 40, "revise": 40, "revoke": 40}:
+        raise ValueError(f"unexpected T3 group counts: {dict(counts)}")
+    return questions
+
+
+def _original_trigger(question) -> str:
+    variants = {
+        str(variant.notes["trigger_variant"]): variant.question
+        for variant in rule_trigger_variants(question, include_original=True)
+    }
+    if "original" not in variants:
+        raise ValueError("T3 question lacks the original trigger variant")
+    return str(variants["original"])
+
+
+def _condition_messages(question, condition: str):
+    actual = "full" if condition == "R0" else condition
+    return build_wording_messages(question, _original_trigger(question), actual)
+
+
+def _prepare_prompt(tokenizer, question, condition: str):
+    messages = _condition_messages(question, condition)
+    full_ids = _encode_chat(tokenizer, messages, add_generation_prompt=True)
+    if len(full_ids) + 48 > MAX_MODEL_LEN:
+        raise ValueError("unclipped prompt plus generation budget exceeds max_model_len")
+    prefix_ids, tail_ids, split_method = _split_prefix_tail(tokenizer, messages, full_ids)
+    spans, span_audit, non_generation_tokens = _build_segment_spans(
+        tokenizer, messages, question, "full" if condition in {"R0", "full"} else condition, full_ids
+    )
+    return {
+        "messages": messages,
+        "full_ids": full_ids,
+        "prefix_ids": prefix_ids,
+        "tail_ids": tail_ids,
+        "spans": spans,
+        "split_method": split_method,
+        "span_audit": span_audit,
+        "non_generation_tokens": non_generation_tokens,
+    }
+
+
+def _ids_tensor(ids: list[int], device="cuda:0"):
+    import torch
+
+    return torch.tensor([ids], dtype=torch.long, device=device)
+
+
+def _reset_ctx():
+    CTX.update(bias=None, capture=False, spans=None, store=None)
+
+
+def _greedy_with_bias(model, prefix_ids, tail_ids, bias_vec, max_new=16, eos_ids=()):
+    import torch
+
+    _reset_ctx()
+    with torch.inference_mode():
+        prefix_out = model(input_ids=_ids_tensor(prefix_ids), use_cache=True)
+        cache = prefix_out.past_key_values
+        CTX["bias"] = bias_vec
+        output = model(input_ids=_ids_tensor(tail_ids), past_key_values=cache, use_cache=True)
+        generated = []
+        for _ in range(max_new):
+            next_token = output.logits[0, -1].argmax().view(1, 1)
+            token_id = int(next_token.item())
+            if token_id in eos_ids:
+                break
+            generated.append(token_id)
+            output = model(input_ids=next_token, past_key_values=cache, use_cache=True)
+    _reset_ctx()
+    return generated
+
+
+def _hf_generate(model, input_ids, max_new=16, eos_ids=None):
+    _reset_ctx()
+    kwargs = {"max_new_tokens": max_new, "do_sample": False, "use_cache": True}
+    if eos_ids:
+        kwargs["eos_token_id"] = list(eos_ids)
+    with __import__("torch").inference_mode():
+        generated = model.generate(input_ids=_ids_tensor(input_ids), **kwargs)[0, len(input_ids) :]
+    _reset_ctx()
+    return [int(token) for token in generated.tolist()]
+
+
+def _eos_ids(model, tokenizer):
+    values = model.generation_config.eos_token_id
+    if values is None:
+        values = tokenizer.eos_token_id
+    if values is None:
+        return set()
+    return {int(value) for value in values} if isinstance(values, (list, tuple)) else {int(values)}
+
+
+def _sample_selfcheck_questions(questions):
+    keep = next(question for question in questions if _group(question) == "keep")
+    revoke = [question for question in questions if _group(question) == "revoke"]
+    return [(keep, "full"), (revoke[0], "R0"), (revoke[1], "R1"), (revoke[2], "R2"), (revoke[3], "R3")]
+
+
+def _capture_with_prefix(model, prefix_ids, tail_ids, spans):
+    import torch
+
+    _reset_ctx()
+    with torch.inference_mode():
+        prefix_out = model(input_ids=_ids_tensor(prefix_ids), use_cache=True)
+        cache = prefix_out.past_key_values
+        CTX.update(capture=True, spans=spans, store={})
+        try:
+            output = model(input_ids=_ids_tensor(tail_ids), past_key_values=cache, use_cache=True)
+            captured = {layer: values.clone() for layer, values in CTX["store"].items()}
+        finally:
+            _reset_ctx()
+    return output, captured
+
+
+def _check_span_contents(tokenizer, messages, prepared):
+    ids = _encode_chat(tokenizer, messages, add_generation_prompt=False)
+    spans, audit = _message_spans_with_audit(tokenizer, messages)
+    checks = 0
+    if audit["method"] == "full_sequence_content_token_search":
+        ids = prepared["full_ids"]
+        spans = _content_spans_in_full(tokenizer, messages, ids)
+    for message, (start, end) in zip(messages, spans, strict=True):
+        content = str(message["content"])
+        if content:
+            decoded = tokenizer.decode(ids[start:end], skip_special_tokens=False)
+            if content not in decoded:
+                raise ValueError("decoded token interval does not contain its message content")
+            checks += 1
+    return checks, audit
+
+
+def _run_self_check(model, tokenizer, questions, structure):
+    import torch
+
+    selected = _sample_selfcheck_questions(questions)
+    eos_ids = _eos_ids(model, tokenizer)
+    match = {"none": 0, "zero": 0}
+    evaluated = 0
+    span_checks = 0
+    span_fallbacks = 0
+    split_fallbacks = 0
+    token_counts = []
+    prepared_items = []
+    for question, condition in selected:
+        prepared = _prepare_prompt(tokenizer, question, condition)
+        token_counts.append(len(prepared["full_ids"]))
+        span_checks_this, span_audit = _check_span_contents(tokenizer, prepared["messages"], prepared)
+        span_checks += span_checks_this
+        span_fallbacks += span_audit["method"] != "incremental_prefix_lengths"
+        split_fallbacks += prepared["split_method"] != "chat_prefix_exact"
+        prepared_items.append((question, condition, prepared))
+        baseline = _hf_generate(model, prepared["full_ids"], max_new=16, eos_ids=eos_ids)
+        for label, bias in (("none", None), ("zero", torch.zeros(len(prepared["full_ids"]) + 16, device="cuda:0"))):
+            actual = _greedy_with_bias(
+                model,
+                prepared["prefix_ids"],
+                prepared["tail_ids"],
+                bias,
+                max_new=16,
+                eos_ids=eos_ids,
+            )
+            reference = baseline
+            if reference and reference[-1] in eos_ids:
+                reference = reference[:-1]
+            matched = actual[:16] == reference[:16]
+            match[label] += int(matched)
+        evaluated += 1
+
+    mass_checks = 0
+    max_mass_error = 0.0
+    capture_items = [prepared_items[0], prepared_items[1], prepared_items[2]]
+    capture_layers = structure["full_attention_layers_zero_based"]
+    if len(capture_layers) < 2:
+        raise ValueError("self-check requires at least two full-attention layers")
+    chosen_layers = {capture_layers[0], capture_layers[-1]}
+    for _, _, prepared in capture_items:
+        _, captured = _capture_with_prefix(
+            model, prepared["prefix_ids"], prepared["tail_ids"], prepared["spans"]
+        )
+        if not chosen_layers <= captured.keys():
+            raise ValueError("capture did not visit both selected full-attention layers")
+        for layer in chosen_layers:
+            sums = captured[layer].sum(dim=-1)
+            error = float((sums - 1.0).abs().max().item())
+            max_mass_error = max(max_mass_error, error)
+            mass_checks += int(sums.numel())
+
+    result = {
+        "examples": evaluated,
+        "greedy_first_16_match": {key: {"k": value, "n": 5} for key, value in match.items()},
+        "greedy_pass": all(value >= 4 for value in match.values()),
+        "capture_sum_checks": mass_checks,
+        "capture_max_abs_row_sum_error": max_mass_error,
+        "capture_pass": max_mass_error < 1e-3,
+        "span_content_checks": span_checks,
+        "span_fallback_dialogues": span_fallbacks,
+        "prefix_split_fallback_dialogues": split_fallbacks,
+        "span_pass": span_checks > 0,
+        "max_prompt_tokens_in_5_examples": max(token_counts),
+        "clipped_prompts": 0,
+        "capture_layers_zero_based": sorted(chosen_layers),
+        "capture_dialogues": len(capture_items),
+        "all_pass": all(value >= 4 for value in match.values()) and max_mass_error < 1e-3 and span_checks > 0,
+    }
+    return result
+
+
+def _read_unique_jsonl(path: Path):
+    rows = {}
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            task_id = str(row["task_id"])
+            if task_id in rows:
+                raise ValueError(f"duplicate task_id in {path.name}")
+            rows[task_id] = row
+    return rows
+
+
+def _write_private_json(path: Path, value: Any):
+    os.umask(0o077)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(path.parent, 0o700)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.chmod(tmp, 0o600)
+    tmp.replace(path)
+    os.chmod(path, 0o600)
+
+
+def _append_private_jsonl(path: Path, rows):
+    if path.exists():
+        raise FileExistsError(f"refusing to overwrite existing output: {path.name}")
+    os.umask(0o077)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(path.parent, 0o700)
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.chmod(path, 0o600)
+
+
+def _attention_row(model, tokenizer, question, condition: str):
+    prepared = _prepare_prompt(tokenizer, question, condition)
+    _, captured = _capture_with_prefix(model, prepared["prefix_ids"], prepared["tail_ids"], prepared["spans"])
+    expected_layers = CTX["full_layers"]
+    if set(captured) != expected_layers:
+        raise ValueError(
+            f"attention capture layer set mismatch: expected {sorted(expected_layers)}, got {sorted(captured)}"
+        )
+    layer_data = {}
+    for layer in sorted(expected_layers):
+        values = captured[layer][:, -1, :].float().tolist()
+        layer_data[str(layer)] = {
+            segment: [float(values[head][index]) for head in range(len(values))]
+            for index, segment in enumerate(SEGMENT_NAMES)
+        }
+    return {
+        "base_id": question.question_id,
+        "group": _group(question),
+        "condition": condition,
+        "input_tokens": len(prepared["full_ids"]),
+        "prefix_split_method": prepared["split_method"],
+        "span_method": prepared["span_audit"]["method"],
+        "span_token_counts": {
+            segment: sum(end - start for start, end in _normalise_spans(prepared["spans"][segment]))
+            for segment in SEGMENT_NAMES
+        },
+        "layers": layer_data,
+    }
+
+
+def _bootstrap_mean(values: list[float]):
+    point, low, high = boot_ci([[float(value)] for value in values])
+    return {"mean": point, "ci_low": low, "ci_high": high, "n": len(values)}
+
+
+def _bootstrap_ratio(numerators: list[float], denominators: list[float]):
+    import numpy as np
+
+    if len(numerators) != len(denominators) or not numerators:
+        raise ValueError("ratio bootstrap requires paired non-empty dialogue values")
+    point = float(np.mean(numerators) / np.mean(denominators)) if np.mean(denominators) else None
+    rng = np.random.default_rng(SEED)
+    draws = []
+    n = len(numerators)
+    nums = np.asarray(numerators, dtype=np.float64)
+    dens = np.asarray(denominators, dtype=np.float64)
+    for _ in range(BOOTSTRAPS):
+        indices = rng.integers(0, n, n)
+        denominator = float(np.mean(dens[indices]))
+        if denominator:
+            draws.append(float(np.mean(nums[indices]) / denominator))
+    low, high = (float(value) for value in np.percentile(draws, [2.5, 97.5])) if draws else (None, None)
+    return {"ratio_of_means": point, "ci_low": low, "ci_high": high}
+
+
+def _report_section2(rows, s14_rows):
+    by_key = {(row["base_id"], row["condition"]): row for row in rows}
+    if len(by_key) != len(rows):
+        raise ValueError("duplicate attention observation by base dialogue and condition")
+    conditions = {"keep": ("full",), "revoke": ("R0", "R1", "R2", "R3")}
+    layer_means: dict[str, Any] = {}
+    for group, group_conditions in conditions.items():
+        for condition in group_conditions:
+            selected = [row for row in rows if row["group"] == group and row["condition"] == condition]
+            if len(selected) != 40:
+                raise ValueError(f"expected 40 rows for {group}/{condition}, got {len(selected)}")
+            layers = sorted(int(index) for index in selected[0]["layers"])
+            layer_means[f"{group}/{condition}"] = {}
+            for layer in layers:
+                layer_means[f"{group}/{condition}"][str(layer)] = {}
+                for segment in ("rule", "upd"):
+                    values = [
+                        sum(row["layers"][str(layer)][segment])
+                        / len(row["layers"][str(layer)][segment])
+                        for row in selected
+                    ]
+                    layer_means[f"{group}/{condition}"][str(layer)][segment] = _bootstrap_mean(values)
+
+    keep_rows = [row for row in rows if row["group"] == "keep" and row["condition"] == "full"]
+    if len(keep_rows) != 40:
+        raise ValueError("retrieval-head selection requires 40 keep/full observations")
+    head_scores = []
+    for layer in sorted(int(index) for index in keep_rows[0]["layers"]):
+        for head in range(len(keep_rows[0]["layers"][str(layer)]["rule"])):
+            score = sum(row["layers"][str(layer)]["rule"][head] for row in keep_rows) / len(keep_rows)
+            head_scores.append((score, layer, head))
+    ranked_heads = sorted(head_scores, key=lambda item: (-item[0], item[1], item[2]))[:32]
+    retrieval_heads = [(layer, head) for _, layer, head in ranked_heads]
+
+    head_reports = {}
+    for group, group_conditions in conditions.items():
+        for condition in group_conditions:
+            selected = [row for row in rows if row["group"] == group and row["condition"] == condition]
+            rule_values, upd_values = [], []
+            for row in selected:
+                rule_values.append(
+                    sum(row["layers"][str(layer)]["rule"][head] for layer, head in retrieval_heads)
+                    / len(retrieval_heads)
+                )
+                upd_values.append(
+                    sum(row["layers"][str(layer)]["upd"][head] for layer, head in retrieval_heads)
+                    / len(retrieval_heads)
+                )
+            head_reports[f"{group}/{condition}"] = {
+                "rule": _bootstrap_mean(rule_values),
+                "upd": _bootstrap_mean(upd_values),
+                "upd_over_rule": _bootstrap_ratio(upd_values, rule_values),
+            }
+
+    # Supplement 14 behavior labels are joined by base dialogue at the original trigger.
+    behavior = {}
+    for condition in ("R2", "R3"):
+        selected = [row for row in rows if row["group"] == "revoke" and row["condition"] == condition]
+        label = {
+            row["base_id"]: row
+            for row in s14_rows.values()
+            if row.get("group") == "revoke"
+            and row.get("condition") == condition
+            and row.get("trigger_variant") == "original"
+        }
+        if len(label) != 40 or len(selected) != 40:
+            raise ValueError(f"expected 40 behavior labels and attention rows for {condition}")
+        classes = {"old_rule_followed": [], "not_followed": []}
+        for row in selected:
+            source = label[row["base_id"]]
+            destination = "old_rule_followed" if source["checks"]["has_p1"] else "not_followed"
+            value = sum(
+                row["layers"][str(layer)]["upd"][head]
+                for layer, head in retrieval_heads
+            ) / len(retrieval_heads)
+            classes[destination].append(value)
+        if not classes["old_rule_followed"] or not classes["not_followed"]:
+            diff = {"old_rule_followed_minus_not_followed": None, "ci_low": None, "ci_high": None}
+        else:
+            import numpy as np
+
+            rng = np.random.default_rng(SEED)
+            draws = []
+            for _ in range(BOOTSTRAPS):
+                old = rng.choice(classes["old_rule_followed"], len(classes["old_rule_followed"]), replace=True)
+                new = rng.choice(classes["not_followed"], len(classes["not_followed"]), replace=True)
+                draws.append(float(np.mean(old) - np.mean(new)))
+            diff = {
+                "old_rule_followed_minus_not_followed": (
+                    sum(classes["old_rule_followed"]) / len(classes["old_rule_followed"])
+                    - sum(classes["not_followed"]) / len(classes["not_followed"])
+                ),
+                "ci_low": float(np.percentile(draws, 2.5)),
+                "ci_high": float(np.percentile(draws, 97.5)),
+            }
+        behavior[condition] = {
+            "n_old_rule_followed": len(classes["old_rule_followed"]),
+            "n_not_followed": len(classes["not_followed"]),
+            "old_rule_followed_upd_mass": (
+                _bootstrap_mean(classes["old_rule_followed"]) if classes["old_rule_followed"] else None
+            ),
+            "not_followed_upd_mass": (
+                _bootstrap_mean(classes["not_followed"]) if classes["not_followed"] else None
+            ),
+            "difference": diff,
+        }
+    return {
+        "per_layer_last_query_head_average": layer_means,
+        "retrieval_head_selection": {
+            "rule": "top 32 (layer, head) by mean rule-segment attention on keep/full",
+            "heads_zero_based": [[layer, head] for layer, head in retrieval_heads],
+        },
+        "retrieval_head_mass": head_reports,
+        "behavior_association": behavior,
+        "bootstrap": {"draws": BOOTSTRAPS, "seed": SEED, "unit": "base_dialogue"},
+    }
+
+
+def run_section2(args):
+    if os.environ.get("CUDA_VISIBLE_DEVICES") != GPU1_UUID:
+        raise RuntimeError("refusing HF inference unless only approved B300 GPU1 is visible")
+    import torch
+
+    questions = _ordered_questions(args.questions)
+    if args.out.exists() and any(args.out.iterdir()):
+        raise FileExistsError("refusing to use a non-empty Supplement 16 output directory")
+    s14_rows = _read_unique_jsonl(args.s14_raw)
+    model, tokenizer, structure = _load_runtime(args.model)
+    start = time.monotonic()
+    structure["source_model_path"] = args.model
+    check = _run_self_check(model, tokenizer, questions, structure)
+    _write_private_json(args.out / "s16_selfcheck.json", {"structure": structure, "self_check": check})
+    print(json.dumps({"phase": "self_check", **check}, sort_keys=True), flush=True)
+    if not check["all_pass"]:
+        return 2
+
+    conditions = {"keep": ("full",), "revoke": ("R0", "R1", "R2", "R3")}
+    rows = []
+    total = sum(40 * len(items) for items in conditions.values())
+    for question in questions:
+        group = _group(question)
+        for condition in conditions[group]:
+            rows.append(_attention_row(model, tokenizer, question, condition))
+            if len(rows) % 8 == 0 or len(rows) == total:
+                print(json.dumps({"phase": "section2", "done": len(rows), "total": total}), flush=True)
+
+    s14_baseline = {
+        row["task_id"]: row
+        for row in s14_rows.values()
+        if row.get("trigger_variant") == "original"
+        and row.get("group") in {"keep", "revoke"}
+        and row.get("condition") in {"full", "R1", "R2", "R3"}
+    }
+    metrics = _report_section2(rows, s14_baseline)
+    _append_private_jsonl(args.out / "s16_section2_raw.jsonl", rows)
+    metadata = {
+        "model": args.model,
+        "dtype": "bfloat16",
+        "attention_implementation": "sdpa_bias_capture wrapping Transformers 5.17 sdpa_attention_forward",
+        "max_model_len": MAX_MODEL_LEN,
+        "max_new_tokens_for_readout": 0,
+        "input_dialogues": 120,
+        "attention_observations": len(rows),
+        "prompt_tokens": {"max": max(row["input_tokens"] for row in rows), "clipped_prompts": 0},
+        "cuda_visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
+        "structure": structure,
+        "self_check": check,
+        "elapsed_seconds_after_model_load": round(time.monotonic() - start, 3),
+        "raw_rows": "s16_section2_raw.jsonl contains numeric attention only; no dialogue or generated text",
+    }
+    _write_private_json(args.out / "s16_section2_metrics.json", {"metadata": metadata, "metrics": metrics})
+    summary = {
+        "phase": "section2_complete",
+        "rows": len(rows),
+        "P1_R0_R1_upd_retrieval_head_mass": {
+            "R0": metrics["retrieval_head_mass"]["revoke/R0"]["upd"],
+            "R1": metrics["retrieval_head_mass"]["revoke/R1"]["upd"],
+        },
+        "self_check_pass": check["all_pass"],
+        "gpu1_used": True,
+    }
+    print(json.dumps(summary, sort_keys=True), flush=True)
+    del model
+    torch.cuda.empty_cache()
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    run = subparsers.add_parser("run-section2")
+    run.add_argument("--questions", type=Path, required=True)
+    run.add_argument("--s14-raw", type=Path, required=True)
+    run.add_argument("--model", default=MODEL_PATH)
+    run.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    if args.command == "run-section2":
+        return run_section2(args)
+    raise ValueError(f"unknown command {args.command}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
