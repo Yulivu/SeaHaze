@@ -1,16 +1,22 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
+import scripts.s16_attention as s16_attention
 from scripts.s16_attention import (
     CTX,
+    SPLIT_ALIGNMENT_TOKENS,
     _check_span_contents,
     _complement_spans,
     _message_content_spans,
+    _message_query_span,
     _render_chat,
-    _split_prefix_tail,
+    _split_before_message,
     _to_float_mask,
     _tokenize_with_offsets,
+    _validate_aligned_prefix,
     sdpa_bias_capture,
 )
 
@@ -36,12 +42,24 @@ def _prepared_spans(tokenizer, messages):
     full_text = _render_chat(tokenizer, messages, add_generation_prompt=True)
     full_ids, offsets = _tokenize_with_offsets(tokenizer, full_text)
     char_spans, token_spans = _message_content_spans(messages, full_text, offsets)
+    prefix, tail, split_index, _, delimiter_token = _split_before_message(
+        tokenizer,
+        full_text,
+        full_ids,
+        offsets,
+        char_spans[-1][0],
+        token_spans[-1][0],
+    )
     return {
         "full_text": full_text,
         "full_ids": full_ids,
         "offsets": offsets,
         "message_char_spans": char_spans,
         "message_token_spans": token_spans,
+        "prefix_ids": prefix,
+        "tail_ids": tail,
+        "split_index": split_index,
+        "delimiter_token_index": delimiter_token,
         "span_method": "single_full_render_offsets",
     }
 
@@ -64,7 +82,7 @@ def test_full_render_offsets_map_sequential_and_repeated_message_content():
         assert prepared["full_text"][start:end] == message["content"]
 
 
-def test_prefix_tail_split_starts_at_nearest_message_delimiter():
+def test_prefix_tail_split_floors_nearest_message_delimiter_to_64():
     tokenizer = CharacterTokenizer()
     messages = [
         {"role": "system", "content": "persona"},
@@ -76,7 +94,7 @@ def test_prefix_tail_split_starts_at_nearest_message_delimiter():
     char_start = prepared["message_char_spans"][-1][0]
     token_start = prepared["message_token_spans"][-1][0]
 
-    prefix, tail, split, delimiter_char = _split_prefix_tail(
+    prefix, tail, split, delimiter_char, delimiter_token = _split_before_message(
         tokenizer,
         prepared["full_text"],
         prepared["full_ids"],
@@ -86,9 +104,53 @@ def test_prefix_tail_split_starts_at_nearest_message_delimiter():
     )
 
     assert prefix + tail == prepared["full_ids"]
-    assert split == prepared["full_text"].rfind("<|im_start|>", 0, char_start)
-    assert delimiter_char == split
+    assert delimiter_char == prepared["full_text"].rfind("<|im_start|>", 0, char_start)
+    assert split == SPLIT_ALIGNMENT_TOKENS * (delimiter_token // SPLIT_ALIGNMENT_TOKENS)
+    assert split % SPLIT_ALIGNMENT_TOKENS == 0
+    assert split <= delimiter_token < split + SPLIT_ALIGNMENT_TOKENS
     assert prepared["full_text"][delimiter_char : delimiter_char + len("<|im_start|>")] == "<|im_start|>"
+
+
+def test_same_aligned_split_helper_can_target_an_update_message():
+    tokenizer = CharacterTokenizer()
+    messages = [
+        {"role": "system", "content": "persona"},
+        {"role": "user", "content": "earlier rule"},
+        {"role": "assistant", "content": "acknowledged"},
+        {"role": "user", "content": "update instruction"},
+        {"role": "assistant", "content": "got it"},
+        {"role": "user", "content": "current question"},
+    ]
+    prepared = _prepared_spans(tokenizer, messages)
+    update_char_start = prepared["message_char_spans"][3][0]
+    update_token_start = prepared["message_token_spans"][3][0]
+
+    prefix, tail, split, delimiter_char, delimiter_token = _split_before_message(
+        tokenizer,
+        prepared["full_text"],
+        prepared["full_ids"],
+        prepared["offsets"],
+        update_char_start,
+        update_token_start,
+    )
+
+    assert prefix + tail == prepared["full_ids"]
+    assert delimiter_char == prepared["full_text"].rfind("<|im_start|>", 0, update_char_start)
+    assert split == SPLIT_ALIGNMENT_TOKENS * (delimiter_token // SPLIT_ALIGNMENT_TOKENS)
+    assert split <= delimiter_token < split + SPLIT_ALIGNMENT_TOKENS
+
+    prepared["prefix_ids"] = prefix
+    prepared["tail_ids"] = tail
+    prepared["split_index"] = split
+    prepared["delimiter_token_index"] = delimiter_token
+    query_start, query_end = _message_query_span(tokenizer, prepared, 3)
+    absolute_start = prepared["split_index"] + query_start
+    absolute_end = prepared["split_index"] + query_end
+    message_start = prepared["full_text"].rfind("<|im_start|>", 0, update_char_start)
+    message_end = prepared["full_text"].find("<|im_end|>", prepared["message_char_spans"][3][1])
+    assert "".join(chr(token) for token in prepared["full_ids"][absolute_start:absolute_end]) == prepared[
+        "full_text"
+    ][message_start : message_end + len("<|im_end|>")]
 
 
 def test_complement_spans_cover_unassigned_tokens_only():
@@ -102,6 +164,13 @@ def test_complement_spans_cover_unassigned_tokens_only():
             assert not covered[index]
             covered[index] = True
     assert all(covered)
+
+
+def test_split_execution_requires_a_64_token_aligned_prefix():
+    _validate_aligned_prefix(list(range(SPLIT_ALIGNMENT_TOKENS)))
+
+    with pytest.raises(ValueError, match="positive multiple of 64"):
+        _validate_aligned_prefix(list(range(SPLIT_ALIGNMENT_TOKENS + 1)))
 
 
 def test_none_mask_is_lower_right_causal_for_cached_queries():
@@ -142,3 +211,30 @@ def test_unmodified_cached_multi_token_sdpa_uses_lower_right_mask(monkeypatch):
     assert torch.isfinite(observed["mask"][0, 0, 0, :4]).all()
     assert torch.isfinite(observed["mask"][0, 0, 1]).all()
     assert observed["kwargs"]["is_causal"] is False
+
+
+def test_capture_can_restrict_queries_to_one_rendered_message(monkeypatch):
+    torch = pytest.importorskip("torch")
+    import transformers.integrations.sdpa_attention as sdpa_module
+
+    probabilities = torch.arange(18, dtype=torch.float32).reshape(1, 2, 3, 3)
+    monkeypatch.setattr(s16_attention, "torch_softmax_attention", lambda *args: probabilities)
+    monkeypatch.setattr(sdpa_module, "sdpa_attention_forward", lambda *args, **kwargs: "captured")
+    store = {}
+    monkeypatch.setitem(CTX, "full_layers", {7})
+    monkeypatch.setitem(CTX, "module_layer_ids", {})
+    monkeypatch.setitem(CTX, "bias", None)
+    monkeypatch.setitem(CTX, "capture", True)
+    monkeypatch.setitem(CTX, "capture_query_span", (1, 3))
+    monkeypatch.setitem(CTX, "spans", {"message": (0, 3)})
+    monkeypatch.setitem(CTX, "store", store)
+    query = torch.zeros((1, 2, 3, 4))
+    key = torch.zeros((1, 2, 3, 4))
+
+    result = sdpa_bias_capture(
+        SimpleNamespace(layer_idx=7), query, key, key, torch.zeros((1, 1, 3, 3))
+    )
+
+    assert result == "captured"
+    assert store[7].shape == (2, 2, 1)
+    assert store[7][:, :, 0].tolist() == [[12.0, 21.0], [39.0, 48.0]]

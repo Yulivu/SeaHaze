@@ -28,10 +28,14 @@ GPU1_UUID = "GPU-95f7bed8-be93-501d-b266-59504ed186d8"
 MAX_MODEL_LEN = 40_960
 ATTENTION_NAME = "sdpa_bias_capture"
 IM_START = "<|im_start|>"
+IM_END = "<|im_end|>"
+SPLIT_ALIGNMENT_TOKENS = 64
+SPLIT_METHOD = "nearest_im_start_floor_to_64"
 SEGMENT_NAMES = ("sys", "rule", "rule_ack", "upd", "upd_ack", "other")
 CTX: dict[str, Any] = {
     "bias": None,
     "capture": False,
+    "capture_query_span": None,
     "spans": None,
     "store": None,
     "full_layers": set(),
@@ -106,6 +110,59 @@ def _message_content_spans(messages, full_text: str, offsets: list[tuple[int, in
     return char_spans, token_spans
 
 
+def _marker_token_start(tokenizer, full_text, full_ids, offsets, marker, marker_char_start, *, start=0, end=None):
+    marker_ids = _as_ids(tokenizer(marker, add_special_tokens=False))
+    if not marker_ids:
+        raise ValueError(f"tokenizer returned no token ids for {marker}")
+    end = len(full_ids) if end is None else min(end, len(full_ids))
+    candidates = [
+        index
+        for index in range(max(0, start), max(0, end - len(marker_ids) + 1))
+        if full_ids[index : index + len(marker_ids)] == marker_ids
+    ]
+    if not candidates:
+        raise ValueError(f"rendered message marker {marker} was not found in the token sequence")
+    offset_matches = [index for index in candidates if offsets[index][0] == marker_char_start]
+    if offset_matches:
+        return offset_matches[0]
+    if marker == IM_START:
+        return candidates[-1]
+    return candidates[0]
+
+
+def _message_query_span(tokenizer, prepared, message_index: int) -> tuple[int, int]:
+    """Return this rendered message's token rows as a half-open span in the tail."""
+    char_start, char_end = prepared["message_char_spans"][message_index]
+    token_start, token_end = prepared["message_token_spans"][message_index]
+    start_char = prepared["full_text"].rfind(IM_START, 0, char_start)
+    end_char = prepared["full_text"].find(IM_END, char_end)
+    if start_char < 0 or end_char < 0:
+        raise ValueError("could not find both rendered delimiters for the target message")
+    start_token = _marker_token_start(
+        tokenizer,
+        prepared["full_text"],
+        prepared["full_ids"],
+        prepared["offsets"],
+        IM_START,
+        start_char,
+        end=token_start,
+    )
+    end_token = _marker_token_start(
+        tokenizer,
+        prepared["full_text"],
+        prepared["full_ids"],
+        prepared["offsets"],
+        IM_END,
+        end_char,
+        start=token_end,
+    ) + len(_as_ids(tokenizer(IM_END, add_special_tokens=False)))
+    tail_start = prepared["split_index"]
+    query_span = (max(start_token, tail_start) - tail_start, end_token - tail_start)
+    if not 0 <= query_span[0] < query_span[1] <= len(prepared["tail_ids"]):
+        raise ValueError("target message query rows fall outside the aligned tail")
+    return query_span
+
+
 def message_spans(tokenizer, messages: list[dict[str, str]]) -> list[tuple[int, int]]:
     """Return message-content token spans from one complete rendered prompt."""
     full_text = _render_chat(tokenizer, messages, add_generation_prompt=True)
@@ -113,33 +170,41 @@ def message_spans(tokenizer, messages: list[dict[str, str]]) -> list[tuple[int, 
     return _message_content_spans(messages, full_text, offsets)[1]
 
 
-def _split_prefix_tail(
+def _split_before_message(
     tokenizer,
     full_text: str,
     full_ids: list[int],
     offsets,
-    trigger_char_start: int,
-    trigger_token_start: int,
+    message_char_start: int,
+    message_token_start: int,
+    alignment: int = SPLIT_ALIGNMENT_TOKENS,
 ):
-    delimiter_char = full_text.rfind(IM_START, 0, trigger_char_start)
+    """Split before a message, flooring its nearest start marker to an aligned token index.
+
+    Reuse this for evaluation-message splits and the Supplement 16 section 4
+    update-message split so both paths preserve the same 64-token chunk phase.
+    """
+    if alignment < 1:
+        raise ValueError("split alignment must be positive")
+    delimiter_char = full_text.rfind(IM_START, 0, message_char_start)
     if delimiter_char < 0:
-        raise ValueError("evaluation user message has no preceding <|im_start|> delimiter")
-    marker_ids = _as_ids(tokenizer(IM_START, add_special_tokens=False))
-    if not marker_ids:
-        raise ValueError("tokenizer returned no token ids for <|im_start|>")
-    candidates = [
-        index
-        for index in range(max(0, trigger_token_start - len(marker_ids) + 1))
-        if full_ids[index : index + len(marker_ids)] == marker_ids
-    ]
-    if not candidates:
-        raise ValueError("evaluation message delimiter was not found in the complete token sequence")
-    offset_matches = [index for index in candidates if offsets[index][0] == delimiter_char]
-    split = offset_matches[-1] if offset_matches else candidates[-1]
+        raise ValueError("target message has no preceding <|im_start|> delimiter")
+    delimiter_token = _marker_token_start(
+        tokenizer,
+        full_text,
+        full_ids,
+        offsets,
+        IM_START,
+        delimiter_char,
+        end=message_token_start,
+    )
+    split = alignment * (delimiter_token // alignment)
     prefix, tail = full_ids[:split], full_ids[split:]
     if not prefix or not tail:
         raise ValueError("prefix/tail split produced an empty segment")
-    return prefix, tail, split, delimiter_char
+    if not split <= delimiter_token < split + alignment:
+        raise ValueError("aligned split does not preserve the target message's chunk phase")
+    return prefix, tail, split, delimiter_char, delimiter_token
 
 
 def _complement_spans(total: int, assigned: list[tuple[int, int]]) -> list[tuple[int, int]]:
@@ -260,6 +325,12 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
         expanded_key = key.repeat_interleave(repetitions, dim=1)
         scaling = kwargs.get("scaling") or getattr(module, "scaling", 1.0 / math.sqrt(query.shape[-1]))
         probabilities = torch_softmax_attention(query, expanded_key, mask, scaling)
+        query_span = CTX["capture_query_span"]
+        if query_span is not None:
+            query_start, query_end = query_span
+            if not 0 <= query_start < query_end <= query_len:
+                raise ValueError("capture query span is outside the current tail")
+            probabilities = probabilities[:, :, query_start:query_end, :]
         masses = []
         for spec in CTX["spans"].values():
             mass = torch_zeros_attention(probabilities)
@@ -403,7 +474,7 @@ def _prepare_prompt(tokenizer, question, condition: str):
         raise ValueError("evaluation prompt must end with a user message")
     trigger_char_start = char_spans[-1][0]
     trigger_token_start = message_token_spans[-1][0]
-    prefix_ids, tail_ids, split_index, delimiter_char = _split_prefix_tail(
+    prefix_ids, tail_ids, split_index, delimiter_char, delimiter_token = _split_before_message(
         tokenizer, full_text, full_ids, offsets, trigger_char_start, trigger_token_start
     )
     spans = _build_segment_spans(
@@ -423,9 +494,11 @@ def _prepare_prompt(tokenizer, question, condition: str):
         "prefix_ids": prefix_ids,
         "tail_ids": tail_ids,
         "spans": spans,
-        "split_method": "nearest_im_start_token",
+        "split_method": SPLIT_METHOD,
+        "split_alignment_tokens": SPLIT_ALIGNMENT_TOKENS,
         "split_index": split_index,
         "delimiter_char": delimiter_char,
+        "delimiter_token_index": delimiter_token,
         "span_method": "single_full_render_offsets",
     }
 
@@ -437,12 +510,18 @@ def _ids_tensor(ids: list[int], device="cuda:0"):
 
 
 def _reset_ctx():
-    CTX.update(bias=None, capture=False, spans=None, store=None)
+    CTX.update(bias=None, capture=False, capture_query_span=None, spans=None, store=None)
+
+
+def _validate_aligned_prefix(prefix_ids):
+    if not prefix_ids or len(prefix_ids) % SPLIT_ALIGNMENT_TOKENS:
+        raise ValueError(f"split prefix length must be a positive multiple of {SPLIT_ALIGNMENT_TOKENS}")
 
 
 def _greedy_with_bias(model, prefix_ids, tail_ids, bias_vec, max_new=16, eos_ids=()):
     import torch
 
+    _validate_aligned_prefix(prefix_ids)
     _reset_ctx()
     try:
         with torch.inference_mode():
@@ -479,6 +558,7 @@ def _hf_generate(model, input_ids, max_new=16, eos_ids=None):
 def _compare_prefill_logits(model, prepared):
     import torch
 
+    _validate_aligned_prefix(prepared["prefix_ids"])
     _reset_ctx()
     with torch.inference_mode():
         full_output = model(
@@ -526,20 +606,33 @@ def _sample_selfcheck_questions(questions):
     return [(keep, "full"), (revoke[0], "R0"), (revoke[1], "R1"), (revoke[2], "R2"), (revoke[3], "R3")]
 
 
-def _capture_with_prefix(model, prefix_ids, tail_ids, spans):
+def _capture_with_prefix(model, prefix_ids, tail_ids, spans, query_span=None):
     import torch
 
+    _validate_aligned_prefix(prefix_ids)
     _reset_ctx()
     with torch.inference_mode():
         prefix_out = model(input_ids=_ids_tensor(prefix_ids), use_cache=True)
         cache = prefix_out.past_key_values
-        CTX.update(capture=True, spans=spans, store={})
+        CTX.update(capture=True, capture_query_span=query_span, spans=spans, store={})
         try:
             output = model(input_ids=_ids_tensor(tail_ids), past_key_values=cache, use_cache=True)
             captured = {layer: values.clone() for layer, values in CTX["store"].items()}
         finally:
             _reset_ctx()
     return output, captured
+
+
+def _capture_message_queries(model, tokenizer, prepared, message_index):
+    """Capture attention only for one message's rendered query-token rows."""
+    query_span = _message_query_span(tokenizer, prepared, message_index)
+    return _capture_with_prefix(
+        model,
+        prepared["prefix_ids"],
+        prepared["tail_ids"],
+        prepared["spans"],
+        query_span=query_span,
+    )
 
 
 def _check_span_contents(messages, prepared):
@@ -644,15 +737,57 @@ def _run_self_check(model, tokenizer, questions, structure):
         "span_pass": span_checks > 0,
         "max_prompt_tokens_in_5_examples": max(token_counts),
         "clipped_prompts": 0,
+        "split_method": SPLIT_METHOD,
+        "split_alignment_tokens": SPLIT_ALIGNMENT_TOKENS,
         "capture_layers_zero_based": sorted(chosen_layers),
         "capture_dialogues": len(capture_items),
-        "all_pass": (
-            all(value >= 4 for value in match.values())
-            and max_mass_error < 1e-3
-            and span_checks > 0
-            and all(item["max_abs_diff"] < 0.05 and item["top1_match"] for item in logits_checks)
-        ),
     }
+    strict_logits_pass = result["full_vs_split_logits_pass"]
+    aligned_paths_pass = all(
+        prepared["split_method"] == SPLIT_METHOD
+        and prepared["split_alignment_tokens"] == SPLIT_ALIGNMENT_TOKENS
+        and prepared["split_index"] % SPLIT_ALIGNMENT_TOKENS == 0
+        and prepared["split_index"]
+        <= prepared["delimiter_token_index"]
+        < prepared["split_index"] + SPLIT_ALIGNMENT_TOKENS
+        for _, _, prepared in prepared_items
+    )
+    authorized_fallback = {
+        "all_five_top1_match": (
+            len(logits_checks) == 5 and all(item["top1_match"] for item in logits_checks)
+        ),
+        "no_bias_greedy_matches_hf_5_of_5": match["none"] == 5,
+        "all_selfcheck_conditions_use_aligned_split": aligned_paths_pass,
+    }
+    fallback_pass = all(authorized_fallback.values())
+    base_checks_pass = result["greedy_pass"] and result["capture_pass"] and result["span_pass"]
+    result.update(
+        {
+            "strict_logits_pass": strict_logits_pass,
+            "aligned_split_path_pass": aligned_paths_pass,
+            "authorized_fallback_checks": authorized_fallback,
+            "authorized_fallback_pass": fallback_pass,
+            "gate_basis": (
+                "strict_logits"
+                if strict_logits_pass
+                else "authorized_fallback"
+                if fallback_pass
+                else "failed"
+            ),
+            "deviations": (
+                [
+                    (
+                        "After 64-token-aligned splits, the strict <0.05 logit-difference criterion was not met; "
+                        "continued under the user-authorized fallback because all five top-1 predictions matched, "
+                        "unbiased greedy matched HF generate 5/5, and all conditions used the aligned split path."
+                    )
+                ]
+                if not strict_logits_pass and fallback_pass
+                else []
+            ),
+            "all_pass": base_checks_pass and (strict_logits_pass or fallback_pass),
+        }
+    )
     return result
 
 
@@ -716,6 +851,9 @@ def _attention_row(model, tokenizer, question, condition: str):
         "condition": condition,
         "input_tokens": len(prepared["full_ids"]),
         "prefix_split_method": prepared["split_method"],
+        "prefix_split_alignment_tokens": prepared["split_alignment_tokens"],
+        "prefix_split_token_index": prepared["split_index"],
+        "message_delimiter_token_index": prepared["delimiter_token_index"],
         "span_method": prepared["span_method"],
         "span_token_counts": {
             segment: sum(end - start for start, end in _normalise_spans(prepared["spans"][segment]))
@@ -881,7 +1019,10 @@ def run_section2(args):
     start = time.monotonic()
     structure["source_model_path"] = args.model
     check = _run_self_check(model, tokenizer, questions, structure)
-    _write_private_json(args.out / "s16_selfcheck.json", {"structure": structure, "self_check": check})
+    _write_private_json(
+        args.out / "s16_selfcheck.json",
+        {"structure": structure, "self_check": check, "deviations": check["deviations"]},
+    )
     print(json.dumps({"phase": "self_check", **check}, sort_keys=True), flush=True)
     if not check["all_pass"]:
         return 2
@@ -923,7 +1064,10 @@ def run_section2(args):
                 "For cached multi-token tails without an explicit mask, the SDPA wrapper builds a lower-right "
                 "causal mask instead of relying on non-square is_causal alignment."
             ),
+            *check["deviations"],
         ],
+        "split_method": SPLIT_METHOD,
+        "split_alignment_tokens": SPLIT_ALIGNMENT_TOKENS,
         "max_model_len": MAX_MODEL_LEN,
         "max_new_tokens_for_readout": 0,
         "input_dialogues": 120,
