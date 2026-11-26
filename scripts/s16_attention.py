@@ -95,10 +95,11 @@ def _message_content_spans(messages, full_text: str, offsets: list[tuple[int, in
     cursor = 0
     for message in messages:
         content = str(message["content"])
-        start = full_text.find(content, cursor)
+        rendered_content = content.strip()
+        start = full_text.find(rendered_content, cursor)
         if start < 0:
             raise ValueError("message content was not found sequentially in the complete rendered chat")
-        end = start + len(content)
+        end = start + len(rendered_content)
         char_spans.append((start, end))
         token_spans.append(_token_span_for_char_range(offsets, start, end))
         cursor = end
@@ -544,7 +545,7 @@ def _check_span_contents(messages, prepared):
     ):
         content = str(message["content"])
         if content:
-            if prepared["full_text"][char_start:char_end] != content:
+            if prepared["full_text"][char_start:char_end] != content.strip():
                 raise ValueError("message character span differs from its content")
             intersections = [
                 (max(char_start, start), min(char_end, end))
@@ -905,7 +906,12 @@ def run_section2(args):
             (
                 "By user instruction, replaced per-prefix chat rendering with one full rendering, sequential content "
                 "lookup, tokenizer offset mapping, and nearest-<|im_start|> token split."
-            )
+            ),
+            (
+                "The Qwen3.5 chat template strips outer whitespace from message content; "
+                "span lookup uses content.strip() "
+                "to locate the exact rendered text, without changing the prompt."
+            ),
         ],
         "max_model_len": MAX_MODEL_LEN,
         "max_new_tokens_for_readout": 0,
