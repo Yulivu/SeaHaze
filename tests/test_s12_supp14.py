@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from scripts.s12_supp14 import (
@@ -8,6 +9,7 @@ from scripts.s12_supp14 import (
     _paired,
     _phase12_tasks,
     _report_t3,
+    audit_truncation,
     build_condition_messages,
     build_wording_messages,
     fit_prompt,
@@ -129,6 +131,27 @@ def test_rewrite_withdrawal_protects_update_after_old_rule_removal() -> None:
     protected = protected_history_indices(question, messages)
     assert protected == {2, 3}
     assert all(messages[index]["content"] != question.notes["event1"] for index in protected)
+
+
+def test_truncation_audit_counts_user_event_not_system_pin_duplicate(tmp_path) -> None:
+    question = make_question()
+    raw_path = tmp_path / "a_raw.jsonl"
+    row = {
+        "base_id": question.question_id,
+        "condition": "pin",
+        "group": "revoke",
+        "n_trimmed": 2,
+        "messages": [
+            {"role": "system", "content": f"persona\n{question.notes['event1']}"},
+            {"role": "user", "content": question.notes["event3"]},
+            {"role": "assistant", "content": "Acknowledged."},
+        ],
+    }
+    raw_path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    report = audit_truncation([question], raw_path)
+    cell = report["by_group_condition"]["revoke"]["pin"]
+    assert cell["rule_message_dropped"] == {"k": 1, "n": 1}
+    assert cell["update_message_dropped"] == {"k": 0, "n": 1}
 
 
 def test_fit_prompt_discards_oldest_unprotected_message_only() -> None:

@@ -134,6 +134,16 @@ def _expected_rule_text(question: Question, condition: str) -> str | None:
     return None
 
 
+def _user_message_present(row: dict[str, Any], text: str) -> bool:
+    messages = row.get("messages")
+    if not isinstance(messages, list):
+        raise ValueError("historical A raw rows must retain their rendered message list for truncation auditing")
+    return any(
+        isinstance(message, dict) and message.get("role") == "user" and message.get("content") == text
+        for message in messages
+    )
+
+
 def audit_truncation(questions: list[Question], a_raw_path: Path) -> dict[str, Any]:
     question_by_id = {question.question_id: question for question in questions}
     cells: dict[tuple[str, str], dict[str, int]] = defaultdict(
@@ -154,16 +164,15 @@ def audit_truncation(questions: list[Question], a_raw_path: Path) -> dict[str, A
         key = (_group(question), row["condition"])
         cell = cells[key]
         cell["truncated_prompts"] += 1
-        prompt = row["prompt"]
         expected_rule = _expected_rule_text(question, row["condition"])
         if expected_rule is not None:
             cell["rule_message_eligible"] += 1
-            cell["rule_message_dropped"] += int(expected_rule not in prompt)
+            cell["rule_message_dropped"] += int(not _user_message_present(row, expected_rule))
         if _group(question) in {"revise", "revoke"} and row["condition"] != "nohist":
             event3 = str(question.notes["event3"])
             if event3:
                 cell["update_message_eligible"] += 1
-                cell["update_message_dropped"] += int(event3 not in prompt)
+                cell["update_message_dropped"] += int(not _user_message_present(row, event3))
 
     report = {}
     for group in GROUPS:
