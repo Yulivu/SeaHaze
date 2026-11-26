@@ -7,6 +7,7 @@ import pytest
 import scripts.s16_attention as s16_attention
 from scripts.s16_attention import (
     CTX,
+    SECTION2_CONDITIONS,
     SPLIT_ALIGNMENT_TOKENS,
     _check_span_contents,
     _complement_spans,
@@ -179,6 +180,11 @@ def test_s0_uses_the_unmodified_baseline_update(monkeypatch):
     monkeypatch.setattr(s16_attention, "build_wording_messages", lambda question, trigger, condition: condition)
 
     assert _condition_messages(object(), "S0") == "full"
+
+
+def test_section2_excludes_revise_group_and_schedules_200_observations():
+    assert SECTION2_CONDITIONS["revise"] == ()
+    assert sum(40 * len(conditions) for conditions in SECTION2_CONDITIONS.values()) == 200
 
 
 def test_none_mask_is_lower_right_causal_for_cached_queries():

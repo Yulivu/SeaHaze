@@ -32,6 +32,11 @@ IM_END = "<|im_end|>"
 SPLIT_ALIGNMENT_TOKENS = 64
 SPLIT_METHOD = "nearest_im_start_floor_to_64"
 SEGMENT_NAMES = ("sys", "rule", "rule_ack", "upd", "upd_ack", "other")
+SECTION2_CONDITIONS = {
+    "keep": ("full",),
+    "revoke": ("R0", "R1", "R2", "R3"),
+    "revise": (),
+}
 CTX: dict[str, Any] = {
     "bias": None,
     "capture": False,
@@ -892,7 +897,7 @@ def _report_section2(rows, s14_rows):
     by_key = {(row["base_id"], row["condition"]): row for row in rows}
     if len(by_key) != len(rows):
         raise ValueError("duplicate attention observation by base dialogue and condition")
-    conditions = {"keep": ("full",), "revoke": ("R0", "R1", "R2", "R3")}
+    conditions = SECTION2_CONDITIONS
     layer_means: dict[str, Any] = {}
     for group, group_conditions in conditions.items():
         for condition in group_conditions:
