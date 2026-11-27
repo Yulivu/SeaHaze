@@ -630,45 +630,46 @@ def capture_auto_behaviour_span(
         raise ValueError("automatic behavior target span is outside the prompt")
     target_length = end - start
     spans = {f"t{index}": (start + index, start + index + 1) for index in range(target_length)}
-    prefix_out = model(
-        input_ids=s16._ids_tensor(prepared["prefix_ids"]),
-        use_cache=True,
-        logits_to_keep=1,
-    )
-    cache = prefix_out.past_key_values
-    del prefix_out
-    accumulated = torch.zeros(target_length, dtype=torch.float64, device="cuda:0")
-    generated = []
-    output = None
-    for step in range(max_new):
-        s16._reset_ctx()
-        s16.CTX.update(capture=True, capture_query_span=None, spans=spans, store={})
-        if step == 0:
-            output = model(
-                input_ids=s16._ids_tensor(prepared["tail_ids"]),
-                past_key_values=cache,
-                use_cache=True,
-            )
-            captured = {layer: values[:, -1:, :].clone() for layer, values in s16.CTX["store"].items()}
-        else:
-            token = torch.tensor([[generated[-1]]], dtype=torch.long, device="cuda:0")
-            output = model(input_ids=token, past_key_values=cache, use_cache=True)
-            captured = {layer: values[:, -1:, :].clone() for layer, values in s16.CTX["store"].items()}
-        cache = output.past_key_values
-        if set(captured) != s16.CTX["full_layers"]:
-            raise ValueError("automatic behavior capture missed a full-attention layer")
-        for layer, head in answer_heads:
-            if str(layer) not in captured and layer not in captured:
-                raise ValueError(f"answer-time head layer {layer} was not captured")
-            values = captured.get(layer, captured.get(str(layer)))
-            accumulated += values[head, 0, :].double()
-        s16._reset_ctx()
-        token_id = int(output.logits[0, -1].argmax().item())
-        if token_id in s16._eos_ids(model, tokenizer):
-            break
-        generated.append(token_id)
-        if len(generated) >= max_new:
-            break
+    with torch.inference_mode():
+        prefix_out = model(
+            input_ids=s16._ids_tensor(prepared["prefix_ids"]),
+            use_cache=True,
+            logits_to_keep=1,
+        )
+        cache = prefix_out.past_key_values
+        del prefix_out
+        accumulated = torch.zeros(target_length, dtype=torch.float64, device="cuda:0")
+        generated = []
+        output = None
+        for step in range(max_new):
+            s16._reset_ctx()
+            s16.CTX.update(capture=True, capture_query_span=None, spans=spans, store={})
+            if step == 0:
+                output = model(
+                    input_ids=s16._ids_tensor(prepared["tail_ids"]),
+                    past_key_values=cache,
+                    use_cache=True,
+                )
+                captured = {layer: values[:, -1:, :].clone() for layer, values in s16.CTX["store"].items()}
+            else:
+                token = torch.tensor([[generated[-1]]], dtype=torch.long, device="cuda:0")
+                output = model(input_ids=token, past_key_values=cache, use_cache=True)
+                captured = {layer: values[:, -1:, :].clone() for layer, values in s16.CTX["store"].items()}
+            cache = output.past_key_values
+            if set(captured) != s16.CTX["full_layers"]:
+                raise ValueError("automatic behavior capture missed a full-attention layer")
+            for layer, head in answer_heads:
+                if str(layer) not in captured and layer not in captured:
+                    raise ValueError(f"answer-time head layer {layer} was not captured")
+                values = captured.get(layer, captured.get(str(layer)))
+                accumulated += values[head, 0, :].double()
+            s16._reset_ctx()
+            token_id = int(output.logits[0, -1].argmax().item())
+            if token_id in s16._eos_ids(model, tokenizer):
+                break
+            generated.append(token_id)
+            if len(generated) >= max_new:
+                break
     values = accumulated.cpu().tolist()
     total = float(sum(values))
     normalized = [float(value / total) for value in values] if total > 0 else [1.0 / target_length] * target_length
