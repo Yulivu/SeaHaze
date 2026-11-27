@@ -219,6 +219,7 @@ def _run(args) -> dict[str, Any]:
     }
     report["metadata"] = {
         "phase": "Supplement18_D",
+        "code_commit": s18._code_commit(),
         "condition_scope": ["F"],
         "F_operational_definition": "full-history baseline with no answer-time intervention",
         "model": args.model,

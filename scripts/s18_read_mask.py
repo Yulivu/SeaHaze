@@ -9,6 +9,7 @@ import math
 import os
 import re
 import statistics
+import subprocess
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -61,6 +62,17 @@ def _read_rows(path: Path) -> dict[str, dict[str, Any]]:
                 raise ValueError(f"duplicate task id in {path.name}")
             rows[task_id] = row
     return rows
+
+
+def _code_commit() -> str:
+    result = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+    return result.stdout.strip()
 
 
 def _jobs(questions) -> list[dict[str, str]]:
@@ -483,6 +495,7 @@ def _run(args) -> dict[str, Any]:
     ordered_rows = [rows[job["task_id"]] for job in jobs]
     metadata = {
         "phase": "Supplement18_Section1",
+        "code_commit": _code_commit(),
         "model": args.model,
         "dtype": "bfloat16",
         "attention_implementation": "sdpa_bias_capture",

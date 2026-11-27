@@ -468,6 +468,7 @@ def _run(args) -> dict[str, Any]:
     )
     metrics["metadata"] = {
         "phase": "Supplement18_B",
+        "code_commit": s18._code_commit(),
         "model": args.model,
         "dtype": "bfloat16",
         "attention_implementation": "sdpa_bias_capture",

@@ -517,6 +517,7 @@ def _run(args):
     metrics["metadata"].update(
         {
             "phase": "Supplement18_C",
+            "code_commit": s18._code_commit(),
             "model8": args.model8,
             "model27_judge_and_classifier": args.model27,
             "dtype": "bfloat16",
