@@ -491,6 +491,7 @@ def prepare_detection_query(tokenizer, messages: list[dict[str, str]], update_in
         "split_index": split_index,
         "delimiter_char": delimiter_char,
         "delimiter_token_index": delimiter_token,
+        "tail_ids": full_ids[split_index:],
     }
     query_start, query_end = s16._message_query_span(tokenizer, prepared, update_index)
     prepared["tail_ids"] = full_ids[split_index : split_index + query_end]
