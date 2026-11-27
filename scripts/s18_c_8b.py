@@ -361,7 +361,7 @@ def _summarize(rows, quality, captures, head_info, cv, structure, classification
             "M1_revise_within_0_05_of_none": (
                 m1_revise["rate"] is not None
                 and none_revise["rate"] is not None
-                and m1_revise["rate"] >= none_revise["rate"] - 0.05
+                and s18._meets_margin(m1_revise["rate"], none_revise["rate"], 0.05)
             ),
             "M1_neutral_fluency_within_0_3_of_R1": (
                 m1_fluency is not None and r1_fluency is not None and m1_fluency["mean"] >= r1_fluency["mean"] - 0.30

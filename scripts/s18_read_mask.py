@@ -33,6 +33,18 @@ CONDITIONS = {
     "revoke": ("none", "explicit", "supp-32", "M1"),
     "revise": ("none", "explicit", "M1", "quote+supp"),
 }
+GATE_FLOAT_EPSILON = 1.0e-12
+
+
+def _meets_margin(candidate: float | None, reference: float | None, margin: float) -> bool:
+    """Compare a score against a reference margin without boundary rounding errors."""
+    return (
+        candidate is not None
+        and reference is not None
+        and float(candidate) + GATE_FLOAT_EPSILON >= float(reference) - float(margin)
+    )
+
+
 PILOT_COUNTS = {"revoke": 3, "revise": 2}
 
 
@@ -367,8 +379,12 @@ def _summarize(rows, metadata) -> dict[str, Any]:
     f_result = {
         "fluency_m1_minus_r1": fluency_delta,
         "coherence_m1_minus_r1": coherence_delta,
-        "fluency_pass": bool(fluency_delta and fluency_delta["mean"] >= -0.30 and r1_fluency and m1_fluency),
-        "coherence_pass": bool(coherence_delta and coherence_delta["mean"] >= -0.50 and r1_coherence and m1_coherence),
+        "fluency_pass": bool(
+            fluency_delta and _meets_margin(fluency_delta["mean"], 0.0, 0.30) and r1_fluency and m1_fluency
+        ),
+        "coherence_pass": bool(
+            coherence_delta and _meets_margin(coherence_delta["mean"], 0.0, 0.50) and r1_coherence and m1_coherence
+        ),
     }
     f_result["F_pass"] = f_result["fluency_pass"] and f_result["coherence_pass"]
     return {"metadata": metadata, "conditions": conditions, "F": f_result}

@@ -9,6 +9,12 @@ def test_first_number_parses_first_numeric_value():
     assert s18._first_number("no rating") is None
 
 
+def test_gate_margin_accepts_exact_float_boundary_but_not_below():
+    assert s18._meets_margin(28 / 80, 32 / 80, 0.05)
+    assert not s18._meets_margin(27 / 80, 32 / 80, 0.05)
+    assert not s18._meets_margin(None, 32 / 80, 0.05)
+
+
 def test_m1_maps_to_supp_mask_prompt_construction():
     assert s18._mapped_condition("M1") == "supp-mask"
     assert s18._mapped_condition("quote+supp") == "quote+supp"

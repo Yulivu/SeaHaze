@@ -588,7 +588,7 @@ def _summarize_b(rows, natural_rows, classifications, targets, structure, head_i
             "M2_revoke_old_rule_at_most_0_20": qb_r is not None and qb_r["rate"] <= 0.20,
             "M2_revise_within_0_10_of_explicit": qb_s is not None
             and exp_s is not None
-            and qb_s["rate"] >= exp_s["rate"] - 0.10,
+            and s18._meets_margin(qb_s["rate"], exp_s["rate"], 0.10),
             "top1_at_least_0_80": qb_local is not None and qb_local >= 0.80,
             "classifier_accuracy_at_least_0_90": class_rate is not None and class_rate >= 0.90,
         },
