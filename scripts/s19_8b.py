@@ -665,14 +665,16 @@ def main():
     parser.add_argument("--k-star", type=int, required=True)
     parser.add_argument("--natural-raw", default="runs/s18/s18_b_natural_private.jsonl")
     parser.add_argument("--b-raw", default="runs/s18/s18_b_private_raw.jsonl")
-    parser.add_argument("--b-rewrite-raw", required=True)
-    parser.add_argument("--template-raw", required=True)
+    parser.add_argument("--b-rewrite-raw")
+    parser.add_argument("--template-raw")
     args = parser.parse_args()
     if args.phase == "template":
         if not args.model27:
             raise ValueError("template rewrite and coherence judging require Qwen3-27B")
         _run_template(args)
     else:
+        if not args.b_rewrite_raw or not args.template_raw:
+            parser.error("natural requires --b-rewrite-raw and --template-raw")
         _run_natural(args)
 
 
