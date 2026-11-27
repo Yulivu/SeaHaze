@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import gc
 import json
 import os
 import time
@@ -59,6 +60,8 @@ def _detect_trials(model, tokenizer, trials, read_heads, path: Path):
         row["detections_private"] = row.pop("detections")
         s20.append_private(path, row)
         existing[trial["item_id"]] = row
+        gc.collect()
+        __import__("torch").cuda.empty_cache()
         if index % 20 == 0 or index == len(trials):
             print(json.dumps({"phase": "S20_C_detection", "done": index, "total": len(trials)}), flush=True)
     return existing

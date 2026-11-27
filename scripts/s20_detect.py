@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import statistics
@@ -235,6 +236,8 @@ def main() -> int:
             row["detections_private"] = row.pop("detections")
             s20.append_private(detection_path, row)
             detection_rows[item["item_id"]] = row
+            gc.collect()
+            __import__("torch").cuda.empty_cache()
             if index % 10 == 0 or index == len(items):
                 print(json.dumps({"phase": "S20_detection", "done": index, "total": len(items)}), flush=True)
         ordered = [detection_rows[item["item_id"]] for item in items]

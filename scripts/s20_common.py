@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 import os
 import re
@@ -540,7 +541,7 @@ def detect_item(
         }
         if d1:
             prepared = prepare_detection_query(tokenizer, messages, update_index)
-            _, captured = s16._capture_with_prefix(
+            capture_output, captured = s16._capture_with_prefix(
                 model,
                 prepared["prefix_ids"],
                 prepared["tail_ids"],
@@ -589,6 +590,11 @@ def detect_item(
                             "d2_score": row["d2_score"],
                         }
                     )
+            del capture_output, captured, prepared
+            gc.collect()
+            import torch
+
+            torch.cuda.empty_cache()
         scan_rows.append(row)
     detected_targets = {entry["target_index"] for entry in detections}
     rule_index = item.get("rule_index")
@@ -660,4 +666,7 @@ def capture_auto_behaviour_span(
     normalized = [float(value / total) for value in values] if total > 0 else [1.0 / target_length] * target_length
     relative = auto_behaviour_span(normalized)
     absolute = (start + relative[0], start + relative[-1] + 1)
+    del prefix_out, output, cache
+    gc.collect()
+    torch.cuda.empty_cache()
     return absolute, normalized, generated
