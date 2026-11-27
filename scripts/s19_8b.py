@@ -595,7 +595,7 @@ def _run_natural(args):
         "template_hold_none": held_none,
         "not_found": {
             condition: sum(bool(row["not_found"]) for row in rows if row["condition"] == condition)
-            for condition in (f"M1-r-{args.k_star}",)
+            for condition in ("M1-b", f"M1-r-{args.k_star}")
         },
         "rewrite_failed": sum(bool(row.get("rewrite_failed")) for row in rewrite_rows.values()),
         "G8_1": {
