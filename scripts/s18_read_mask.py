@@ -525,6 +525,10 @@ def _run(args) -> dict[str, Any]:
                 "M1 uses -1e4 per Supplement 18; Supplement 17 A used negative infinity for supp-mask, so "
                 "any pilot mismatch is retained and reported rather than silently reconciled."
             ),
+            (
+                "The complete Supplement 18 F-gate wording was not recoverable; the implemented operational "
+                "gate uses point-estimate M1-minus-R1 floors of -0.30 nat/token and -0.50 coherence points."
+            ),
         ],
         "elapsed_seconds": time.monotonic() - started,
     }
