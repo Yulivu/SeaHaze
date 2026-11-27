@@ -550,6 +550,8 @@ def detect_item(
             if set(captured) != s16.CTX["full_layers"]:
                 raise ValueError("D2 capture did not visit every full-attention layer")
             token_counts = [entry["token_count"] for entry in prepared["preceding_user_messages"]]
+            for entry in prepared["preceding_user_messages"]:
+                entry["is_rule"] = entry["message_index"] == item.get("rule_index")
             layers = {}
             for layer in sorted(captured):
                 mass = captured[layer].float().mean(dim=1).numpy()
