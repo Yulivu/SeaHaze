@@ -421,6 +421,8 @@ def _run(args):
 
     if os.environ.get("CUDA_VISIBLE_DEVICES") != GPU1_UUID:
         raise RuntimeError("Supplement 18 Part C requires GPU1")
+    if torch.cuda.device_count() != 1:
+        raise RuntimeError("expected exactly one visible CUDA device, mapped to GPU1")
     if not args.model8 or not args.model27:
         raise ValueError("pass --model8 and --model27 or set QWEN3_8B_MODEL and QWEN3_27B_MODEL")
     out = Path(args.out)

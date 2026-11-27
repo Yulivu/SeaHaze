@@ -135,6 +135,8 @@ def _run(args) -> dict[str, Any]:
 
     if os.environ.get("CUDA_VISIBLE_DEVICES") != GPU1_UUID:
         raise RuntimeError("Supplement 18 Part D requires the approved GPU1 UUID")
+    if torch.cuda.device_count() != 1:
+        raise RuntimeError("expected exactly one visible CUDA device, mapped to GPU1")
     if not args.model:
         raise ValueError("pass --model or set QWEN3_27B_MODEL")
     out = Path(args.out)
@@ -154,8 +156,6 @@ def _run(args) -> dict[str, Any]:
         raise ValueError("Part D raw file contains a task outside the frozen F-only schedule")
 
     model, tokenizer, structure = s16._load_runtime(args.model)
-    if torch.cuda.device_count() != 1:
-        raise RuntimeError("expected exactly one visible CUDA device, mapped to GPU1")
     eos_ids = s16._eos_ids(model, tokenizer)
     started = time.monotonic()
     try:
