@@ -622,13 +622,21 @@ def capture_auto_behaviour_span(
 ) -> tuple[tuple[int, int], list[float], list[int]]:
     import torch
 
+    s16._reset_ctx()
+    gc.collect()
+    torch.cuda.empty_cache()
     start, end = target_span
     if not 0 <= start < end <= len(prepared["full_ids"]):
         raise ValueError("automatic behavior target span is outside the prompt")
     target_length = end - start
     spans = {f"t{index}": (start + index, start + index + 1) for index in range(target_length)}
-    prefix_out = model(input_ids=s16._ids_tensor(prepared["prefix_ids"]), use_cache=True)
+    prefix_out = model(
+        input_ids=s16._ids_tensor(prepared["prefix_ids"]),
+        use_cache=True,
+        logits_to_keep=1,
+    )
     cache = prefix_out.past_key_values
+    del prefix_out
     accumulated = torch.zeros(target_length, dtype=torch.float64, device="cuda:0")
     generated = []
     output = None
@@ -666,7 +674,7 @@ def capture_auto_behaviour_span(
     normalized = [float(value / total) for value in values] if total > 0 else [1.0 / target_length] * target_length
     relative = auto_behaviour_span(normalized)
     absolute = (start + relative[0], start + relative[-1] + 1)
-    del prefix_out, output, cache
+    del output, cache
     gc.collect()
     torch.cuda.empty_cache()
     return absolute, normalized, generated
