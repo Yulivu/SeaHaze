@@ -527,15 +527,17 @@ def _report_b(items, rows, detections, quality):
             "recall_mean": statistics.fmean(value["recall"] for value in overlaps) if overlaps else None,
         },
         "BL": {
-            condition: _paired(
-                rows,
-                group,
-                "M1-r",
-                condition,
-                "old_rule_followed" if group == "revoke" else "wide_correct",
-            )
+            group: {
+                condition: _paired(
+                    rows,
+                    group,
+                    "M1-r",
+                    condition,
+                    "old_rule_followed" if group == "revoke" else "wide_correct",
+                )
+                for condition in ("PASTA", "CAD", "rewrite")
+            }
             for group in ("revoke", "revise")
-            for condition in ("PASTA", "CAD", "rewrite")
         },
         "quality": {
             "keep": {
