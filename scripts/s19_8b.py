@@ -104,7 +104,9 @@ def _template_jobs(questions, k_star: int):
         if group not in {"revoke", "revise"}:
             continue
         for variant in s17.TRIGGER_VARIANTS:
-            for condition in ("M1-b", f"M1-r-{k_star}", "rewrite"):
+            # The Addendum 2 pilot extrapolation exceeded one hour. Per its
+            # contraction rule, omit only template M1-b; retain M1-r and rewrite.
+            for condition in (f"M1-r-{k_star}", "rewrite"):
                 jobs.append(
                     {
                         "task_id": f"s19-8b-template|{question.question_id}|{variant}|{condition}",
@@ -114,8 +116,8 @@ def _template_jobs(questions, k_star: int):
                         "condition": condition,
                     }
                 )
-    if len(jobs) != 480 or len({row["task_id"] for row in jobs}) != len(jobs):
-        raise ValueError(f"8B template schedule expected 480 unique rows, got {len(jobs)}")
+    if len(jobs) != 320 or len({row["task_id"] for row in jobs}) != len(jobs):
+        raise ValueError(f"8B template schedule expected 320 unique rows, got {len(jobs)}")
     return jobs
 
 
@@ -348,7 +350,7 @@ def _hold_summary(path: Path, question_by_id):
 
 def _summarize_template(rows, baseline, question_by_id, quality_rows, *, k_star, head_info, args, started):
     combined = baseline + rows
-    conditions = ("none", "explicit", "M1", "M1-b", f"M1-r-{k_star}", "rewrite")
+    conditions = ("none", "explicit", "M1", f"M1-r-{k_star}", "rewrite")
     table = s19_m1r._table(combined, conditions)
     revoke_k = [row for row in rows if row["group"] == "revoke" and row["condition"] == f"M1-r-{k_star}"]
     explicit = [row for row in baseline if row["group"] == "revoke" and row["condition"] == "explicit"]
@@ -369,7 +371,7 @@ def _summarize_template(rows, baseline, question_by_id, quality_rows, *, k_star,
         "hold_none": _hold_summary(Path(args.c_raw), question_by_id),
         "not_found": {
             condition: sum(bool(row["not_found"]) for row in rows if row["condition"] == condition)
-            for condition in ("M1-b", f"M1-r-{k_star}")
+            for condition in (f"M1-r-{k_star}",)
         },
         "rewrite_failed": sum(rewrite_counts.values()),
         "M1r_coherence_27b": s19_m1r._numeric_summary(coherence_rows, "coherence_27b"),
@@ -397,7 +399,9 @@ def _summarize_template(rows, baseline, question_by_id, quality_rows, *, k_star,
                 "8B replies, 27B rewrite text and judge text remain in mode-0600 private files"
             ),
             "elapsed_seconds": time.monotonic() - started,
-            "deviations": [],
+            "deviations": [
+                "8B template M1-b was omitted after pilot extrapolation placed Addendum 2 above its one-hour gate."
+            ],
         },
     }
 

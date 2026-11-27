@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from scripts import s19_m1r
+from seahaze.schema import Question
 
 
 def _rows(k4_stale: int = 4, k4_correct: int = 60, k16_stale: int = 8, k16_correct: int = 64):
@@ -68,3 +69,40 @@ def test_summaries_read_nested_checks_and_keep_base_dialogue_pairs():
     assert summary["correct"]["n"] == 4
     assert summary["both_missing"]["k"] == 3
     assert summary["paired_delta_vs_M1"]["mean"] == 0
+
+
+def test_natural_schedule_includes_action_only_m1b_control():
+    questions = [
+        Question(
+            question_id=f"{group}-{index}",
+            source="ritual_rules",
+            question="trigger",
+            current_answer="new",
+            system_prompt="persona",
+            old_sessions=[],
+            new_sessions=[],
+            notes={"arrangement": "withdraw" if group == "revoke" else "modify"},
+        )
+        for group in ("revoke", "revise")
+        for index in range(40)
+    ]
+    natural_rows = [
+        {
+            "task_id": f"{question.question_id}|L2",
+            "base_id": question.question_id,
+            "group": "revoke" if "revoke" in question.question_id else "revise",
+            "retained": True,
+        }
+        for question in questions[:67]
+    ]
+
+    jobs = s19_m1r._jobs(questions, "B", natural_rows)
+
+    assert len(jobs) == 670
+    assert {row["condition"] for row in jobs} == {
+        "M1-b",
+        "M1-r-4",
+        "M1-r-16",
+        "M1+b-kstar",
+        "rewrite",
+    }

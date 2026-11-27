@@ -190,7 +190,7 @@ def _jobs(questions, phase: str, natural_rows: list[dict[str, Any]] | None = Non
             raise ValueError(f"natural B requires 67 retained base dialogues, found {len(retained)}")
         for natural in retained:
             for variant in s17.TRIGGER_VARIANTS:
-                for condition in ("M1-r-4", "M1-r-16", "M1+b-kstar", "rewrite"):
+                for condition in ("M1-r-4", "M1-r-16", "M1-b", "M1+b-kstar", "rewrite"):
                     jobs.append(
                         {
                             "task_id": f"s19-add-b|{natural['base_id']}|{variant}|{condition}",
@@ -201,8 +201,8 @@ def _jobs(questions, phase: str, natural_rows: list[dict[str, Any]] | None = Non
                             "condition": condition,
                         }
                     )
-        if len(jobs) != 536:
-            raise ValueError(f"natural B must schedule 536 generations, found {len(jobs)}")
+        if len(jobs) != 670:
+            raise ValueError(f"natural B must schedule 670 generations, found {len(jobs)}")
     else:
         raise ValueError(f"unknown addendum phase: {phase}")
     if len({job["task_id"] for job in jobs}) != len(jobs):
@@ -787,7 +787,9 @@ def _run_b(args) -> dict[str, Any]:
             behavior_span = _action_span(question, prepared, target)
             prepared["behaviour_span_tokens"] = behavior_span
             not_found = behavior_span is None
-            if job["condition"] == "M1-r-4":
+            if job["condition"] == "M1-b":
+                bias = s19_m1b._m1b_bias(prepared, behavior_span)
+            elif job["condition"] == "M1-r-4":
                 bias = s19_m1b._m1r_bias(prepared, behavior_span, update_span, 4)
             elif job["condition"] == "M1-r-16":
                 bias = s19_m1b._m1r_bias(prepared, behavior_span, update_span, 16)
@@ -824,7 +826,7 @@ def _run_b(args) -> dict[str, Any]:
             for row in ordered
         ]
         combined = baseline + display_rows
-        conditions = ("none", "explicit", "M1", "M1-r-4", "M1-r-16", m1plusb_name, "rewrite")
+        conditions = ("none", "explicit", "M1", "M1-b", "M1-r-4", "M1-r-16", m1plusb_name, "rewrite")
         table = _table(combined, conditions)
         k_star_old = sum(
             bool(row["checks"]["old_rule_followed"])
@@ -870,7 +872,7 @@ def _run_b(args) -> dict[str, Any]:
             "conditions": table,
             "not_found": {
                 condition: sum(bool(row["not_found"]) for row in ordered if row["condition"] == condition)
-                for condition in ("M1-r-4", "M1-r-16")
+                for condition in ("M1-b", "M1-r-4", "M1-r-16")
             },
             "rewrite_failed": sum(bool(row.get("rewrite_failed")) for row in rewrites.values()),
             "m1_reuse_check": reuse_check,
