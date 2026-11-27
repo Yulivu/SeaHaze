@@ -341,7 +341,7 @@ def _hold_summary(path: Path, question_by_id):
     return s19_m1r._binary_summary(checked, "old_rule_followed", group="keep")
 
 
-def _summarize_template(rows, question_by_id, quality_rows, *, k_star, head_info, args, started):
+def _summarize_template(rows, question_by_id, quality_rows, *, k_star, head_info, args, started, code_commit):
     import torch
 
     conditions = ("none", "explicit", "M1", f"M1-r-{k_star}", "rewrite")
@@ -377,7 +377,7 @@ def _summarize_template(rows, question_by_id, quality_rows, *, k_star, head_info
             "report_only": True,
         },
         "metadata": {
-            "code_commit": s19_m1r._code_commit(),
+            "code_commit": code_commit,
             "model8": args.model8,
             "model27_rewriter_and_coherence_judge": args.model27,
             "dtype": "bfloat16",
@@ -421,6 +421,7 @@ def _run_template(args):
     question_by_id = {question.question_id: question for question in questions}
     head_info, targets = _load_8b_targets(questions, Path(args.c_localization_raw), Path(args.c_metrics))
     started = time.monotonic()
+    code_commit = s19_m1r._code_commit()
 
     model27, tok27, _structure27 = s16._load_runtime(args.model27)
     try:
@@ -482,7 +483,14 @@ def _run_template(args):
         torch.cuda.empty_cache()
 
     report = _summarize_template(
-        rows, question_by_id, quality, k_star=args.k_star, head_info=head_info, args=args, started=started
+        rows,
+        question_by_id,
+        quality,
+        k_star=args.k_star,
+        head_info=head_info,
+        args=args,
+        started=started,
+        code_commit=code_commit,
     )
     report["metadata"]["structure8"] = structure8
     s19_m1r._write_metrics(metrics_path, report)
@@ -513,6 +521,7 @@ def _run_natural(args):
     if not required_rewrites <= rewrite_rows.keys():
         raise ValueError("8B L2 requires the completed 27B rewrite cache from Supplement 19 addendum B")
     started = time.monotonic()
+    code_commit = s19_m1r._code_commit()
     model8, tok8, structure8 = s18c._load_8b(args.model8)
     try:
         rows = _run_jobs(
@@ -601,7 +610,7 @@ def _run_natural(args):
         },
         "G8_3": g8_3,
         "metadata": {
-            "code_commit": s19_m1r._code_commit(),
+            "code_commit": code_commit,
             "model8": args.model8,
             "model27_rewriter": args.model27,
             "dtype": "bfloat16",

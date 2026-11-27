@@ -362,6 +362,7 @@ def _run(args) -> dict[str, Any]:
         existing = {}
     model, tokenizer, structure = s16._load_runtime(args.model)
     started = __import__("time").monotonic()
+    code_commit = s19_m1r._code_commit()
     try:
         for index, trial in enumerate(trials, start=1):
             prepared = _prepare_preference(tokenizer, trial)
@@ -445,7 +446,7 @@ def _run(args) -> dict[str, Any]:
             "conditions": table,
             "construction": check_trials(trials),
             "metadata": {
-                "code_commit": s19_m1r._code_commit(),
+                "code_commit": code_commit,
                 "model": args.model,
                 "dtype": "bfloat16",
                 "attention_implementation": "SDPA with bias on response queries only",

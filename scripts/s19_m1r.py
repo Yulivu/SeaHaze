@@ -432,6 +432,7 @@ def _derive_private_checks(rows: list[dict[str, Any]], question_by_id) -> list[d
 def _run_a(args) -> dict[str, Any]:
     import torch
 
+    code_commit = _code_commit()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(out, 0o700)
@@ -582,7 +583,7 @@ def _run_a(args) -> dict[str, Any]:
                 <= choice["by_k"][k_star]["revoke_old_followed"]["n"],
             },
             "metadata": {
-                "code_commit": _code_commit(),
+                "code_commit": code_commit,
                 "model": args.model,
                 "dtype": "bfloat16",
                 "attention_implementation": "SDPA with bias on response queries only",
@@ -692,6 +693,7 @@ def _run_rewrites(model, tokenizer, questions, targets, natural_rows, out: Path)
 def _run_b(args) -> dict[str, Any]:
     import torch
 
+    code_commit = _code_commit()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(out, 0o700)
@@ -844,7 +846,7 @@ def _run_b(args) -> dict[str, Any]:
             },
             "HR4": {"M1r_minus_rewrite": hr4, "report_only": True},
             "metadata": {
-                "code_commit": _code_commit(),
+                "code_commit": code_commit,
                 "model": args.model,
                 "dtype": "bfloat16",
                 "attention_implementation": "SDPA with bias on response queries only",
