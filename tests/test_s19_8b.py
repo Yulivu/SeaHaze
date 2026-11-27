@@ -40,8 +40,8 @@ def test_8b_schedules_match_template_and_l2_scope():
         for question in natural_questions
     ]
     l2 = s19_8b._natural_jobs(natural, 16)
-    assert len(template) == 320
-    assert {row["condition"] for row in template} == {"M1-r-16", "rewrite"}
+    assert len(template) == 800
+    assert {row["condition"] for row in template} == {"none", "explicit", "M1", "M1-r-16", "rewrite"}
     assert len(l2) == 804
     assert {row["condition"] for row in l2} == {"none", "explicit", "M1", "M1-b", "M1-r-16", "rewrite"}
 

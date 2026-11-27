@@ -99,14 +99,15 @@ def _template_rewrite_rows(questions):
 
 def _template_jobs(questions, k_star: int):
     jobs = []
+    conditions = ("none", "explicit", "M1", f"M1-r-{k_star}", "rewrite")
     for question in questions:
         group = _group(question)
         if group not in {"revoke", "revise"}:
             continue
         for variant in s17.TRIGGER_VARIANTS:
-            # The Addendum 2 pilot extrapolation exceeded one hour. Per its
-            # contraction rule, omit only template M1-b; retain M1-r and rewrite.
-            for condition in (f"M1-r-{k_star}", "rewrite"):
+            # Addendum 2 omits M1-b. Baselines are rerun here so every paired
+            # comparison uses the same process and kernel state.
+            for condition in conditions:
                 jobs.append(
                     {
                         "task_id": f"s19-8b-template|{question.question_id}|{variant}|{condition}",
@@ -116,8 +117,9 @@ def _template_jobs(questions, k_star: int):
                         "condition": condition,
                     }
                 )
-    if len(jobs) != 320 or len({row["task_id"] for row in jobs}) != len(jobs):
-        raise ValueError(f"8B template schedule expected 320 unique rows, got {len(jobs)}")
+    expected = 80 * len(s17.TRIGGER_VARIANTS) * len(conditions)
+    if len(jobs) != expected or len({row["task_id"] for row in jobs}) != len(jobs):
+        raise ValueError(f"8B template schedule expected {expected} unique rows, got {len(jobs)}")
     return jobs
 
 
@@ -333,29 +335,19 @@ def _run_jobs(
     return [rows[job["task_id"]] for job in jobs]
 
 
-def _baseline_rows(path: Path, question_by_id, *, groups=("revoke", "revise"), conditions=("none", "explicit", "M1")):
-    rows = [
-        row
-        for row in _read_jsonl(path)
-        if row.get("group") in groups and row.get("condition") in conditions
-    ]
-    return _derive_checks(rows, question_by_id)
-
-
 def _hold_summary(path: Path, question_by_id):
     rows = [row for row in _read_jsonl(path) if row.get("group") == "keep" and row.get("condition") == "none"]
     checked = _derive_checks(rows, question_by_id)
     return s19_m1r._binary_summary(checked, "old_rule_followed", group="keep")
 
 
-def _summarize_template(rows, baseline, question_by_id, quality_rows, *, k_star, head_info, args, started):
+def _summarize_template(rows, question_by_id, quality_rows, *, k_star, head_info, args, started):
     import torch
 
-    combined = baseline + rows
     conditions = ("none", "explicit", "M1", f"M1-r-{k_star}", "rewrite")
-    table = s19_m1r._table(combined, conditions)
+    table = s19_m1r._table(rows, conditions)
     revoke_k = [row for row in rows if row["group"] == "revoke" and row["condition"] == f"M1-r-{k_star}"]
-    explicit = [row for row in baseline if row["group"] == "revoke" and row["condition"] == "explicit"]
+    explicit = [row for row in rows if row["group"] == "revoke" and row["condition"] == "explicit"]
     if len(revoke_k) != 80 or len(explicit) != 80:
         raise ValueError("8B template G8-2/quality requires 80 M1-r and 80 R1 rows")
     coherence_rows = [quality_rows[row["task_id"]] for row in revoke_k if row["task_id"] in quality_rows]
@@ -370,7 +362,7 @@ def _summarize_template(rows, baseline, question_by_id, quality_rows, *, k_star,
         "phase": "Supplement19_addendum_8B_template",
         "k_star": k_star,
         "conditions": table,
-        "hold_none": _hold_summary(Path(args.c_raw), question_by_id),
+        "hold_none_previous_run_descriptive_only": _hold_summary(Path(args.c_raw), question_by_id),
         "not_found": {
             condition: sum(bool(row["not_found"]) for row in rows if row["condition"] == condition)
             for condition in (f"M1-r-{k_star}",)
@@ -380,7 +372,7 @@ def _summarize_template(rows, baseline, question_by_id, quality_rows, *, k_star,
         "G8_1": None,
         "G8_2": {"old_followed": {"k": old_k, "n": len(revoke_k)}, "pass": 10 * old_k <= len(revoke_k)},
         "G8_3": {
-            "M1r_minus_R1": s19_m1r._paired_difference(rows + baseline, "revoke", f"M1-r-{k_star}", "explicit"),
+            "M1r_minus_R1": s19_m1r._paired_difference(rows, "revoke", f"M1-r-{k_star}", "explicit"),
             "M1r_minus_rewrite": s19_m1r._paired_difference(rows, "revoke", f"M1-r-{k_star}", "rewrite"),
             "report_only": True,
         },
@@ -405,7 +397,9 @@ def _summarize_template(rows, baseline, question_by_id, quality_rows, *, k_star,
             ),
             "elapsed_seconds": time.monotonic() - started,
             "deviations": [
-                "8B template M1-b was omitted after pilot extrapolation placed Addendum 2 above its one-hour gate."
+                "8B template M1-b was omitted after pilot extrapolation placed Addendum 2 above its one-hour gate.",
+                "Template baselines were rerun in-process for paired comparisons; the prior-run hold-none summary "
+                "is descriptive only.",
             ],
         },
     }
@@ -487,9 +481,8 @@ def _run_template(args):
         del model27
         torch.cuda.empty_cache()
 
-    baseline = _baseline_rows(Path(args.c_raw), question_by_id)
     report = _summarize_template(
-        rows, baseline, question_by_id, quality, k_star=args.k_star, head_info=head_info, args=args, started=started
+        rows, question_by_id, quality, k_star=args.k_star, head_info=head_info, args=args, started=started
     )
     report["metadata"]["structure8"] = structure8
     s19_m1r._write_metrics(metrics_path, report)
@@ -561,7 +554,11 @@ def _run_natural(args):
     ]
     if len(template_m1r) != 80:
         raise ValueError("G8-2 and G8-3 require the completed 80-row 8B template M1-r condition")
-    template_baseline = _baseline_rows(Path(args.c_raw), question_by_id)
+    template_explicit = [
+        row for row in template_rows if row["group"] == "revoke" and row["condition"] == "explicit"
+    ]
+    if len(template_explicit) != 80:
+        raise ValueError("G8-3 requires 80 in-process template explicit outcomes")
     template_rewrite = [
         row
         for row in template_rows
@@ -572,12 +569,7 @@ def _run_natural(args):
     old_k = sum(bool(row["checks"]["old_rule_followed"]) for row in template_m1r)
     g8_3 = {
         "M1r_minus_R1": s19_m1r._paired_difference(
-            template_m1r
-            + [
-                row
-                for row in template_baseline
-                if row["group"] == "revoke" and row["condition"] == "explicit"
-            ],
+            template_m1r + template_explicit,
             "revoke",
             f"M1-r-{args.k_star}",
             "explicit",
