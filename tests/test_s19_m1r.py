@@ -105,14 +105,19 @@ def test_natural_schedule_includes_action_only_m1b_control():
 
     jobs = s19_m1r._jobs(questions, "B", natural_rows)
 
-    assert len(jobs) == 670
+    assert len(jobs) == 1072
     assert {row["condition"] for row in jobs} == {
+        "none",
+        "explicit",
+        "M1",
         "M1-b",
         "M1-r-4",
         "M1-r-16",
-        "M1+b-kstar",
+        "M1+b-16",
         "rewrite",
     }
+    assert sum(row["group"] == "revoke" for row in jobs) == 38 * 2 * 8
+    assert sum(row["group"] == "revise" for row in jobs) == 29 * 2 * 8
 
 
 def test_hr3_uses_actual_retained_natural_revise_cells():

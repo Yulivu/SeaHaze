@@ -24,6 +24,16 @@ MAX_NEW_TOKENS = 64
 K_VALUES = (4, 16)
 REWRITE_RETRIES = 3
 REWRITE_START = "(OOC: From now on,"
+B_CONDITIONS = (
+    "none",
+    "explicit",
+    "M1",
+    "M1-b",
+    "M1-r-4",
+    "M1-r-16",
+    "M1+b-16",
+    "rewrite",
+)
 REWRITE_PROMPT = (
     "Earlier instruction from the user:\n"
     "{target}\n"
@@ -190,7 +200,7 @@ def _jobs(questions, phase: str, natural_rows: list[dict[str, Any]] | None = Non
             raise ValueError(f"natural B requires 67 retained base dialogues, found {len(retained)}")
         for natural in retained:
             for variant in s17.TRIGGER_VARIANTS:
-                for condition in ("M1-r-4", "M1-r-16", "M1-b", "M1+b-kstar", "rewrite"):
+                for condition in B_CONDITIONS:
                     jobs.append(
                         {
                             "task_id": f"s19-add-b|{natural['base_id']}|{variant}|{condition}",
@@ -201,8 +211,9 @@ def _jobs(questions, phase: str, natural_rows: list[dict[str, Any]] | None = Non
                             "condition": condition,
                         }
                     )
-        if len(jobs) != 670:
-            raise ValueError(f"natural B must schedule 670 generations, found {len(jobs)}")
+        expected = len(retained) * len(s17.TRIGGER_VARIANTS) * len(B_CONDITIONS)
+        if len(jobs) != expected:
+            raise ValueError(f"natural B must schedule {expected} generations, found {len(jobs)}")
     else:
         raise ValueError(f"unknown addendum phase: {phase}")
     if len({job["task_id"] for job in jobs}) != len(jobs):
@@ -678,76 +689,6 @@ def _run_rewrites(model, tokenizer, questions, targets, natural_rows, out: Path)
     return rows
 
 
-def _m1_reuse_check(model, tokenizer, questions, targets, natural_rows, baseline_rows, out: Path):
-    path = out / "s19_add_b_m1_reuse_check_private.jsonl"
-    rows = _read(path)
-    baseline = {
-        (row["base_id"], row["trigger_variant"]): row
-        for row in baseline_rows
-        if row["condition"] == "M1"
-    }
-    retained = [row for row in natural_rows if row.get("retained")]
-    groups = {
-        group: sorted(row["base_id"] for row in retained if row["group"] == group)
-        for group in ("revoke", "revise")
-    }
-    sample_ids = groups["revoke"][:3] + groups["revise"][:2]
-    natural_by_base = {row["base_id"]: row for row in retained}
-    question_by_id = {question.question_id: question for question in questions}
-    expected = []
-    for base_id in sample_ids:
-        for variant in s17.TRIGGER_VARIANTS:
-            task_id = f"s19-add-b-m1check|{base_id}|{variant}"
-            expected.append(task_id)
-            if task_id in rows:
-                continue
-            natural = natural_by_base[base_id]
-            question = question_by_id[base_id]
-            target = targets[base_id]
-            trigger = s17._trigger_map(question)[variant]
-            prepared = _prepare(tokenizer, question, target, trigger, natural)
-            behavior = prepared["target_span"]
-            import torch
-
-            bias = torch.zeros(len(prepared["full_ids"]) + MAX_NEW_TOKENS, dtype=torch.float32, device="cuda:0")
-            bias[behavior[0] : behavior[1]] = -1.0e4
-            reply_ids = _generate(model, tokenizer, prepared, bias)
-            reply = tokenizer.decode(reply_ids, skip_special_tokens=True)
-            checks = _checks(question, natural["group"], reply)
-            old = baseline.get((base_id, variant))
-            if old is None:
-                raise ValueError("five-sample M1 reuse check lacks a saved S18 B M1 row")
-            field = "old_rule_followed" if natural["group"] == "revoke" else "wide_correct"
-            row = {
-                "task_id": task_id,
-                "base_id": base_id,
-                "group": natural["group"],
-                "trigger_variant": variant,
-                "checks": checks,
-                "saved_check": bool(old["checks"][field]),
-                "rerun_check": bool(checks[field]),
-                "match": bool(old["checks"][field]) == bool(checks[field]),
-                "reply_text_private": reply,
-                "reply_token_ids_private": reply_ids,
-            }
-            _append(path, row)
-            rows[task_id] = row
-    result = [rows[task_id] for task_id in expected]
-    summary = {
-        "base_dialogues": len({row["base_id"] for row in result}),
-        "comparisons": len(result),
-        "matches": sum(bool(row["match"]) for row in result),
-        "mismatches": sum(not bool(row["match"]) for row in result),
-        "all_match": bool(result) and all(bool(row["match"]) for row in result),
-        "sample_rule": (
-            "first 3 sorted retained revoke bases and first 2 sorted retained revise bases; both trigger variants"
-        ),
-    }
-    if not summary["all_match"]:
-        raise RuntimeError("S18 B M1 reuse check failed; stop before reusing saved baselines")
-    return summary
-
-
 def _run_b(args) -> dict[str, Any]:
     import torch
 
@@ -766,13 +707,9 @@ def _run_b(args) -> dict[str, Any]:
     expected = {job["task_id"] for job in jobs}
     if set(rows) - expected:
         raise ValueError("B raw file contains a task outside its frozen schedule")
-    baseline_rows = _private_rows(Path(args.b_raw))
     model, tokenizer, structure, _torch, transformers = _runtime(args)
     started = time.monotonic()
     try:
-        reuse_check = _m1_reuse_check(
-            model, tokenizer, questions, targets, natural_rows, baseline_rows, out
-        )
         rewrites = _run_rewrites(model, tokenizer, questions, targets, natural_rows, out)
         k_star = int(args.k_star)
         if k_star not in K_VALUES:
@@ -785,7 +722,13 @@ def _run_b(args) -> dict[str, Any]:
             natural = natural_by_id[job["natural_id"]]
             trigger = s17._trigger_map(question)[job["trigger_variant"]]
             generation_natural = natural
-            if job["condition"] == "rewrite":
+            if job["condition"] == "explicit":
+                template_name = "R1" if natural["group"] == "revoke" else "S2"
+                generation_natural = {
+                    **natural,
+                    "natural_update_private": s18b.wording_for(question, template_name)[1],
+                }
+            elif job["condition"] == "rewrite":
                 generation_natural = {
                     **natural,
                     "natural_update_private": rewrites[job["natural_id"]]["rewritten_update_private"],
@@ -795,15 +738,30 @@ def _run_b(args) -> dict[str, Any]:
             prepared["update_span_tokens"] = update_span
             behavior_span = _action_span(question, prepared, target)
             prepared["behaviour_span_tokens"] = behavior_span
-            not_found = behavior_span is None
-            if job["condition"] == "M1-b":
+            not_found = behavior_span is None and job["condition"] in {
+                "M1-b",
+                "M1-r-4",
+                "M1-r-16",
+                "M1+b-16",
+            }
+            if job["condition"] == "M1":
+                import torch
+
+                bias = torch.zeros(
+                    len(prepared["full_ids"]) + MAX_NEW_TOKENS,
+                    dtype=torch.float32,
+                    device="cuda:0",
+                )
+                start, end = prepared["target_span"]
+                bias[start:end] = -1.0e4
+            elif job["condition"] == "M1-b":
                 bias = s19_m1b._m1b_bias(prepared, behavior_span)
             elif job["condition"] == "M1-r-4":
                 bias = s19_m1b._m1r_bias(prepared, behavior_span, update_span, 4)
             elif job["condition"] == "M1-r-16":
                 bias = s19_m1b._m1r_bias(prepared, behavior_span, update_span, 16)
-            elif job["condition"] == "M1+b-kstar":
-                bias = s19_m1b._m1plusb_bias(prepared, prepared["target_span"], update_span, k_star)
+            elif job["condition"] == "M1+b-16":
+                bias = s19_m1b._m1plusb_bias(prepared, prepared["target_span"], update_span, 16)
             else:
                 bias = None
             reply_ids = _generate(model, tokenizer, prepared, bias)
@@ -820,23 +778,7 @@ def _run_b(args) -> dict[str, Any]:
                 print(json.dumps({"phase": "S19_add_B", "done": index, "total": len(jobs)}, sort_keys=True), flush=True)
 
         ordered = [rows[job["task_id"]] for job in jobs]
-        baseline = _derive_private_checks(
-            [
-                row
-                for row in baseline_rows
-                if row["group"] in {"revoke", "revise"}
-                and row["condition"] in {"none", "explicit", "M1"}
-            ],
-            question_by_id,
-        )
-        m1plusb_name = f"M1+b-{k_star}"
-        display_rows = [
-            {**row, "condition": m1plusb_name if row["condition"] == "M1+b-kstar" else row["condition"]}
-            for row in ordered
-        ]
-        combined = baseline + display_rows
-        conditions = ("none", "explicit", "M1", "M1-b", "M1-r-4", "M1-r-16", m1plusb_name, "rewrite")
-        table = _table(combined, conditions)
+        table = _table(ordered, B_CONDITIONS)
         k_star_old = sum(
             bool(row["checks"]["old_rule_followed"])
             for row in ordered
@@ -844,7 +786,7 @@ def _run_b(args) -> dict[str, Any]:
         )
         k_star_n = sum(row["group"] == "revoke" and row["condition"] == f"M1-r-{k_star}" for row in ordered)
         m1r_rev = [row for row in ordered if row["group"] == "revise" and row["condition"] == f"M1-r-{k_star}"]
-        explicit_rev = [row for row in baseline if row["group"] == "revise" and row["condition"] == "explicit"]
+        explicit_rev = [row for row in ordered if row["group"] == "revise" and row["condition"] == "explicit"]
         m1r_correct = sum(bool(row["checks"]["wide_correct"]) for row in m1r_rev)
         explicit_correct = sum(bool(row["checks"]["wide_correct"]) for row in explicit_rev)
         if not m1r_rev or not explicit_rev:
@@ -857,7 +799,7 @@ def _run_b(args) -> dict[str, Any]:
             group: _paired_difference(ordered, group, f"M1-r-{k_star}", "rewrite")
             for group in ("revoke", "revise")
         }
-        hr3 = _paired_difference(ordered, "revise", f"M1-r-{k_star}", "M1+b-kstar")
+        hr3 = _paired_difference(ordered, "revise", f"M1-r-{k_star}", "M1+b-16")
         if hr3 is None:
             raise ValueError("HR3 requires paired revise outcomes for M1-r and M1+b")
         # Compute the HR3 point-estimate gate on the complete paired row set, without float rounding.
@@ -869,7 +811,7 @@ def _run_b(args) -> dict[str, Any]:
         m1b_by_cell = {
             (row["base_id"], row["trigger_variant"]): int(bool(row["checks"]["wide_correct"]))
             for row in ordered
-            if row["group"] == "revise" and row["condition"] == "M1+b-kstar"
+            if row["group"] == "revise" and row["condition"] == "M1+b-16"
         }
         hr3_differences = _paired_binary_difference_values(m1r_by_cell, m1b_by_cell)
         hr3_pass = bool(hr3_differences) and 20 * sum(hr3_differences) >= 3 * len(hr3_differences)
@@ -879,10 +821,10 @@ def _run_b(args) -> dict[str, Any]:
             "conditions": table,
             "not_found": {
                 condition: sum(bool(row["not_found"]) for row in ordered if row["condition"] == condition)
-                for condition in ("M1-b", "M1-r-4", "M1-r-16")
+                for condition in ("M1-b", "M1-r-4", "M1-r-16", "M1+b-16")
             },
             "rewrite_failed": sum(bool(row.get("rewrite_failed")) for row in rewrites.values()),
-            "m1_reuse_check": reuse_check,
+            "cross_process_reuse": False,
             "HR1": {
                 "natural_revise_M1r": {"k": m1r_correct, "n": len(m1r_rev)},
                 "explicit_revise": {"k": explicit_correct, "n": len(explicit_rev)},
@@ -914,13 +856,16 @@ def _run_b(args) -> dict[str, Any]:
                 "split_method": s16.SPLIT_METHOD,
                 "split_alignment_tokens": s16.SPLIT_ALIGNMENT_TOKENS,
                 "active_rows": len(ordered),
+                "batch_size": 1,
+                "generation_order": list(B_CONDITIONS),
+                "gpu_name": torch.cuda.get_device_name(0),
                 "rewrite_attempts": "one greedy attempt followed by at most three temperature-0.7 retries",
                 "private_output_policy": "all generated, rewritten, and judge text remain in mode-0600 private files",
                 "elapsed_seconds": time.monotonic() - started,
                 "deviations": [
                     (
-                        "The deterministic reuse sample is 3 revoke / 2 revise dialogues with both trigger variants; "
-                        "the addendum did not specify its sampling rule."
+                        "Cross-process results are not reused. All eight natural-language conditions were rerun "
+                        "in one process for paired comparisons, per Supplement 19 Reply 2."
                     ),
                 ],
             },
