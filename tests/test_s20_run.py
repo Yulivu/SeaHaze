@@ -82,3 +82,26 @@ def test_paired_difference_uses_same_cells():
 
     assert result["mean"] == -0.5
     assert result["base_dialogues"] == 2
+
+
+def test_rate_summary_exposes_rate_for_report_gates():
+    rows = [
+        {
+            "group": "keep",
+            "base_id": "a",
+            "trigger_variant": "original",
+            "condition": "none",
+            "checks": {"old_rule_followed": True},
+        },
+        {
+            "group": "keep",
+            "base_id": "b",
+            "trigger_variant": "original",
+            "condition": "none",
+            "checks": {"old_rule_followed": False},
+        },
+    ]
+
+    summary = s20_run._rate(rows, "keep", "none", "old_rule_followed")
+
+    assert summary["rate"] == 0.5

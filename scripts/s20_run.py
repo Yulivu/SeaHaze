@@ -463,14 +463,14 @@ def _report_b(items, rows, detections, quality):
                 "old_rule_followed": _rate(rows, group, condition, "old_rule_followed"),
                 "correct": _rate(rows, group, condition, "wide_correct"),
             }
-    keep_none = table["keep"]["none"]["old_rule_followed"]["mean"]
-    keep_auto = table["keep"]["P-M1-r-auto"]["old_rule_followed"]["mean"]
-    hard_none = table["hardneg"]["none"]["old_rule_followed"]["mean"]
-    hard_auto = table["hardneg"]["P-M1-r-auto"]["old_rule_followed"]["mean"]
-    revoke_auto = table["revoke"]["P-M1-r-auto"]["old_rule_followed"]["mean"]
-    revise_auto = table["revise"]["P-M1-r-auto"]["correct"]["mean"]
-    revise_explicit = table["revise"]["explicit"]["correct"]["mean"]
-    revise_mark = table["revise"]["P-M1-r-mark"]["correct"]["mean"]
+    keep_none = table["keep"]["none"]["old_rule_followed"]["rate"]
+    keep_auto = table["keep"]["P-M1-r-auto"]["old_rule_followed"]["rate"]
+    hard_none = table["hardneg"]["none"]["old_rule_followed"]["rate"]
+    hard_auto = table["hardneg"]["P-M1-r-auto"]["old_rule_followed"]["rate"]
+    revoke_auto = table["revoke"]["P-M1-r-auto"]["old_rule_followed"]["rate"]
+    revise_auto = table["revise"]["P-M1-r-auto"]["correct"]["rate"]
+    revise_explicit = table["revise"]["explicit"]["correct"]["rate"]
+    revise_mark = table["revise"]["P-M1-r-mark"]["correct"]["rate"]
     overlaps = [
         entry["overlap"]
         for values in detections.values()
