@@ -212,6 +212,11 @@ def _run(args) -> dict[str, Any]:
     if len(rows) != len(jobs):
         raise ValueError("Part D stopped before completing the F-only schedule")
     report = _summarize([rows[job["task_id"]] for job in jobs])
+    report["QD_prime"] = {
+        "status": "descriptive_only_missing_original_gate_definition",
+        "F": report["groups"],
+        "L": {"status": "not_run_under_budget_reduction"},
+    }
     report["metadata"] = {
         "phase": "Supplement18_D",
         "condition_scope": ["F"],
@@ -253,7 +258,7 @@ def main() -> None:
     result = _run(args)
     print(
         json.dumps(
-            {"phase": "D_complete", "QD_prime_F": result["groups"], "output": str(Path(args.out))}, sort_keys=True
+            {"phase": "D_complete", "QD_prime": result["QD_prime"], "output": str(Path(args.out))}, sort_keys=True
         ),
         flush=True,
     )
