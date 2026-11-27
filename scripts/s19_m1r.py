@@ -263,6 +263,15 @@ def _paired_difference(rows: list[dict[str, Any]], group: str, condition: str, r
     return {"mean": point, "ci_low": low, "ci_high": high, "base_dialogues": len(paired)}
 
 
+def _paired_binary_difference_values(
+    left: dict[tuple[str, str], int],
+    right: dict[tuple[str, str], int],
+) -> list[int]:
+    if not left or set(left) != set(right):
+        raise ValueError("paired binary outcomes require non-empty identical cell keys")
+    return [left[key] - right[key] for key in sorted(left)]
+
+
 def _table(rows: list[dict[str, Any]], conditions: tuple[str, ...]) -> dict[str, Any]:
     result = {}
     for group in ("revoke", "revise"):
@@ -862,9 +871,7 @@ def _run_b(args) -> dict[str, Any]:
             for row in ordered
             if row["group"] == "revise" and row["condition"] == "M1+b-kstar"
         }
-        hr3_differences = [m1r_by_cell[key] - m1b_by_cell[key] for key in m1r_by_cell.keys() & m1b_by_cell.keys()]
-        if len(hr3_differences) != 80:
-            raise ValueError(f"HR3 requires 80 paired natural revise outcomes, found {len(hr3_differences)}")
+        hr3_differences = _paired_binary_difference_values(m1r_by_cell, m1b_by_cell)
         hr3_pass = bool(hr3_differences) and 20 * sum(hr3_differences) >= 3 * len(hr3_differences)
         report = {
             "phase": "Supplement19_addendum_B",

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from scripts import s19_m1r
 from seahaze.schema import Question
 
@@ -86,6 +88,11 @@ def test_natural_schedule_includes_action_only_m1b_control():
         for group in ("revoke", "revise")
         for index in range(40)
     ]
+    natural_questions = [
+        question for question in questions if "revoke" in question.question_id
+    ][:38] + [
+        question for question in questions if "revise" in question.question_id
+    ][:29]
     natural_rows = [
         {
             "task_id": f"{question.question_id}|L2",
@@ -93,7 +100,7 @@ def test_natural_schedule_includes_action_only_m1b_control():
             "group": "revoke" if "revoke" in question.question_id else "revise",
             "retained": True,
         }
-        for question in questions[:67]
+        for question in natural_questions
     ]
 
     jobs = s19_m1r._jobs(questions, "B", natural_rows)
@@ -106,3 +113,15 @@ def test_natural_schedule_includes_action_only_m1b_control():
         "M1+b-kstar",
         "rewrite",
     }
+
+
+def test_hr3_uses_actual_retained_natural_revise_cells():
+    keys = {(f"base-{index}", variant) for index in range(29) for variant in ("original", "paraphrase-1")}
+    left = {key: int(index % 2 == 0) for index, key in enumerate(sorted(keys))}
+    right = {key: 0 for key in keys}
+
+    differences = s19_m1r._paired_binary_difference_values(left, right)
+
+    assert len(differences) == 58
+    with pytest.raises(ValueError, match="identical"):
+        s19_m1r._paired_binary_difference_values(left, dict(list(right.items())[:-1]))

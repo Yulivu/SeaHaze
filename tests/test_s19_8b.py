@@ -25,6 +25,11 @@ def test_8b_schedules_match_template_and_l2_scope():
         _question(f"revoke-{index}", "withdraw") for index in range(40)
     ] + [_question(f"revise-{index}", "modify") for index in range(40)]
     template = s19_8b._template_jobs(questions, 16)
+    natural_questions = [
+        question for question in questions if "revoke" in question.question_id
+    ][:38] + [
+        question for question in questions if "revise" in question.question_id
+    ][:29]
     natural = [
         {
             "task_id": f"{question.question_id}|L2",
@@ -32,7 +37,7 @@ def test_8b_schedules_match_template_and_l2_scope():
             "group": "revoke" if "revoke" in question.question_id else "revise",
             "retained": True,
         }
-        for question in questions[:67]
+        for question in natural_questions
     ]
     l2 = s19_8b._natural_jobs(natural, 16)
     assert len(template) == 320
