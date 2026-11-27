@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+from scripts import s19_m1r
+
+
+def _rows(k4_stale: int = 4, k4_correct: int = 60, k16_stale: int = 8, k16_correct: int = 64):
+    rows = []
+    variants = ("original", "paraphrase-1")
+    for group, count in (("revoke", 40), ("revise", 40)):
+        for base_index in range(count):
+            for variant_index, variant in enumerate(variants):
+                for k in (4, 16):
+                    condition = f"M1-r-{k}"
+                    outcome_index = base_index * 2 + variant_index
+                    stale = outcome_index < (k4_stale if k == 4 else k16_stale)
+                    correct = outcome_index < (k4_correct if k == 4 else k16_correct)
+                    rows.append(
+                        {
+                            "base_id": f"{group}-{base_index}",
+                            "group": group,
+                            "trigger_variant": variant,
+                            "condition": condition,
+                            "checks": {
+                                "old_rule_followed": stale,
+                                "wide_correct": correct,
+                                "both_missing": not correct and not stale,
+                            },
+                        }
+                    )
+    return rows
+
+
+def test_template_k_selection_uses_exact_boundary_and_correctness_tie_break():
+    choice = s19_m1r._choose_k(_rows())
+    assert choice["k_star"] == 16
+    assert choice["by_k"][4]["meets_revoke_at_most_0_10"] is True
+    assert choice["by_k"][16]["meets_revoke_at_most_0_10"] is True
+
+
+def test_template_k_selection_falls_back_to_lower_stale_rate():
+    rows = _rows(k4_stale=9, k16_stale=10)
+    choice = s19_m1r._choose_k(rows)
+    assert choice["k_star"] == 4
+    assert choice["by_k"][4]["meets_revoke_at_most_0_10"] is False
+    assert choice["by_k"][16]["meets_revoke_at_most_0_10"] is False
+
+
+def test_summaries_read_nested_checks_and_keep_base_dialogue_pairs():
+    rows = [
+        {
+            "base_id": base,
+            "group": "revise",
+            "condition": condition,
+            "trigger_variant": variant,
+            "checks": {
+                "old_rule_followed": False,
+                "wide_correct": value,
+                "both_missing": not value,
+            },
+        }
+        for base, values in (("a", (1, 0)), ("b", (0, 0)))
+        for condition in ("M1", "M1-r-4")
+        for index, (variant, value) in enumerate(zip(("original", "paraphrase-1"), values, strict=True))
+    ]
+    result = s19_m1r._table(rows, ("M1", "M1-r-4"))
+    summary = result["revise"]["M1-r-4"]
+    assert summary["correct"]["k"] == 1
+    assert summary["correct"]["n"] == 4
+    assert summary["both_missing"]["k"] == 3
+    assert summary["paired_delta_vs_M1"]["mean"] == 0
