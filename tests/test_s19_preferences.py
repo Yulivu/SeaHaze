@@ -105,3 +105,15 @@ def test_private_writer_sets_restrictive_modes(tmp_path):
     assert result["trial_rows"] == 200
     assert raw.stat().st_mode & 0o777 == 0o600
     assert summary.stat().st_mode & 0o777 == 0o600
+
+
+def test_generation_order_runs_all_l_trials_before_f_trials():
+    questions = [
+        _question(index, group)
+        for group in ("keep", "revoke", "revise")
+        for index in range(40)
+    ]
+    rows = s19_preferences._generation_order(s19_preferences.build_trials(questions))
+
+    assert {row["family"] for row in rows[:80]} == {"L"}
+    assert {row["family"] for row in rows[80:]} == {"F"}

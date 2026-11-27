@@ -274,6 +274,10 @@ def _read_private_trials(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def _generation_order(trials: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(trials, key=lambda row: (0 if row["family"] == "L" else 1, row["task_id"]))
+
+
 def _append_private(path: Path, row: dict[str, Any]) -> None:
     os.umask(0o077)
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -343,7 +347,7 @@ def _run(args) -> dict[str, Any]:
         raise RuntimeError("F/L preference generation is restricted to the approved GPU1 UUID")
     if not args.model:
         raise ValueError("pass --model or set QWEN3_27B_MODEL")
-    trials = _read_private_trials(Path(args.data))
+    trials = _generation_order(_read_private_trials(Path(args.data)))
     expected = {
         f"{row['task_id']}|{condition}"
         for row in trials
@@ -448,6 +452,10 @@ def _run(args) -> dict[str, Any]:
                 "cuda_visible_devices": s17.EXPECTED_GPU1,
                 "max_new_tokens": 64,
                 "active_rows": len(existing),
+                "conditions_order": ["none", "M1-b", f"M1-r-{args.k_star}"],
+                "generation_order": "all L trials before all F trials",
+                "batch_size": 1,
+                "gpu_name": torch.cuda.get_device_name(0),
                 "private_output_policy": "all generated replies remain in mode-0600 private files",
                 "elapsed_seconds": __import__("time").monotonic() - started,
                 "deviations": [check_trials(trials)["deviation"]],
