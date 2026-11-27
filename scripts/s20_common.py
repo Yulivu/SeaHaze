@@ -638,7 +638,7 @@ def capture_auto_behaviour_span(
         )
         cache = prefix_out.past_key_values
         del prefix_out
-        accumulated = torch.zeros(target_length, dtype=torch.float64, device="cuda:0")
+        accumulated = torch.zeros(target_length, dtype=torch.float64)
         generated = []
         output = None
         for step in range(max_new):
