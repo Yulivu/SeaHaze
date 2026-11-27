@@ -505,6 +505,8 @@ def prepare_detection_query(tokenizer, messages: list[dict[str, str]], update_in
     labels = []
     for index in previous:
         start, end = token_spans[index]
+        if end <= start:
+            continue
         label = f"user_{index}"
         spans[label] = (start, end)
         labels.append({"message_index": index, "token_count": end - start})
@@ -531,6 +533,8 @@ def detect_item(
     scan_rows = []
     for update_index in item["scan_indices"]:
         content = str(messages[update_index]["content"])
+        if not content.strip():
+            continue
         d1 = run_yes_no(model, tokenizer, detection_prompt_d1(content), d1_cache)
         row = {
             "update_index": update_index,
