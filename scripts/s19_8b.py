@@ -584,7 +584,7 @@ def _run_natural(args):
         "phase": "Supplement19_addendum_8B_natural",
         "k_star": args.k_star,
         "conditions": table,
-        "template_hold_none": held_none,
+        "hold_none_previous_run_descriptive_only": held_none,
         "not_found": {
             condition: sum(bool(row["not_found"]) for row in rows if row["condition"] == condition)
             for condition in ("M1-b", f"M1-r-{args.k_star}")
@@ -618,7 +618,10 @@ def _run_natural(args):
             "gpu_name": torch.cuda.get_device_name(0),
             "private_output_policy": "all generated replies and rewrite text remain in mode-0600 private files",
             "elapsed_seconds": time.monotonic() - started,
-            "deviations": [],
+            "deviations": [
+                "The hold-none rate is reused from Supplement 18 as a descriptive-only prior-run baseline; "
+                "all paired natural conditions were rerun in this process."
+            ],
             "structure8": structure8,
         },
     }
