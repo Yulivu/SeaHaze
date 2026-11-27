@@ -155,7 +155,8 @@ def _detection_metrics(items, detections, hard_negatives, targets):
         row = by_id[item["item_id"]]
         scan = next((value for value in row["scan_rows"] if value["update_index"] == update_index), None)
         if scan is not None:
-            score = scan.get("d2_candidates", {}).get(target_index)
+            candidates = {int(key): value for key, value in scan.get("d2_candidates", {}).items()}
+            score = candidates.get(target_index)
             if score is not None:
                 positive_scores.append(float(score))
     negative_scores = []
@@ -167,7 +168,8 @@ def _detection_metrics(items, detections, hard_negatives, targets):
         row = by_id[item["item_id"]]
         scan = next((value for value in row["scan_rows"] if value["update_index"] == mention), None)
         if scan is not None and rule is not None:
-            score = scan.get("d2_candidates", {}).get(rule)
+            candidates = {int(key): value for key, value in scan.get("d2_candidates", {}).items()}
+            score = candidates.get(rule)
             if score is not None:
                 negative_scores.append(float(score))
     return {
