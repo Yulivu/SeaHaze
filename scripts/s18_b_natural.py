@@ -20,9 +20,9 @@ from scripts.s12_supp14 import wording_for
 
 GPU1_UUID = s17.EXPECTED_GPU1
 MAX_NEW_TOKENS = 64
-NATURAL_LEVELS = ("L1", "L2")
+NATURAL_LEVELS = ("L2",)
 CONDITIONS = ("none", "explicit", "M1", "M2")
-DEFAULT_OUT = "/data/yuli/projects/ACL_SeaHaze/runs/s18/s18-20261127-b-r1"
+DEFAULT_OUT = os.environ.get("S18_B_OUT", "runs/s18/s18-b")
 LEVEL_SPECS = {
     "revoke": {
         "L1": (
@@ -54,6 +54,7 @@ def _append(path: Path, row: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(path.parent, 0o700)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    os.fchmod(fd, 0o600)
     with os.fdopen(fd, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
         handle.flush()
@@ -342,6 +343,8 @@ def _run(args) -> dict[str, Any]:
 
     if os.environ.get("CUDA_VISIBLE_DEVICES") != GPU1_UUID:
         raise RuntimeError("Supplement 18 Part B requires GPU1")
+    if not args.model:
+        raise ValueError("pass --model or set QWEN3_27B_MODEL")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(out, 0o700)
@@ -488,6 +491,7 @@ def _run(args) -> dict[str, Any]:
                 "Natural-language generation uses HF sampling temperature 0.7 because the user restricts this "
                 "task to HF; no vLLM is used."
             ),
+            "Retained only the L2 natural-language level under the required budget-reduction order.",
         ],
         "elapsed_seconds": time.monotonic() - started,
     }
@@ -624,10 +628,12 @@ def _rate(rows, field: str):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--questions", default=s17.DEFAULT_QUESTIONS)
-    parser.add_argument("--section4-raw", default=s17.DEFAULT_SECTION4_RAW)
-    parser.add_argument("--section4-metrics", default=s17.DEFAULT_SECTION4_METRICS)
-    parser.add_argument("--model", default=s17.DEFAULT_MODEL)
+    parser.add_argument("--questions", default=os.environ.get("S18_T3_QUESTIONS", "data/t3_questions.jsonl"))
+    parser.add_argument("--section4-raw", default=os.environ.get("S16_SECTION4_RAW", "runs/s16/s16_section4_raw.jsonl"))
+    parser.add_argument(
+        "--section4-metrics", default=os.environ.get("S16_SECTION4_METRICS", "runs/s16/s16_section4_metrics.json")
+    )
+    parser.add_argument("--model", default=os.environ.get("QWEN3_27B_MODEL"))
     parser.add_argument("--out", default=DEFAULT_OUT)
     args = parser.parse_args()
     result = _run(args)

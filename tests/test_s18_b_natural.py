@@ -21,6 +21,7 @@ def test_natural_validation_enforces_old_and_new_phrase_rules():
 
 
 def test_l2_constraints_are_distinct_from_l1():
+    assert s18b.NATURAL_LEVELS == ("L2",)
     assert "Do not say" in s18b.LEVEL_SPECS["revoke"]["L2"][1]
     assert "from now on" in s18b.LEVEL_SPECS["revise"]["L2"][1]
 

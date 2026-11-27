@@ -22,12 +22,12 @@ from scripts.s12_screening import SEED, _group, boot_ci, check_reply, correct
 GPU1_UUID = s17.EXPECTED_GPU1
 MAX_NEW_TOKENS = 64
 JUDGE_MAX_NEW_TOKENS = 8
-DEFAULT_MODEL = s17.DEFAULT_MODEL
-DEFAULT_QUESTIONS = s17.DEFAULT_QUESTIONS
-DEFAULT_SECTION4_RAW = s17.DEFAULT_SECTION4_RAW
-DEFAULT_SECTION4_METRICS = s17.DEFAULT_SECTION4_METRICS
-DEFAULT_S17_RAW = "/data/yuli/projects/ACL_SeaHaze/runs/s17/s17-20261127-a-r1/s17a_raw.jsonl"
-DEFAULT_OUT = "/data/yuli/projects/ACL_SeaHaze/runs/s18/s18-20261127-r1"
+DEFAULT_MODEL = os.environ.get("QWEN3_27B_MODEL")
+DEFAULT_QUESTIONS = os.environ.get("S18_T3_QUESTIONS", "data/t3_questions.jsonl")
+DEFAULT_SECTION4_RAW = os.environ.get("S16_SECTION4_RAW", "runs/s16/s16_section4_raw.jsonl")
+DEFAULT_SECTION4_METRICS = os.environ.get("S16_SECTION4_METRICS", "runs/s16/s16_section4_metrics.json")
+DEFAULT_S17_RAW = os.environ.get("S17A_RAW", "runs/s17/s17a_raw.jsonl")
+DEFAULT_OUT = os.environ.get("S18_SECTION1_OUT", "runs/s18/s18-section1")
 CONDITIONS = {
     "revoke": ("none", "explicit", "supp-32", "M1"),
     "revise": ("none", "explicit", "M1", "quote+supp"),
@@ -40,6 +40,7 @@ def _private_jsonl_append(path: Path, row: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(path.parent, 0o700)
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    os.fchmod(descriptor, 0o600)
     with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
         handle.flush()
@@ -371,6 +372,8 @@ def _run(args) -> dict[str, Any]:
 
     if os.environ.get("CUDA_VISIBLE_DEVICES") != GPU1_UUID:
         raise RuntimeError("Supplement 18 Section 1 is restricted to the approved GPU1 UUID")
+    if not args.model:
+        raise ValueError("pass --model or set QWEN3_27B_MODEL")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(out, 0o700)
@@ -536,6 +539,8 @@ def _run(args) -> dict[str, Any]:
 def _preflight(args) -> dict[str, Any]:
     from transformers import AutoTokenizer
 
+    if not args.model:
+        raise ValueError("pass --model or set QWEN3_27B_MODEL")
     questions = s16._ordered_questions(Path(args.questions))
     head_info = s17._head_selection(Path(args.section4_metrics))
     heads = [tuple(value) for value in head_info["selected_zero_based"]]
