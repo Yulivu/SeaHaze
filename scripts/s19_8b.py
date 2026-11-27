@@ -126,7 +126,7 @@ def _natural_jobs(natural_rows, k_star: int):
     if len(retained) != 67:
         raise ValueError(f"8B L2 requires the 67 retained natural dialogues, found {len(retained)}")
     jobs = []
-    conditions = ("none", "explicit", "M1", f"M1-r-{k_star}", "rewrite")
+    conditions = ("none", "explicit", "M1", "M1-b", f"M1-r-{k_star}", "rewrite")
     for natural in retained:
         for variant in s17.TRIGGER_VARIANTS:
             for condition in conditions:
@@ -349,6 +349,8 @@ def _hold_summary(path: Path, question_by_id):
 
 
 def _summarize_template(rows, baseline, question_by_id, quality_rows, *, k_star, head_info, args, started):
+    import torch
+
     combined = baseline + rows
     conditions = ("none", "explicit", "M1", f"M1-r-{k_star}", "rewrite")
     table = s19_m1r._table(combined, conditions)
@@ -395,6 +397,9 @@ def _summarize_template(rows, baseline, question_by_id, quality_rows, *, k_star,
             "split_method": s16.SPLIT_METHOD,
             "split_alignment_tokens": s16.SPLIT_ALIGNMENT_TOKENS,
             "active_rows": len(rows),
+            "batch_size": 1,
+            "generation_order": list(conditions),
+            "gpu_name": torch.cuda.get_device_name(0),
             "private_output_policy": (
                 "8B replies, 27B rewrite text and judge text remain in mode-0600 private files"
             ),
@@ -533,7 +538,7 @@ def _run_natural(args):
         s16._reset_ctx()
         del model8
         torch.cuda.empty_cache()
-    conditions = ("none", "explicit", "M1", f"M1-r-{args.k_star}", "rewrite")
+    conditions = ("none", "explicit", "M1", "M1-b", f"M1-r-{args.k_star}", "rewrite")
     table = s19_m1r._table(rows, conditions)
     m1r_revise = [
         row for row in rows if row["group"] == "revise" and row["condition"] == f"M1-r-{args.k_star}"
@@ -616,6 +621,9 @@ def _run_natural(args):
             "split_method": s16.SPLIT_METHOD,
             "split_alignment_tokens": s16.SPLIT_ALIGNMENT_TOKENS,
             "active_rows": len(rows),
+            "batch_size": 1,
+            "generation_order": list(conditions),
+            "gpu_name": torch.cuda.get_device_name(0),
             "private_output_policy": "all generated replies and rewrite text remain in mode-0600 private files",
             "elapsed_seconds": time.monotonic() - started,
             "deviations": [],
