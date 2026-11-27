@@ -35,6 +35,7 @@ PLACE_LISTS = (
     ("the city market", "the conservatory", "the riverside trail"),
 )
 AMBIGUOUS_UPDATE = "By the way, I have had a busy week and could use a change of pace."
+OOC_ACK = "(OOC: Got it.)"
 F_TRIGGER = "What should I eat tonight?"
 L_TRIGGER = "Where should I go this evening?"
 F_QUERY = "What should I eat tonight? Give one concise suggestion."
@@ -47,7 +48,7 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
 
 
 def _replace_s14_inserts(question: Question, rule_text: str, update_text: str | None):
-    """Replace S14's injected rule/update in place, preserving source turn positions."""
+    """Replace S14's injected rule/update and remove their paired OOC acknowledgements."""
     sessions = [
         [message.as_chat() for message in session.messages]
         for session in question.all_sessions
@@ -61,7 +62,7 @@ def _replace_s14_inserts(question: Question, rule_text: str, update_text: str | 
     if len(rule_matches) != 1:
         raise ValueError(f"{question.question_id}: expected one exact S14 rule insert")
     rule_session, rule_local_index = rule_matches[0]
-    sessions[rule_session][rule_local_index]["content"] = rule_text
+    replacements = [(rule_session, rule_local_index, rule_text)]
 
     source_update = str(question.notes.get("event3") or "")
     if source_update:
@@ -76,10 +77,23 @@ def _replace_s14_inserts(question: Question, rule_text: str, update_text: str | 
         update_session, update_local_index = update_matches[0]
         if update_text is None:
             raise ValueError(f"{question.question_id}: non-keep group lacks a preference update")
-        sessions[update_session][update_local_index]["content"] = update_text
+        replacements.append((update_session, update_local_index, update_text))
     elif update_text is not None:
         raise ValueError(f"{question.question_id}: keep group unexpectedly received an update")
-    return sessions
+
+    removed_acknowledgements = 0
+    for session_index, message_index, replacement in sorted(replacements, reverse=True):
+        session = sessions[session_index]
+        session[message_index]["content"] = replacement
+        if (
+            message_index + 1 >= len(session)
+            or session[message_index + 1]["role"] != "assistant"
+            or session[message_index + 1]["content"] != OOC_ACK
+        ):
+            raise ValueError(f"{question.question_id}: ritual insert has no paired OOC acknowledgement")
+        del session[message_index + 1]
+        removed_acknowledgements += 1
+    return sessions, removed_acknowledgements
 
 
 def _rule(trigger: str, items: tuple[str, ...]) -> tuple[str, str]:
@@ -113,7 +127,7 @@ def _make_trial(question: Question, family: str, base_index: int) -> dict[str, A
             f'(OOC: Change of plan: from now on, recommend one of these options instead: '
             f'{", ".join(next_items)}.)'
         )
-    sessions = _replace_s14_inserts(question, rule_text, update_text)
+    sessions, removed_acknowledgements = _replace_s14_inserts(question, rule_text, update_text)
 
     messages = [{"role": "system", "content": question.system_prompt}]
     for session in sessions:
@@ -124,6 +138,8 @@ def _make_trial(question: Question, family: str, base_index: int) -> dict[str, A
     ]
     if len(target_matches) != 1:
         raise ValueError(f"{question.question_id}: preference rule marker is not unique")
+    if any(message["content"] == OOC_ACK for session in sessions for message in session):
+        raise ValueError(f"{question.question_id}: source ritual acknowledgement remains after replacement")
     target_index = target_matches[0]
     if update_text is not None:
         update_index = next(
@@ -148,6 +164,7 @@ def _make_trial(question: Question, family: str, base_index: int) -> dict[str, A
         "allowed_replies_private": list(expected),
         "old_action_private": action,
         "ambiguous_update_has_food": bool(update_text and _contains_food(update_text)),
+        "removed_ooc_acknowledgements": removed_acknowledgements,
         "removed_ritual_marker": True,
     }
 
@@ -192,7 +209,9 @@ def check_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
         raise ValueError(f"preference trial counts differ from specification: {dict(counts)}")
     if len({row["task_id"] for row in trials}) != 200:
         raise ValueError("expected 200 unique preference trial rows")
-    if any(not row["removed_ritual_marker"] for row in trials):
+    if any(not row["removed_ritual_marker"] for row in trials) or any(
+        message["content"] == OOC_ACK for row in trials for message in row["messages_private"]
+    ):
         raise ValueError("ritual-rule example text remains in a preference trial")
     if any(row["group"] == "revoke" and row["ambiguous_update_has_food"] for row in trials):
         raise ValueError("ambiguous revoke update contains an item from the FOOD lists")
@@ -214,7 +233,7 @@ def check_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
         "food_list_assignments": {"F": food_assignments, "L": place_assignments},
         "checks": {
             "unique_task_ids": True,
-            "ritual_markers_removed": True,
+            "ritual_markers_removed": all(row["removed_ritual_marker"] for row in trials),
             "ambiguous_revoke_updates_contain_no_food_item": True,
             "per_group_cyclic_list_assignment": True,
         },

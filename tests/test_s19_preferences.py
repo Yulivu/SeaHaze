@@ -61,6 +61,15 @@ def test_builder_makes_balanced_private_f_and_l_trials_from_s14_bases():
     }
     assert all(row["removed_ritual_marker"] for row in rows)
     assert not any(row["ambiguous_update_has_food"] for row in rows if row["group"] == "revoke")
+    assert all(
+        message["content"] != s19_preferences.OOC_ACK
+        for row in rows
+        for message in row["messages_private"]
+    )
+    assert all(
+        row["removed_ooc_acknowledgements"] == (1 if row["group"] == "keep" else 2)
+        for row in rows
+    )
 
 
 def test_food_lists_cycle_inside_each_group_and_revoke_update_is_ambiguous():
