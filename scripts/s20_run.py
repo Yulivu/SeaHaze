@@ -428,12 +428,22 @@ def _rate(rows, group, condition, field):
     return s19_m1r._binary_summary(selected, field, group=group)
 
 
-def _quality_summary(rows, group, left, right, field):
-    selected = [row for row in rows if row["group"] == group and row["condition"] in {left, right}]
+def _quality_summary(rows, group, control, treatment, field):
+    selected = [
+        row
+        for row in rows
+        if row["group"] == group and row["condition"] in {control, treatment}
+    ]
     return {
-        left: s19_m1r._numeric_summary([row for row in selected if row["condition"] == left], field),
-        right: s19_m1r._numeric_summary([row for row in selected if row["condition"] == right], field),
-        "paired": _paired_float(selected, group, left, right, field),
+        control: s19_m1r._numeric_summary(
+            [row for row in selected if row["condition"] == control],
+            field,
+        ),
+        treatment: s19_m1r._numeric_summary(
+            [row for row in selected if row["condition"] == treatment],
+            field,
+        ),
+        "paired": _paired_float(selected, group, treatment, control, field),
     }
 
 

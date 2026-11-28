@@ -105,3 +105,26 @@ def test_rate_summary_exposes_rate_for_report_gates():
     summary = s20_run._rate(rows, "keep", "none", "old_rule_followed")
 
     assert summary["rate"] == 0.5
+
+
+def test_quality_pair_direction_is_treatment_minus_control():
+    rows = [
+        {
+            "group": "keep",
+            "base_id": "a",
+            "trigger_variant": "original",
+            "condition": "none",
+            "quality": 2.0,
+        },
+        {
+            "group": "keep",
+            "base_id": "a",
+            "trigger_variant": "original",
+            "condition": "P-M1-r-auto",
+            "quality": 3.0,
+        },
+    ]
+
+    summary = s20_run._quality_summary(rows, "keep", "none", "P-M1-r-auto", "quality")
+
+    assert summary["paired"]["mean"] == 1.0
