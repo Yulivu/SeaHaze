@@ -42,3 +42,22 @@ def test_condition_schedule_has_all_logical_rows():
     assert len(jobs) == 1016
     assert sum(job["condition"] == "explicit" for job in jobs) == 134
     assert sum(job["condition"] == "R-M1-r-auto" for job in jobs) == 294
+
+
+def test_auto_span_normalizes_target_tokens_before_threshold():
+    attention = {
+        "user_spans": [
+            {
+                "message_index": 4,
+                "token_start": 10,
+                "token_attention_private": [
+                    {"token_index": 10, "mass": 0.03},
+                    {"token_index": 11, "mass": 0.06},
+                    {"token_index": 12, "mass": 0.03},
+                    {"token_index": 13, "mass": 0.03},
+                ],
+            }
+        ]
+    }
+
+    assert run._auto_span(attention, 4) == (10, 14)

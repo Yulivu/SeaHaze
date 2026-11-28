@@ -159,7 +159,13 @@ def _auto_span(attention_row: dict[str, Any], target_index: int) -> tuple[int, i
     if span is None:
         raise ValueError(f"target message {target_index} is absent from the attention cache")
     values = [float(token["mass"]) for token in span["token_attention_private"]]
-    relative = s20.auto_behaviour_span(values)
+    total = sum(values)
+    normalized = (
+        [value / total for value in values]
+        if total > 0
+        else [1.0 / len(values)] * len(values)
+    )
+    relative = s20.auto_behaviour_span(normalized)
     start = int(span["token_start"])
     return start + relative[0], start + relative[-1] + 1
 
