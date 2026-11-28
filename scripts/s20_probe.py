@@ -118,10 +118,14 @@ def _judge_rows(
     batch_size: int = 16,
 ) -> dict[tuple[str, str], dict[str, Any]]:
     jobs = lookback.pair_jobs(items)
-    existing = {
-        (str(row["judge"]), str(row["pair_id"])): row
-        for row in s20.read_jsonl(path)
-    }
+    existing = (
+        {
+            (str(row["judge"]), str(row["pair_id"])): row
+            for row in s20.read_jsonl(path)
+        }
+        if path.exists()
+        else {}
+    )
     for judge in lookback.JUDGES:
         for start in range(0, len(jobs), batch_size):
             batch_jobs = jobs[start : start + batch_size]

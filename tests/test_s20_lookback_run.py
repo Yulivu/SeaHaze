@@ -61,3 +61,9 @@ def test_auto_span_normalizes_target_tokens_before_threshold():
     }
 
     assert run._auto_span(attention, 4) == (10, 14)
+
+
+def test_judge_resume_allows_missing_output_file(tmp_path):
+    path = tmp_path / "not_created.jsonl"
+
+    assert run._run_pair_judge(None, None, [], "J1", path) == {}

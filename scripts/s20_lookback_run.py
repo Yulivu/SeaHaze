@@ -97,7 +97,11 @@ def _detection_pair_schedule(items, candidates) -> list[dict[str, Any]]:
 
 
 def _run_pair_judge(model, tokenizer, jobs, judge: str, path: Path) -> dict[str, dict[str, Any]]:
-    existing = {row["pair_id"]: row for row in s20.read_jsonl(path)}
+    existing = (
+        {row["pair_id"]: row for row in s20.read_jsonl(path)}
+        if path.exists()
+        else {}
+    )
     for start in range(0, len(jobs), 16):
         batch_jobs = jobs[start : start + 16]
         missing = [job for job in batch_jobs if job["pair_id"] not in existing]
