@@ -23,20 +23,20 @@ full-vocabulary tensors.
 - Addendum Part 2 probes: complete. Selected `SCORE*=sum`, `K*=2`,
   `JUDGE*=J1`. Rule Top-2 `291/294`; J1 natural recall `116/134`; keep and
   hard-negative false segments both `0/80`.
-- Addendum Part 3: running. R judges and detections are complete; rewrite and
-  final generation/reporting remain.
-- Addendum Part 4: approved light version only. It will run `none` 200 rows and
-  no-rule baseline 160 rows, F before L, batch size 1.
+- Addendum Part 3: frozen partial. R judges and detections are complete;
+  rewrites are complete; end-to-end generation reached `480/1016`; quality and
+  final gates were not produced. See
+  `docs/experiments/S20_ADDENDUM_PART3_PARTIAL_20261128.md`.
+- Addendum Part 4: `NOT_RUN`. The approved light implementation exists, but the
+  host production service took both GPUs and the user directed final wrap-up.
 - Part 4 R-M1-r-auto, QLR, QFR, and F/L AU2R are `NOT_RUN` and must be rerun on
   the next machine with `none` in the same process.
 
 ## Current Processes
 
-- Part 3: PID `490452`
-- Light Part 4 supervisor: PID `495112`
-- Logs: `/data/yuli/projects/ACL_SeaHaze/logs/s20_addendum_part3.log` and
-  `s20_addendum_part4_light.log`
-- No new GPU stage may start after `17:15 CST`.
+No project GPU process remains. B300 external process control terminated the
+Part 3 workers twice; the host production service subsequently took both GPUs.
+Per user instruction, no further restart was attempted.
 
 ## Git State
 
