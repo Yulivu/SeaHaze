@@ -153,10 +153,11 @@ def capture_answer_attention(
 def scored_spans(attention_row: dict[str, Any], score_version: str) -> list[dict[str, Any]]:
     if score_version not in SCORE_VERSIONS:
         raise ValueError(f"unknown answer-time score version {score_version}")
+    source_key = "mass" if score_version == "sum" else "mean"
     rows = [
         {
             "message_index": int(span["message_index"]),
-            score_version: float(span[score_version]),
+            score_version: float(span[source_key]),
         }
         for span in attention_row["user_spans"]
     ]

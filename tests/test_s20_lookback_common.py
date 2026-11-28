@@ -69,8 +69,8 @@ def test_prompt_decision_orients_yes_no_by_judge():
 def test_scored_spans_breaks_ties_by_message_index():
     row = {
         "user_spans": [
-            {"message_index": 7, "sum": 3.0, "mean": 1.5},
-            {"message_index": 2, "sum": 3.0, "mean": 1.0},
+            {"message_index": 7, "mass": 3.0, "mean": 1.5},
+            {"message_index": 2, "mass": 3.0, "mean": 1.0},
         ]
     }
 
