@@ -98,7 +98,11 @@ def _first_normalized_word(text: str) -> str:
     return words[0] if words else ""
 
 
-def _d1_output_audit(items, d1_rows: list[dict[str, Any]] | None) -> dict[str, Any]:
+def _d1_output_audit(
+    items,
+    d1_rows: list[dict[str, Any]] | None,
+    detections,
+) -> dict[str, Any]:
     expected = {
         item["item_id"]: int(item["annotated_update_index"])
         for item in items
@@ -119,6 +123,7 @@ def _d1_output_audit(items, d1_rows: list[dict[str, Any]] | None) -> dict[str, A
     distribution: Counter[str] = Counter()
     words: Counter[str] = Counter()
     tagged = 0
+    matches_original = 0
     by_group = {}
     for group in TRUE_UPDATE_GROUPS:
         selected = [
@@ -138,6 +143,14 @@ def _d1_output_audit(items, d1_rows: list[dict[str, Any]] | None) -> dict[str, A
             if first not in {"yes", "no", ""}:
                 words[first] += 1
             group_tagged += int(bool(re.search(r"</?[A-Za-z][^>]*>", str(row.get("generated_text_private", "")))))
+            original = _scan_row(
+                detections[row["item_id"]],
+                expected[row["item_id"]],
+            )
+            if original is not None:
+                matches_original += int(
+                    (first == "yes") == bool(original["d1_yes"])
+                )
         tagged += group_tagged
         by_group[group] = {
             **{key: group_dist[key] for key in ("yes", "no", "empty", "other")},
@@ -156,6 +169,7 @@ def _d1_output_audit(items, d1_rows: list[dict[str, Any]] | None) -> dict[str, A
         },
         "other_top5": [{"word": word, "count": count} for word, count in words.most_common(5)],
         "rows_with_tags": tagged,
+        "decision_matches_original": _count(matches_original, len(expected)),
         "by_group": by_group,
     }
 
@@ -348,8 +362,15 @@ def main() -> int:
     )
     report = {
         "phase": "Supplement20_addendum_CPU",
+        "metadata": {
+            "code_commit": s20.code_commit(),
+        },
         "true_update_funnel": _true_update_funnel(items, detections),
-        "d1_output_audit": _d1_output_audit(items, list(d1_rows.values()) if d1_rows else None),
+        "d1_output_audit": _d1_output_audit(
+            items,
+            list(d1_rows.values()) if d1_rows else None,
+            detections,
+        ),
         "false_detection_audit": _false_detection_audit(items, detections),
         "hard_negative_mention": _hard_negative_audit(items, detections),
         "row_level_consistency": _consistency(args, items),

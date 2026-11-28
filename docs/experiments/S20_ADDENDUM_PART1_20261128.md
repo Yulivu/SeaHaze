@@ -10,7 +10,7 @@ rewrite, or judge text is included.
 - D1 supplemental-text collector: `8e7cf54`
 - Frozen S20 detection and generation outputs were read without modification.
 - Metrics:
-  `runs/s20_addendum/s20-addendum-20261128-r1/cpu/s20_followup_cpu_metrics.json`
+  `runs/s20_addendum/s20-addendum-20261128-r1/cpu/s20_followup_cpu_metrics_v2.json`
 
 ## 1.1 Where True Updates Were Lost
 
