@@ -75,3 +75,7 @@ def test_scored_spans_breaks_ties_by_message_index():
     }
 
     assert [value["message_index"] for value in common.scored_spans(row, "sum")] == [2, 7]
+
+
+def test_deduplicate_spans_preserves_first_occurrence():
+    assert common.deduplicate_spans([(2, 4), (1, 3), (2, 4)]) == [(2, 4), (1, 3)]

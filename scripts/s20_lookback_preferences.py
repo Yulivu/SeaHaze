@@ -109,15 +109,17 @@ def _without_rule(trial):
     return messages
 
 
-def _bias(prepared, detections):
+def _bias(prepared, detections, max_new):
     if not detections:
         return None
     updates = [
         prepared["message_token_spans"][int(entry["update_index"])]
         for entry in detections
     ]
-    masks = [tuple(entry["auto_span"]) for entry in detections]
-    max_new = 64 if detections[0].get("family") == "F" else 200
+    updates = lookback.deduplicate_spans(updates)
+    masks = lookback.deduplicate_spans(
+        [tuple(entry["auto_span"]) for entry in detections]
+    )
     return s20.combine_attention_bias(
         len(prepared["full_ids"]) + max_new,
         update_spans=updates,
@@ -156,7 +158,11 @@ def _run_generation(model, tokenizer, trials, detections, out: Path):
                 messages = copy.deepcopy(trial["messages"])
             prepared = s17._prepare_messages(tokenizer, messages, target_index=None)
             bias = (
-                _bias(prepared, detections[trial["item_id"]]["detections_private"])
+                _bias(
+                    prepared,
+                    detections[trial["item_id"]]["detections_private"],
+                    int(trial["max_new_tokens"]),
+                )
                 if job["condition"] == "R-M1-r-auto"
                 else None
             )

@@ -311,7 +311,10 @@ def _bias_for_r(prepared, detections, condition, max_new):
         prepared["message_token_spans"][int(entry["update_index"])]
         for entry in detections
     ]
-    masks = [tuple(entry["auto_span"]) for entry in detections]
+    updates = lookback.deduplicate_spans(updates)
+    masks = lookback.deduplicate_spans(
+        [tuple(entry["auto_span"]) for entry in detections]
+    )
     return s20.combine_attention_bias(
         len(prepared["full_ids"]) + max_new,
         update_spans=updates,

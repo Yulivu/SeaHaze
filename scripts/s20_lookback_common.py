@@ -174,6 +174,10 @@ def rank_of(ranking: list[dict[str, Any]], message_index: int) -> int | None:
     )
 
 
+def deduplicate_spans(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    return list(dict.fromkeys(tuple(span) for span in spans))
+
+
 def choose_score_setting(score_table: dict[str, Any]) -> dict[str, Any]:
     candidates = []
     for score_version in SCORE_VERSIONS:
