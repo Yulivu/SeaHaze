@@ -6,7 +6,7 @@ rewrite, or judge text is included.
 ## Provenance
 
 - Quality-direction fix: `8c7cd54`
-- CPU funnel implementation: `c6d5cdc`
+- CPU funnel implementation and D1 audit: `dede9cd`
 - D1 supplemental-text collector: `8e7cf54`
 - Frozen S20 detection and generation outputs were read without modification.
 - Metrics:
