@@ -110,7 +110,8 @@ ACL_SeaHaze_20261128/
 |-- project-data/       # all approved project data and non-excluded .pt files
 |-- code/               # code working tree, excluding venv/cache
 |-- code.bundle         # git bundle --all
-|-- code-tree.tar.gz    # full code directory minus venv/cache
+|-- code-tree.tar.xz    # full code directory minus venv/cache
+|-- project-data.tar.xz # approved project data minus excluded tensors
 |-- manifests/          # sha256 list and transfer accounting
 `-- HANDOFF.md
 ```

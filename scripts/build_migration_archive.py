@@ -71,7 +71,7 @@ def _tar_gz(root: Path, relative_files: list[Path], file_list: Path, output: Pat
     subprocess.run(
         [
             "tar",
-            "--use-compress-program=gzip -1",
+            "--use-compress-program=xz -3 -T4",
             "-cf",
             str(output),
             "-C",
@@ -118,8 +118,8 @@ def main() -> int:
     _write_file_manifest(args.project_data, project_files, project_manifest)
     _write_file_manifest(args.code_root, code_files, code_manifest)
 
-    project_archive = snapshot / "project-data.tar.gz"
-    code_archive = snapshot / "code-tree.tar.gz"
+    project_archive = snapshot / "project-data.tar.xz"
+    code_archive = snapshot / "code-tree.tar.xz"
     _tar_gz(
         args.project_data,
         project_files,
