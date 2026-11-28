@@ -1,5 +1,10 @@
 # ACL_SeaHaze migration scope (2026-11-28)
 
+> **Superseded by reply 2 on 2026-11-28.** The approved transfer now excludes
+> the B3 PatchKV tensors and S11 full-vocabulary tensors, and is about
+> `1.5 GiB`. See `docs/runbooks/MIGRATION_HANDOFF_20261128.md` for the
+> binding scope. The information below is retained only as decision history.
+
 ## Decision
 
 Use the conservative exact-evidence migration scope: approximately **506 GiB**

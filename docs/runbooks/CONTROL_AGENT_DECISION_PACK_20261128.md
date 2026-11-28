@@ -2,6 +2,10 @@
 
 Generated at approximately `2026-11-28 13:46 Asia/Shanghai`.
 
+> **Decision received and superseded.** The user approved non-tensor migration,
+> light Part 4 (`none` plus no-rule only), and the `17:15` hard stop. The
+> binding handoff is `docs/runbooks/MIGRATION_HANDOFF_20261128.md`.
+
 This document is a decision packet, not a final experiment report. It contains
 aggregate counts only. No dialogue, generated reply, natural update, rewrite,
 or judge text is included.
