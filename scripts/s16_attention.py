@@ -24,7 +24,10 @@ from seahaze.persistence import read_questions  # noqa: E402
 from seahaze.rules import rule_trigger_variants  # noqa: E402
 
 MODEL_PATH = "/data/models/Qwen/Qwen3.8-27B"
-GPU1_UUID = "GPU-95f7bed8-be93-501d-b266-59504ed186d8"
+GPU1_UUID = os.environ.get(
+    "ACL_GPU1_UUID",
+    "GPU-95f7bed8-be93-501d-b266-59504ed186d8",
+)
 MAX_MODEL_LEN = 40_960
 ATTENTION_NAME = "sdpa_bias_capture"
 IM_START = "<|im_start|>"

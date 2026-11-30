@@ -18,7 +18,10 @@ from scripts import s16_attention_34 as s16_34
 from scripts.s12_screening import SEED, _group, boot_ci, check_reply, correct
 
 MAX_NEW_TOKENS = 64
-EXPECTED_GPU1 = "GPU-95f7bed8-be93-501d-b266-59504ed186d8"
+EXPECTED_GPU1 = os.environ.get(
+    "ACL_GPU1_UUID",
+    "GPU-95f7bed8-be93-501d-b266-59504ed186d8",
+)
 DEFAULT_MODEL = "/data/models/Qwen/Qwen3.8-27B"
 DEFAULT_QUESTIONS = "/data/yuli/projects/ACL_SeaHaze/runs/s12/supp14-20261127-r1/t3_questions.jsonl"
 DEFAULT_SECTION4_RAW = "/data/yuli/projects/ACL_SeaHaze/runs/s16/s16-20261127-s34-r1/s16_section4_raw.jsonl"

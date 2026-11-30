@@ -32,9 +32,11 @@ fi
 cd "$CODE_ROOT"
 source /data/yuli/envs/vllm/bin/activate
 export PYTHONPATH="$CODE_ROOT:$CODE_ROOT/src"
-export CUDA_VISIBLE_DEVICES=GPU-95f7bed8-be93-501d-b266-59504ed186d8
+GPU1_UUID="${ACL_GPU1_UUID:-GPU-95f7bed8-be93-501d-b266-59504ed186d8}"
+export ACL_GPU1_UUID="$GPU1_UUID"
+export CUDA_VISIBLE_DEVICES="$GPU1_UUID"
 
-if nvidia-smi --query-compute-apps=gpu_uuid --format=csv,noheader | grep -q GPU-95f7bed8-be93-501d-b266-59504ed186d8; then
+if nvidia-smi --query-compute-apps=gpu_uuid --format=csv,noheader | grep -q "$GPU1_UUID"; then
   echo "GPU1 still has a compute process before light Part 4" >&2
   exit 1
 fi

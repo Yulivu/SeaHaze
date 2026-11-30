@@ -7,7 +7,8 @@ export RAW_DATA=/data/yuli/raw_data
 export SHARED_WEIGHTS=/data/yuli/models
 export HF_HOME=/data/yuli/projects/ACL_SeaHaze/cache/huggingface
 export HF_HUB_OFFLINE=1
-export CUDA_VISIBLE_DEVICES=GPU-95f7bed8-be93-501d-b266-59504ed186d8
+export ACL_GPU1_UUID="${ACL_GPU1_UUID:-GPU-95f7bed8-be93-501d-b266-59504ed186d8}"
+export CUDA_VISIBLE_DEVICES="$ACL_GPU1_UUID"
 export OMP_NUM_THREADS=24 MKL_NUM_THREADS=24
 export TOKENIZERS_PARALLELISM=false
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
