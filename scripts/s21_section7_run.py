@@ -347,6 +347,15 @@ def _b_report(rows):
     report = {}
     for condition in data.B_CONDITIONS:
         selected = [values[condition] for values in by_item.values()]
+        if not selected:
+            report[condition] = {
+                "n": 0,
+                "kl_median": None,
+                "kl_p90": None,
+                "identical": 0,
+                "misstatement": 0,
+            }
+            continue
         kls = [float(row["first_token_kl_none"]) for row in selected]
         identical = 0
         for values in by_item.values():
@@ -677,6 +686,9 @@ def run(args) -> int:
         if not result["complete"]:
             print(json.dumps(result, indent=2))
             return 0 if args.limit_segments else 1
+        if args.limit_segments:
+            print(json.dumps(result, indent=2))
+            return 0
         rows = s20.read_jsonl(merged_path)
         report = _write_report(
             args,
