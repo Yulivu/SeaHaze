@@ -69,14 +69,13 @@ def _action_span(prepared, item, meta):
     )
 
 
-def _bias_condition(prepared, item, meta, condition):
+def _bias_condition(prepared, item, meta, condition, marker):
     update_spans = []
     mask_spans = []
     if condition == "M1":
         mask_spans.append(_span(prepared, meta["rule_index"]))
     elif condition.startswith("M1-r"):
         update_spans.append(_span(prepared, meta["final_update_index"]))
-        marker = _action_span(prepared, item, meta)
         if marker is not None:
             mask_spans.append(marker)
         if item["scenario"] == "C" and len(meta["update_indices"]) == 3:
@@ -93,10 +92,9 @@ def _bias_condition(prepared, item, meta, condition):
     )
 
 
-def _route_adapt(prepared, item, meta, condition):
+def _route_adapt(prepared, item, meta, condition, marker):
     if condition not in {"route", "route-E"}:
         return None
-    marker = _action_span(prepared, item, meta)
     old_spans = [marker] if marker is not None else []
     if item["scenario"] == "C" and len(meta["update_indices"]) == 3:
         old_spans.extend(_span(prepared, value) for value in meta["update_indices"][:2])
@@ -113,11 +111,10 @@ def _route_adapt(prepared, item, meta, condition):
     }
 
 
-def _forward_routes(prepared, item, meta, condition):
+def _forward_routes(prepared, item, meta, condition, marker):
     if condition not in {"FWD-b", "FWD-T", "FWD-b-E", "FWD-T-E"}:
         return []
     whole_rule = condition in {"FWD-T", "FWD-T-E"}
-    marker = _action_span(prepared, item, meta)
     rule_span = _span(prepared, meta["rule_index"]) if whole_rule or marker is None else marker
     final_update = int(meta["final_update_index"])
     final_span = _span(prepared, final_update)
@@ -154,15 +151,10 @@ def _forward_routes(prepared, item, meta, condition):
     return s21_core.resolve_routes(edges, old_tokens, message_tokens, order)
 
 
-def _intervention(prepared, item, meta, condition):
-    bias = _bias_condition(prepared, item, meta, condition)
-    adapt = _route_adapt(prepared, item, meta, condition)
-    routes = _forward_routes(prepared, item, meta, condition)
-    marker = (
-        _action_span(prepared, item, meta)
-        if meta["rule_index"] is not None
-        else None
-    )
+def _intervention(prepared, item, meta, condition, marker):
+    bias = _bias_condition(prepared, item, meta, condition, marker)
+    adapt = _route_adapt(prepared, item, meta, condition, marker)
+    routes = _forward_routes(prepared, item, meta, condition, marker)
     return {
         "bias": bias,
         "adapt": adapt,
@@ -214,8 +206,6 @@ def _run_segment(
     model_path: str,
     code_commit: str,
 ):
-    import torch
-
     specs = _job_specs(segment, jobs_by_segment, item_by_id, merge_states)
     groups: OrderedDict[str, list[dict[str, Any]]] = OrderedDict()
     for spec in specs:
@@ -235,10 +225,24 @@ def _run_segment(
         ).hexdigest()
         base_cache = s21_core.read_prefix(model, prepared["prefix_ids"])
         try:
+            marker_cache = {}
             for spec in group:
                 item = spec["item"]
                 condition = spec["condition"]
-                intervention = _intervention(prepared, item, spec["meta"], condition)
+                marker_key = item["item_id"]
+                if marker_key not in marker_cache:
+                    marker_cache[marker_key] = (
+                        _action_span(prepared, item, spec["meta"])
+                        if spec["meta"]["rule_index"] is not None
+                        else None
+                    )
+                intervention = _intervention(
+                    prepared,
+                    item,
+                    spec["meta"],
+                    condition,
+                    marker_cache[marker_key],
+                )
                 ids, logits = s21_core.run_condition(
                     model,
                     base_cache,
@@ -293,7 +297,6 @@ def _run_segment(
                 )
         finally:
             del base_cache
-            torch.cuda.empty_cache()
     expected = {
         (spec["item_id"], spec["condition"])
         for spec in specs

@@ -24,8 +24,7 @@ def _item(scenario="C", demo=None):
     }
 
 
-def test_c3_forward_routes_all_old_spans_to_final_update(monkeypatch):
-    monkeypatch.setattr(run, "_action_span", lambda prepared, item, meta: (10, 12))
+def test_c3_forward_routes_all_old_spans_to_final_update():
     meta = {
         "rule_index": 1,
         "update_indices": [3, 5, 7],
@@ -33,7 +32,7 @@ def test_c3_forward_routes_all_old_spans_to_final_update(monkeypatch):
         "demo_assistant_indices": [],
     }
 
-    routes = run._forward_routes(_prepared(), _item(), meta, "FWD-b")
+    routes = run._forward_routes(_prepared(), _item(), meta, "FWD-b", (10, 12))
 
     assert routes == [
         ((10, 12), (50, 55)),
@@ -42,8 +41,7 @@ def test_c3_forward_routes_all_old_spans_to_final_update(monkeypatch):
     ]
 
 
-def test_demonstration_extended_route_includes_assistant_span(monkeypatch):
-    monkeypatch.setattr(run, "_action_span", lambda prepared, item, meta: (10, 12))
+def test_demonstration_extended_route_includes_assistant_span():
     meta = {
         "rule_index": 1,
         "update_indices": [7],
@@ -56,6 +54,7 @@ def test_demonstration_extended_route_includes_assistant_span(monkeypatch):
         _item(scenario="D", demo=[6]),
         meta,
         "FWD-b-E",
+        (10, 12),
     )
 
     assert routes == [
@@ -64,11 +63,7 @@ def test_demonstration_extended_route_includes_assistant_span(monkeypatch):
     ]
 
 
-def test_deleted_rule_skips_marker_mapping(monkeypatch):
-    def fail(*_args, **_kwargs):
-        raise AssertionError("deleted rule must not be mapped")
-
-    monkeypatch.setattr(run, "_action_span", fail)
+def test_deleted_rule_skips_marker_mapping():
     result = run._intervention(
         _prepared(),
         _item(scenario="A"),
@@ -79,6 +74,7 @@ def test_deleted_rule_skips_marker_mapping(monkeypatch):
             "demo_assistant_indices": [],
         },
         "del",
+        None,
     )
 
     assert result["bias"] is None
