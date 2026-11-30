@@ -20,6 +20,7 @@ from scripts import s21_link_core as link
 from scripts import s21_multi_rule_data as data
 from scripts import s21_new_versions as new_versions
 from scripts import s21_section7_data as signature_data
+from scripts.s12_screening import norm
 
 MAX_NEW = 48
 CONDITIONS = ("none", "explicit", "edit", "M1-r", "route", "A", "B")
@@ -171,7 +172,7 @@ def _prepare(tokenizer, record, rules, keep, condition):
 
 
 def _checks(record, rules, keep, reply):
-    normalized = s20.norm(reply)
+    normalized = norm(reply)
     target = rules[0]
     all_old = [target["old"], *[rule["old"] for rule in rules[1:]], keep["old"]]
     all_new = [target["new"], *[rule["new"] for rule in rules[1:]], keep["new"]]
