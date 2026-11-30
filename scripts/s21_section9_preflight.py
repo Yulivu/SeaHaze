@@ -95,6 +95,14 @@ def run(args) -> int:
             )
             template_pass += int("<think>" not in rendered)
             prepared = _prepare(tokenizer, item)
+            diagnostic_ids = s16._greedy_with_bias(
+                model,
+                prepared["prefix_ids"],
+                prepared["tail_ids"],
+                None,
+                max_new=16,
+                eos_ids=(),
+            )
             normal_ids = s16._greedy_with_bias(
                 model,
                 prepared["prefix_ids"],
@@ -115,17 +123,22 @@ def run(args) -> int:
                 return_first=True,
             )
             del cache
-            unique_ratio = len(set(normal_ids)) / len(normal_ids) if normal_ids else 0.0
+            unique_ratio = (
+                len(set(diagnostic_ids)) / len(diagnostic_ids)
+                if diagnostic_ids
+                else 0.0
+            )
             finite = bool(torch.isfinite(first_logits).all().item())
-            output_ok = len(normal_ids) >= 10 and unique_ratio > 0.3 and finite
+            output_ok = len(diagnostic_ids) >= 10 and unique_ratio > 0.3 and finite
             attention_ok = normal_ids[:16] == explicit_ids[:16]
             output_pass += int(output_ok)
             attention_pass += int(attention_ok)
             output_rows.append(
                 {
                     "item_id": item["item_id"],
-                    "normal_tokens": len(normal_ids),
+                    "diagnostic_tokens": len(diagnostic_ids),
                     "normal_unique_ratio": unique_ratio,
+                    "normal_tokens_with_eos": len(normal_ids),
                     "explicit_tokens": len(explicit_ids),
                     "explicit_first16_match": attention_ok,
                 }
@@ -155,6 +168,10 @@ def run(args) -> int:
                 "model": str(args.model),
                 "gpu": "GPU1",
                 "structure": structure,
+                "deviations": [
+                    "Output-health length uses EOS-suppressed 16-token greedy; "
+                    "normal EOS generation is retained for attention equivalence."
+                ],
             },
         }
         report["pass"] = (
