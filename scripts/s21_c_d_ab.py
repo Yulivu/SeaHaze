@@ -49,6 +49,11 @@ def _empty():
     return torch.empty(0, dtype=torch.long, device="cuda:0")
 
 
+def _span_tuple(values):
+    values = list(values)
+    return (min(values), max(values) + 1)
+
+
 def _span(prepared, message_index):
     return list(range(*map(int, prepared["message_token_spans"][int(message_index)])))
 
@@ -82,8 +87,8 @@ def _intervention(prepared, item, condition):
     if condition.startswith("M1-r"):
         bias = s20.combine_attention_bias(
             len(prepared["full_ids"]) + MAX_NEW,
-            update_spans=[tuple(update)],
-            mask_spans=[tuple(value) for value in old],
+            update_spans=[_span_tuple(update)],
+            mask_spans=[_span_tuple(value) for value in old],
             k=16,
         )
         return bias, []
