@@ -509,8 +509,7 @@ def _merge_report(merge_rows, chains, items):
         item = representative[chain_id]
         final = str(rows[-1]["output_private"])
         cancelled = bool(rows[-1]["cancelled"])
-        phrases = [item["p1"], item["p2"], *item["inserted_phrases"]]
-        stale = [value for value in phrases[:-1] if value]
+        stale = [item["p1"], *item["inserted_phrases"]]
         normalized_final = norm(final)
         correct = bool(item["p2"]) and norm(item["p2"]) in normalized_final and not any(
             norm(str(value)) in normalized_final for value in stale

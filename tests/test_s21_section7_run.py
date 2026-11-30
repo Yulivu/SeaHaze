@@ -85,3 +85,32 @@ def test_deleted_rule_skips_marker_mapping(monkeypatch):
     assert result["routes"] == []
     assert result["adapt"] is None
     assert result["action_marker_found"] is False
+
+
+def test_merge_report_requires_p2_without_any_stale_phrase():
+    chains = [{"chain_id": "C|seg|c3", "updates": ["u1", "u2", "u3"]}]
+    items = [
+        {
+            "merge_chain_id": "C|seg|c3",
+            "scenario": "C",
+            "group": "revise",
+            "p1": "blue lantern",
+            "p2": "red lantern",
+            "inserted_phrases": ["green lantern", "yellow lantern"],
+        }
+    ]
+    rows = [
+        {
+            "chain_id": "C|seg|c3",
+            "scenario": "C",
+            "group": "revise",
+            "step": index,
+            "cancelled": False,
+            "output_private": output,
+        }
+        for index, output in enumerate(("u1", "u2", "red lantern"))
+    ]
+
+    report = run._merge_report(rows, chains, items)
+
+    assert report["results"]["c3"]["revise"]["revise_final_correct"] == 1
