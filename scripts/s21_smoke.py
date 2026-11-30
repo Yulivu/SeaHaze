@@ -277,15 +277,20 @@ def _compare(rows, reference):
         for row in rows
     }
     check_match = token_match = 0
+    missing = 0
     for ref in reference:
         key = (ref["item_id"], ref["condition"])
-        actual = by_key[key]
+        actual = by_key.get(key)
+        if actual is None:
+            missing += 1
+            continue
         check_match += int(actual["checks"] == ref["checks"])
         token_match += int(actual["reply_token_ids_private"] == ref["reply_token_ids_private"])
     return {
         "rows": len(rows),
         "checks_match": {"k": check_match, "n": len(reference)},
         "tokens_match": {"k": token_match, "n": len(reference)},
+        "missing_rows": missing,
     }
 
 
