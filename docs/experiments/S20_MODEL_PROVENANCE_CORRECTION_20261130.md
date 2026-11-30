@@ -17,13 +17,14 @@ The downloaded snapshot manifest identifies:
 - Model type: `qwen3_5`
 
 Therefore the completed S20 and S20-addendum execution results are empirical
-Qwen3.5-27B results, not Qwen3.8-27B results. Their model labels are incorrect.
+Qwen3.5-27B results. Their model labels are incorrect, but the results
+themselves remain valid Qwen3.5-27B evidence.
 
 ## Status Of Existing Results
 
 Treat all S20 and S20-addendum model-dependent results as:
 
-`QWEN3_5_RUN_NOT_TARGET_MODEL`
+`QWEN3_5_RESULTS_RELABEL_ONLY`
 
 This applies to:
 
@@ -31,15 +32,21 @@ This applies to:
 - S20 addendum Part 2 probes
 - S20 addendum Part 3 partial execution
 
-CPU-only counts and construction audits remain valid when they do not depend on
-27B model behavior. This exception is limited to the Part 1 CPU funnel and
-purely arithmetic or file-consistency checks.
-
-Do not use these rows as Qwen3.8 evidence or pair them with future Qwen3.8 runs.
+The rows remain valid Qwen3.5-27B rows and may be used as frozen Qwen3.5
+evidence. They must not be relabelled as Qwen3.8 evidence. New runs on the same
+Qwen3.5-27B revision may use them only where Supplement 21 explicitly permits
+cross-run reuse.
 
 ## Correct Target
 
-The correct target model for new execution is:
+The main model for Supplement 21 and all 27B work except its Section 9 is:
+
+- Repository: `Qwen/Qwen3.5-27B`
+- Revision: `81a287ca484a5e71148f5beb7f367bb5286d70f9`
+- Local path:
+  `/data/yuli/models/qwen3.5-27b/81a287ca484a5e71148f5beb7f367bb5286d70f9`
+
+Qwen3.8-27B is used only in Supplement 21 Section 9:
 
 - Repository: `Qwen/Qwen3.8-27B`
 - Revision: `37561816e66b5b9153b1b64c10968c18c1e6f4a0`
@@ -48,8 +55,6 @@ The correct target model for new execution is:
 
 ## Required Rerun
 
-Every paired comparison requiring model behavior must be rerun on Qwen3.8 in
-one same-process run. No Qwen3.5 row may be reused as a paired baseline.
-
-The Qwen3.5 model directory is retained only for audit and must not be cited as
-the target model.
+All Supplement 21 paired comparisons are run in the new same-process execution.
+Qwen3.5 rows from 11-28 are frozen references and are not mixed into new paired
+comparisons. Qwen3.5 and Qwen3.8 rows are never paired across models.
