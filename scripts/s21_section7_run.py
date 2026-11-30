@@ -650,6 +650,10 @@ def run(args) -> int:
         code_commit=code_commit,
     )
     try:
+        s21_shard.release_dead_claims(
+            args.out / "claims",
+            s21_shard.completed_segments(args.out),
+        )
         completed = s21_shard.run_worker(
             worker_id=args.worker_id,
             segments=run_segments,
