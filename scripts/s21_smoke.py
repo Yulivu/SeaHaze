@@ -210,7 +210,12 @@ def _run_step(args, step: str, workers: int, prefix_share: bool, explicit_attent
         **os.environ,
         "CUDA_VISIBLE_DEVICES": "1",
         "OMP_NUM_THREADS": "4",
-        "PYTHONPATH": str(Path(__file__).resolve().parents[1]),
+        "PYTHONPATH": os.pathsep.join(
+            [
+                str(Path(__file__).resolve().parents[1]),
+                str(Path(__file__).resolve().parents[1] / "src"),
+            ]
+        ),
     }
     processes = []
     for index in range(workers):
@@ -239,6 +244,8 @@ def _run_step(args, step: str, workers: int, prefix_share: bool, explicit_attent
             str(args.detect_dir),
             "--model",
             str(args.model),
+            "--reference-raw",
+            str(args.reference_raw),
         ]
         if prefix_share:
             command.append("--prefix-share")
