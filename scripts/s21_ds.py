@@ -203,7 +203,7 @@ def _execute_scores(args, items, records, out: Path):
         )
     return output_rows, {
         "elapsed_seconds": time.monotonic() - started,
-        "model": args.model,
+        "model": str(args.model),
         "structure": structure,
         "equal_length_batches": True,
         "padding": False,
@@ -349,6 +349,7 @@ def main() -> int:
     parser.add_argument("--detect-dir", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--reuse-raw", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(args.out, 0o700)
@@ -358,10 +359,23 @@ def main() -> int:
         raise FileExistsError("refusing to overwrite completed DS metrics")
     items = _items(args)
     records = _pair_records(items)
-    raw_rows, metadata = _execute_scores(args, items, records, args.out)
-    with raw_path.open("w", encoding="utf-8") as handle:
-        for row in raw_rows:
-            handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+    if args.reuse_raw:
+        raw_rows = s20.read_jsonl(raw_path)
+        if not raw_rows:
+            raise ValueError("raw DS file is missing or empty")
+        metadata = {
+            "elapsed_seconds": None,
+            "model": str(args.model),
+            "equal_length_batches": True,
+            "padding": False,
+            "batch_size": 16,
+            "reused_raw": True,
+        }
+    else:
+        raw_rows, metadata = _execute_scores(args, items, records, args.out)
+        with raw_path.open("w", encoding="utf-8") as handle:
+            for row in raw_rows:
+                handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
     combined = _combine_scores(raw_rows)
     report = _report(combined)
     report["metadata"] = {
