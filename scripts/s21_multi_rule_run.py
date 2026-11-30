@@ -133,6 +133,13 @@ def _empty():
     return torch.empty(0, dtype=torch.long, device="cuda:0")
 
 
+def _span_tuple(indices):
+    values = list(indices)
+    if not values:
+        raise ValueError("empty token span")
+    return (min(values), max(values) + 1)
+
+
 def _messages(record, rules, keep, condition):
     messages = copy.deepcopy(record["messages"])
     target = rules[0]
@@ -222,8 +229,8 @@ def _run_condition(model, tokenizer, prepared, rules, keep, condition, cache, eo
         if condition == "M1-r":
             bias = s20.combine_attention_bias(
                 len(prepared["full_ids"]) + MAX_NEW,
-                update_spans=update_spans,
-                mask_spans=action_spans,
+                update_spans=[_span_tuple(values) for values in update_spans],
+                mask_spans=[_span_tuple(values) for values in action_spans],
                 k=16,
             )
         elif condition == "route":
