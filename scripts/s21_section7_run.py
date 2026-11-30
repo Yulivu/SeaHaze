@@ -338,6 +338,8 @@ def _count(rows, scenario, group, condition, field):
 
 
 def _b_report(rows):
+    import numpy as np
+
     by_item = defaultdict(dict)
     for row in rows:
         if row["scenario"] == "B":
@@ -354,7 +356,7 @@ def _b_report(rows):
         report[condition] = {
             "n": len(selected),
             "kl_median": statistics.median(kls),
-            "kl_p90": sorted(kls)[max(0, int(0.9 * len(kls)) - 1)],
+            "kl_p90": float(np.percentile(kls, 90)),
             "identical": identical,
             "misstatement": sum(bool(row["checks"]["misstatement"]) for row in selected),
         }
