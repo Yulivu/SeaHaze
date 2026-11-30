@@ -76,8 +76,6 @@ def _run_segment(
     code_commit,
 ):
     jobs = jobs_by_segment[segment]
-    if len(jobs) != 1:
-        raise ValueError("Section 10 expects one item per segment")
     item = item_by_id[jobs[0]["item_id"]]
     detectable = detections[item["item_id"]]["detections_private"]
     actual_specs = []
