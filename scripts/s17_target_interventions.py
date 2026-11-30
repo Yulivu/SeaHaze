@@ -199,8 +199,19 @@ def _append_quote(update_text: str, target_text: str) -> str:
     return update_text + f' (OOC: This refers to my earlier instruction: "{target_text}")'
 
 
-def _prepare_messages(tokenizer, messages, *, target_index: int | None):
-    full_text = s16._render_chat(tokenizer, messages, add_generation_prompt=True)
+def _prepare_messages(
+    tokenizer,
+    messages,
+    *,
+    target_index: int | None,
+    preserve_thinking: bool | None = None,
+):
+    full_text = s16._render_chat(
+        tokenizer,
+        messages,
+        add_generation_prompt=True,
+        preserve_thinking=preserve_thinking,
+    )
     full_ids, offsets = s16._tokenize_with_offsets(tokenizer, full_text)
     if len(full_ids) + MAX_NEW_TOKENS > s16.MAX_MODEL_LEN:
         raise ValueError("unclipped Part A prompt plus 64-token generation budget exceeds max_model_len")

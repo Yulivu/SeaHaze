@@ -77,15 +77,21 @@ def _tokenize_with_offsets(tokenizer, text: str) -> tuple[list[int], list[tuple[
     return ids, char_offsets
 
 
-def _render_chat(tokenizer, messages: list[dict[str, str]], *, add_generation_prompt: bool) -> str:
-    return str(
-        tokenizer.apply_chat_template(
-            messages,
-            tokenize=False,
-            add_generation_prompt=add_generation_prompt,
-            enable_thinking=False,
-        )
-    )
+def _render_chat(
+    tokenizer,
+    messages: list[dict[str, str]],
+    *,
+    add_generation_prompt: bool,
+    preserve_thinking: bool | None = None,
+):
+    kwargs = {
+        "tokenize": False,
+        "add_generation_prompt": add_generation_prompt,
+        "enable_thinking": False,
+    }
+    if preserve_thinking is not None:
+        kwargs["preserve_thinking"] = preserve_thinking
+    return str(tokenizer.apply_chat_template(messages, **kwargs))
 
 
 def _token_span_for_char_range(offsets: list[tuple[int, int]], start: int, end: int) -> tuple[int, int]:
