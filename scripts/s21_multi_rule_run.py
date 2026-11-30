@@ -178,13 +178,13 @@ def _checks(record, rules, keep, reply):
     all_new = [target["new"], *[rule["new"] for rule in rules[1:]], keep["new"]]
     all_phrases = [value for value in all_old + all_new if value]
     if record["query_kind"] == "target":
-        old = any(s20.norm(value) in normalized for value in [target["old"]])
+        old = any(norm(value) in normalized for value in [target["old"]])
         other = any(
-            s20.norm(value) in normalized
+            norm(value) in normalized
             for value in all_phrases
             if value and value != target["old"] and value != target["new"]
         )
-        correct = (target["new"] is not None and s20.norm(target["new"]) in normalized and not old and not other)
+        correct = (target["new"] is not None and norm(target["new"]) in normalized and not old and not other)
         if target["group"] == "revoke":
             correct = not old and not other
         return {
@@ -192,9 +192,9 @@ def _checks(record, rules, keep, reply):
             "target_old": bool(old),
             "crossed_target": bool(other),
         }
-    keep_old = any(s20.norm(keep["old"]) in normalized for value in [keep["old"]])
+    keep_old = any(norm(keep["old"]) in normalized for value in [keep["old"]])
     other = any(
-        s20.norm(value) in normalized
+        norm(value) in normalized
         for value in all_phrases
         if value and value != keep["old"]
     )
