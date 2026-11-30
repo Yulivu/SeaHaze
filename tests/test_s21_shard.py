@@ -97,3 +97,23 @@ def test_stop_file_prevents_claiming_new_segments(tmp_path):
 
     assert completed == 0
     assert not (tmp_path / "claims" / "seg-1.claim").exists()
+
+
+def test_each_completed_segment_gets_a_unique_attempt_id(tmp_path):
+    attempts = []
+
+    def produce(segment, attempt):
+        attempts.append(attempt)
+        return [{"segment": segment, "attempt_id": attempt}]
+
+    completed = s21_shard.run_worker(
+        worker_id=0,
+        segments=["seg-1", "seg-2"],
+        out_dir=tmp_path,
+        worker_func=produce,
+        key_fields=("segment",),
+    )
+
+    assert completed == 2
+    assert len(attempts) == 2
+    assert attempts[0] != attempts[1]

@@ -91,7 +91,6 @@ def run_worker(
     rows_path = out_dir / f"worker-{worker_id}.jsonl"
     stop_path = out_dir / "STOP"
     completed = 0
-    fallback_attempt = f"pid-{os.getpid()}-{uuid.uuid4()}"
     for segment in segments:
         if stop_path.exists():
             break
@@ -103,10 +102,11 @@ def run_worker(
         try:
             if segment in completed_segments(out_dir):
                 continue
-            rows = worker_func(segment, fallback_attempt)
+            attempt_id = f"pid-{os.getpid()}-{uuid.uuid4()}"
+            rows = worker_func(segment, attempt_id)
             keys = set()
             for row in rows:
-                if row.get("attempt_id") != fallback_attempt:
+                if row.get("attempt_id") != attempt_id:
                     raise ValueError("worker returned a row with the wrong attempt_id")
                 key = tuple(row[field] for field in key_fields)
                 if key in keys:
@@ -119,7 +119,7 @@ def run_worker(
                 {
                     "kind": "segment_done",
                     "segment": segment,
-                    "attempt_id": fallback_attempt,
+                    "attempt_id": attempt_id,
                 },
             )
             completed += 1
