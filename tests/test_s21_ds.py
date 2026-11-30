@@ -3,6 +3,18 @@ from __future__ import annotations
 from scripts import s21_ds
 
 
+class _Tokenizer:
+    def __call__(self, text, add_special_tokens=False):
+        values = {text.casefold().strip(): 1 if text.strip().casefold() == "yes" else 2}
+        return type("Encoded", (), {"input_ids": [values[text.casefold().strip()]]})()
+
+
+def test_yes_no_ids_include_case_and_leading_space_variants():
+    yes, no = s21_ds._yes_no_ids(_Tokenizer())
+    assert yes == {1}
+    assert no == {2}
+
+
 def test_choose_threshold_enforces_mention_and_keep_caps():
     rows = [
         {"pair_id": "k1", "item_id": "k1", "base_id": "k1", "group": "keep", "kind": "other", "x": 0.0},

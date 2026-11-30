@@ -82,9 +82,12 @@ def _pair_records(items):
 
 def _yes_no_ids(tokenizer) -> tuple[set[int], set[int]]:
     yes, no = set(), set()
-    for text, target in (("yes", yes), (" no", no)):
-        target.update(tokenizer(text, add_special_tokens=False).input_ids)
-    no.update(tokenizer("no", add_special_tokens=False).input_ids)
+    for text in ("yes", "Yes", "YES", " yes", " Yes", " YES"):
+        yes.update(tokenizer(text, add_special_tokens=False).input_ids)
+    for text in ("no", "No", "NO", " no", " No", " NO"):
+        no.update(tokenizer(text, add_special_tokens=False).input_ids)
+    if not yes or not no:
+        raise ValueError("tokenizer produced no yes/no token ids")
     return yes, no
 
 
