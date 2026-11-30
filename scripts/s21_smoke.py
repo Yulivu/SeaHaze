@@ -336,7 +336,20 @@ def _run_parent(args) -> int:
         if (step_dir / "worker-0.summary.json").exists():
             rows, summaries = _load_rows(step_dir)
         else:
-            step_dir = _run_step(args, step, workers, prefix_share, False)
+            try:
+                step_dir = _run_step(args, step, workers, prefix_share, False)
+            except RuntimeError as error:
+                if step != "S4":
+                    raise
+                rows, summaries = [], []
+                report["steps"][step] = {
+                    "failed": str(error),
+                    "checks_match": {"k": 0, "n": len(s1_rows)},
+                    "tokens_match": {"k": 0, "n": len(s1_rows)},
+                    "workers": [],
+                }
+                timings[workers] = float("inf")
+                continue
             rows, summaries = _load_rows(step_dir)
         report["steps"][step] = {**_compare(rows, s1_rows), "workers": summaries}
         timings[workers] = max(summary["elapsed_seconds"] for summary in summaries)
