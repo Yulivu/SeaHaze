@@ -19,6 +19,7 @@ from scripts import s20_common as s20
 from scripts import s21_link_core as link
 from scripts import s21_multi_rule_data as data
 from scripts import s21_new_versions as new_versions
+from scripts import s21_section7_data as signature_data
 
 MAX_NEW = 48
 CONDITIONS = ("none", "explicit", "edit", "M1-r", "route", "A", "B")
@@ -270,7 +271,7 @@ def _run_segment(
             specs.append({"condition": condition, "prepared": prepared})
         groups = OrderedDict()
         for spec in specs:
-            signature = data.message_signature(spec["prepared"]["messages"])
+            signature = signature_data.message_signature(spec["prepared"]["messages"])
             groups.setdefault(signature, []).append(spec)
         for group in groups.values():
             representative = group[0]["prepared"]
