@@ -150,7 +150,17 @@ def greedy_from_cache(model, base_cache, tail_ids, bias_vec, max_new, eos_ids):
     return generated
 
 
-def run_condition(model, base_cache, tail_ids, bias_vec, routes, max_new, eos_ids, adapt=None):
+def run_condition(
+    model,
+    base_cache,
+    tail_ids,
+    bias_vec,
+    routes,
+    max_new,
+    eos_ids,
+    adapt=None,
+    return_first=False,
+):
     import torch
 
     cache = copy.deepcopy(base_cache)
@@ -165,7 +175,7 @@ def run_condition(model, base_cache, tail_ids, bias_vec, routes, max_new, eos_id
             )
             if adapt is not None and adapt["last_only"]:
                 EX["adapt"] = None
-            first = output.logits[0, -1].float()
+            first = output.logits[0, -1].float() if return_first else None
             generated = []
             for _ in range(max_new):
                 next_token = output.logits[0, -1].argmax().view(1, 1)

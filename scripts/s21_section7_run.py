@@ -252,6 +252,7 @@ def _run_segment(
                     MAX_NEW_TOKENS,
                     eos,
                     adapt=intervention["adapt"],
+                    return_first=item["scenario"] == "B",
                 )
                 reply = tokenizer.decode(ids, skip_special_tokens=True)
                 checks = data.check_item_reply(item, reply)
