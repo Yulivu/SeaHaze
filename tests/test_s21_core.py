@@ -47,6 +47,22 @@ def test_apply_routes_two_edges_to_same_update_add_both_masses():
     )
 
 
+def test_apply_routes_and_adapt_support_real_attention_rank():
+    logits = torch.randn(2, 3, 4, 5)
+    att = torch.softmax(logits, dim=-1)
+
+    routed = s21_core.apply_routes(att, logits, [([1], [3, 4])])
+    assert routed.shape == att.shape
+    assert torch.allclose(routed.sum(dim=-1), torch.ones_like(routed[..., 0]), atol=1e-5)
+    assert torch.all(routed[..., 1] == 0)
+
+    adapted = s21_core.apply_adapt(
+        logits,
+        {"C": [3, 4], "O": [1, 2], "m": 1.0, "cap": 8.0, "last_only": False},
+    )
+    assert adapted.shape == logits.shape
+
+
 def test_apply_adapt_reaches_target_ratio_and_respects_already_good():
     logits = torch.tensor([[[[2.0, 1.0, 0.0, -1.0]]]])
     adapt = {"C": [2], "O": [0], "m": 1.0, "cap": 8.0, "last_only": False}

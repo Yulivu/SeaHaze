@@ -22,7 +22,7 @@ def apply_routes(att, logits, routes):
         mass = att[..., old].sum(dim=-1, keepdim=True)
         pi = torch.softmax(logits[..., new_index], dim=-1)
         new[..., old] = 0.0
-        new[..., new_index] = new[..., new_index] + mass.unsqueeze(-1) * pi
+        new[..., new_index] = new[..., new_index] + mass * pi
     return new
 
 
@@ -41,8 +41,8 @@ def apply_adapt(logits, adapt):
         keepdim=True,
     )
     beta = ((adapt["m"] - delta) / 2).clamp(min=0.0, max=float(adapt["cap"]))
-    z[..., content] = z[..., content] + beta.unsqueeze(-1)
-    z[..., old] = z[..., old] - beta.unsqueeze(-1)
+    z[..., content] = z[..., content] + beta
+    z[..., old] = z[..., old] - beta
     if not adapt["last_only"]:
         return z
     out = logits.clone()
