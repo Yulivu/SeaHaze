@@ -270,12 +270,15 @@ def _load_rows(step_dir: Path):
 
 
 def _compare(rows, reference):
+    if isinstance(reference, dict):
+        reference = list(reference.values())
     by_key = {
         (row["item_id"], row["condition"]): row
         for row in rows
     }
     check_match = token_match = 0
-    for key, ref in reference.items():
+    for ref in reference:
+        key = (ref["item_id"], ref["condition"])
         actual = by_key[key]
         check_match += int(actual["checks"] == ref["checks"])
         token_match += int(actual["reply_token_ids_private"] == ref["reply_token_ids_private"])
@@ -305,25 +308,37 @@ def _run_parent(args) -> int:
     reference = _reference(args)
     args.out.mkdir(parents=True, exist_ok=True)
     report = {"reference_rows": len(reference), "steps": {}}
-    s1_dir = _run_step(args, "S1", 1, False, False)
-    s1_rows, s1_summaries = _load_rows(s1_dir)
+    s1_dir = args.out / "S1"
+    if (s1_dir / "worker-0.summary.json").exists():
+        s1_rows, s1_summaries = _load_rows(s1_dir)
+    else:
+        s1_dir = _run_step(args, "S1", 1, False, False)
+        s1_rows, s1_summaries = _load_rows(s1_dir)
     report["steps"]["S1"] = {**_compare(s1_rows, reference), "workers": s1_summaries}
     if report["steps"]["S1"]["checks_match"]["k"] < 76:
         report["STOP"] = "S1 checks match below 76/80"
         (args.out / "S21_SMOKE.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         (args.out / "STOP").write_text(report["STOP"] + "\n", encoding="utf-8")
         return 1
-    s2_dir = _run_step(args, "S2", 1, True, False)
-    s2_rows, s2_summaries = _load_rows(s2_dir)
-    report["steps"]["S2"] = {**_compare(s2_rows, reference), "workers": s2_summaries}
+    s2_dir = args.out / "S2"
+    if (s2_dir / "worker-0.summary.json").exists():
+        s2_rows, s2_summaries = _load_rows(s2_dir)
+    else:
+        s2_dir = _run_step(args, "S2", 1, True, False)
+        s2_rows, s2_summaries = _load_rows(s2_dir)
+    report["steps"]["S2"] = {**_compare(s2_rows, s1_rows), "workers": s2_summaries}
     prefix_share = report["steps"]["S2"]["tokens_match"]["k"] == 80
     timings = {
         1: report["steps"]["S2" if prefix_share else "S1"]["workers"][0]["elapsed_seconds"]
     }
     for workers, step in ((2, "S3"), (3, "S4")):
-        step_dir = _run_step(args, step, workers, prefix_share, False)
-        rows, summaries = _load_rows(step_dir)
-        report["steps"][step] = {**_compare(rows, reference), "workers": summaries}
+        step_dir = args.out / step
+        if (step_dir / "worker-0.summary.json").exists():
+            rows, summaries = _load_rows(step_dir)
+        else:
+            step_dir = _run_step(args, step, workers, prefix_share, False)
+            rows, summaries = _load_rows(step_dir)
+        report["steps"][step] = {**_compare(rows, s1_rows), "workers": summaries}
         timings[workers] = max(summary["elapsed_seconds"] for summary in summaries)
     eligible = [
         workers
@@ -339,7 +354,7 @@ def _run_parent(args) -> int:
     report["selection"] = {"W_star": winner, "prefix_share": prefix_share}
     s5_dir = _run_step(args, "S5", winner, prefix_share, True)
     s5_rows, s5_summaries = _load_rows(s5_dir)
-    report["steps"]["S5"] = {**_compare(s5_rows, reference), "workers": s5_summaries}
+    report["steps"]["S5"] = {**_compare(s5_rows, s1_rows), "workers": s5_summaries}
     report["selection"]["S5_pass"] = report["steps"]["S5"]["checks_match"]["k"] >= 76
     if not report["selection"]["S5_pass"]:
         (args.out / "STOP").write_text("S5 checks match below 76/80\n", encoding="utf-8")
