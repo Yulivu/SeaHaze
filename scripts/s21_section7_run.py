@@ -158,7 +158,11 @@ def _intervention(prepared, item, meta, condition):
     bias = _bias_condition(prepared, item, meta, condition)
     adapt = _route_adapt(prepared, item, meta, condition)
     routes = _forward_routes(prepared, item, meta, condition)
-    marker = _action_span(prepared, item, meta)
+    marker = (
+        _action_span(prepared, item, meta)
+        if meta["rule_index"] is not None
+        else None
+    )
     return {
         "bias": bias,
         "adapt": adapt,
