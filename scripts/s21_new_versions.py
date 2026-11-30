@@ -203,6 +203,7 @@ def _run_segment(
     tokenizer,
     model_path,
     code_commit,
+    preserve_thinking,
 ):
     jobs = jobs_by_segment[segment]
     specs = []
@@ -229,6 +230,7 @@ def _run_segment(
             tokenizer,
             representative["messages"],
             target_index=None,
+            preserve_thinking=preserve_thinking,
         )
         prefix = hashlib.sha256(
             b" ".join(str(value).encode() for value in prepared["prefix_ids"])
@@ -311,6 +313,7 @@ def run(args) -> int:
         raise FileExistsError("refusing to overwrite new-version metrics")
     model, tokenizer, structure = _load_runtime(args.model)
     code_commit = s20.code_commit()
+    preserve_thinking = False if args.qwen38 else None
     started = time.monotonic()
     try:
         s21_shard.release_dead_claims(
@@ -325,6 +328,7 @@ def run(args) -> int:
             tokenizer=tokenizer,
             model_path=str(args.model),
             code_commit=code_commit,
+            preserve_thinking=preserve_thinking,
         )
         completed = s21_shard.run_worker(
             worker_id=0,
@@ -376,6 +380,7 @@ def run(args) -> int:
                 "dtype": "bfloat16",
                 "batch_size": 1,
                 "attention_path": "sdpa_link",
+                "preserve_thinking": preserve_thinking,
                 "structure": structure,
             },
         }
@@ -397,6 +402,7 @@ def main() -> int:
     parser.add_argument("--scenarios", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--qwen38", action="store_true")
     args = parser.parse_args()
     return run(args)
 
