@@ -330,7 +330,7 @@ def build(args):
     for row in _rows(args.f8_new):
         f8_rows[row["condition"]].append(row)
     for row in _rows(args.f8_existing):
-        if row["condition"] in {"edit", "route"} and not f8_rows[row["condition"]]:
+        if row["condition"] in {"edit", "route"}:
             f8_rows[row["condition"]].append(row)
     e8_rows = defaultdict(list)
     for row in _rows(args.e8_new):
@@ -341,7 +341,7 @@ def build(args):
         if len(parts) == 4:
             row.setdefault("group", e_groups[parts[2]])
             row.setdefault("query_kind", parts[3])
-        if row["condition"] in {"edit", "route"} and not e8_rows[row["condition"]]:
+        if row["condition"] in {"edit", "route"}:
             e8_rows[row["condition"]].append(row)
     tables = {
         "a": _table(a_rows, "a"),
