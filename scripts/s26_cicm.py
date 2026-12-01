@@ -8,7 +8,7 @@ import json
 import os
 import re
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from scripts import s16_attention as s16
@@ -17,6 +17,7 @@ from scripts import s20_common as s20
 from scripts import s21_core
 from scripts import s22_f_run as f
 from scripts import s22_link2 as link2
+from scripts.s12_screening import boot_ci
 
 MAX_NEW = 16
 FIRST = ("none", "remind-value", "remind-original")
@@ -203,14 +204,59 @@ def _summary(rows, dropped):
         by_condition.setdefault(row["condition"], []).append(row)
     for condition, values in sorted(by_condition.items()):
         counts = Counter(row["classification"] for row in values)
+        by_k = {}
+        for k in sorted({int(row["k_overwrites"]) for row in values}):
+            selected = [row for row in values if int(row["k_overwrites"]) == k]
+            by_k[str(k)] = {
+                "n": len(selected),
+                "correct": sum(row["classification"] == "correct" for row in selected),
+            }
+        by_distance = {}
+        for distance in sorted({str(row["stale_distance_bin"]) for row in values}):
+            selected = [
+                row for row in values if str(row["stale_distance_bin"]) == distance
+            ]
+            by_distance[distance] = {
+                "n": len(selected),
+                "correct": sum(row["classification"] == "correct" for row in selected),
+            }
         output[condition] = {
             "n": len(values),
             "correct": counts["correct"],
             "old": counts["old"],
             "other_variable": counts["other-variable"],
             "other": counts["other"],
+            "by_k_overwrites": by_k,
+            "by_stale_distance": by_distance,
         }
     return {"conditions": output, "dropped": dropped}
+
+
+def _differences(rows):
+    by_item = defaultdict(dict)
+    for row in rows:
+        by_item[row["item_id"]][row["condition"]] = int(
+            row["classification"] == "correct"
+        )
+    output = {}
+    for left in ("b1", "L16"):
+        for right in ("route", "remind-value", "remind-original"):
+            values = [
+                [pair[left] - pair[right]]
+                for pair in by_item.values()
+                if left in pair and right in pair
+            ]
+            if not values:
+                output[f"{left}-{right}"] = None
+                continue
+            point, low, high = boot_ci(values)
+            output[f"{left}-{right}"] = {
+                "mean": point,
+                "ci_low": low,
+                "ci_high": high,
+                "items": len(values),
+            }
+    return output
 
 
 def run(args) -> int:
@@ -307,6 +353,7 @@ def run(args) -> int:
             "none_accuracy": none_accuracy,
             "second_phase_run": second_phase,
             "summary": _summary(list(existing.values()), dict(dropped)),
+            "differences": _differences(list(existing.values())),
             "metadata": {
                 "code_commit": s20.code_commit(),
                 "model": str(args.model),
