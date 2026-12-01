@@ -292,10 +292,19 @@ def _candidate_scores(tables):
 
 
 def build(args):
+    d_a_raw = _rows(args.d_a)
+    a_meta = {row["item_id"]: row for row in d_a_raw}
+    a_existing = []
+    for raw in _rows(args.a_existing):
+        row = dict(raw)
+        meta = a_meta[row["item_id"]]
+        row.setdefault("group", meta["group"])
+        row.setdefault("base_id", meta["base_id"])
+        a_existing.append(row)
     d_e8_raw = _rows(args.d_e8)
     e_groups = {row["base_id"]: row["group"] for row in d_e8_raw}
     a_rows = _combine_a(
-        _rows(args.a_existing),
+        a_existing,
         _rows(args.a_new),
         _rows(args.d_a),
         args.theta2,
@@ -329,7 +338,7 @@ def build(args):
         "f8": _table(f8_rows, "f"),
         "e8": _table(e8_rows, "f"),
     }
-    d_a = {_d_key_a(row): {**row, "theta2": args.theta2} for row in _rows(args.d_a)}
+    d_a = {_d_key_a(row): {**row, "theta2": args.theta2} for row in d_a_raw}
     d_f1 = {_d_key_f(row): {**row, "theta2": args.theta2} for row in _rows(args.d_f1)}
     d_f8 = {
         _d_key_f(row): {**row, "theta2": args.theta2}
@@ -345,7 +354,7 @@ def build(args):
         "theta2": args.theta2,
         "tables": tables,
         "reproduction": {
-            "a": _reproduction(_rows(args.a_existing), _rows(args.a_new), "a"),
+            "a": _reproduction(a_existing, _rows(args.a_new), "a"),
             "f1": _reproduction(_rows(args.f1_existing), _rows(args.f1_new), "f"),
         },
         "paired": {},
