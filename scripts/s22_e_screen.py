@@ -393,11 +393,12 @@ def run(args) -> int:
 
     records = _records(args)
     record_by_segment = {
-        f"S22E|R{R_COUNT}|{record['base_id']}": record for record in records
+        f"S22E|R{R_COUNT}|{record['base_id']}|{record['query_kind']}": record
+        for record in records
     }
     jobs_by_segment = defaultdict(list)
     for record in records:
-        segment = f"S22E|R{R_COUNT}|{record['base_id']}"
+        segment = f"S22E|R{R_COUNT}|{record['base_id']}|{record['query_kind']}"
         for condition in CONDITIONS:
             jobs_by_segment[segment].append(
                 {
@@ -505,6 +506,7 @@ def run(args) -> int:
                 "conditions": CONDITIONS,
                 "r_count": R_COUNT,
                 "base_segments": 40,
+                "query_segments": 80,
                 "preserve_thinking": preserve_thinking,
                 "structure": structure,
             },
