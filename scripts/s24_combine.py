@@ -32,7 +32,7 @@ def _a_d16(a_rows, d_rows, theta):
         output.append(
             {
                 "item_id": item_id,
-                "base_id": row["base_id"],
+                "base_id": d["base_id"],
                 "group": row["group"],
                 "condition": "D16",
                 "chosen": chosen,
@@ -92,6 +92,8 @@ def _b_d16(b_metrics, d_rows, theta):
 def run(args) -> int:
     a_rows = s20.read_jsonl(args.a_rows)
     a_d = _d_map(args.a_d)
+    for row in a_rows:
+        row["base_id"] = a_d[row["item_id"]]["base_id"]
     b_metrics = json.loads(args.b_metrics.read_text(encoding="utf-8"))
     b_d = _d_map(args.b_d)
     a_d16 = _a_d16(a_rows, a_d, args.theta)
