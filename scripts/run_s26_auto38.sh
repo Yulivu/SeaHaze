@@ -32,3 +32,13 @@ if [[ ! -f "$OUT/generate/s26_auto38_metrics.json" ]]; then
     --y-selection /data/yuli/runs/s26/d16/y_selection.json \
     --model "$MODEL" --out "$OUT/generate"
 fi
+if [[ ! -f "$OUT/report.json" ]]; then
+  "$PY" -m scripts.s26_auto38_report \
+    --questions "$Q" --natural-raw "$N" --detect-dir "$DETECT" \
+    --section4-raw "$S4RAW" --section4-metrics "$S4M" \
+    --section2-metrics "$S2M" \
+    --rows "$OUT/generate/responses_private.jsonl" \
+    --raw-detections "$OUT/detect/detections_private.jsonl" \
+    --filtered-detections "$OUT/detect/chain_filtered_detections_private.jsonl" \
+    --out "$OUT/report.json"
+fi

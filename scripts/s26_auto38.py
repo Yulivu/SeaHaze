@@ -243,6 +243,11 @@ def run(args) -> int:
             json.loads(path.read_text(encoding="utf-8"))
             for path in sorted(rows_dir.glob("*.json"))
         ]
+        merged_path = args.out / "responses_private.jsonl"
+        with merged_path.open("w", encoding="utf-8") as handle:
+            os.chmod(handle.name, 0o600)
+            for row in rows:
+                handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
         table = {}
         for condition in ("none", "explicit", "M1-r-consistent", "b1-consistent", "Y-consistent", "remind-consistent"):
             selected = [row for row in rows if row["condition"] == condition]
@@ -255,7 +260,12 @@ def run(args) -> int:
                 table[condition][group] = {
                     "k": sum(row["checks"][field] for row in values),
                     "n": len(values),
+                    "correct": sum(row["checks"]["wide_correct"] for row in values),
                 }
+            table[condition]["target_total"] = (
+                table[condition].get("revise", {}).get("correct", 0)
+                + table[condition].get("revoke", {}).get("correct", 0)
+            )
         report = {
             "phase": "S26_auto38",
             "rows": len(rows),
