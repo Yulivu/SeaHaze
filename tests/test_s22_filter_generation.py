@@ -10,6 +10,7 @@ def test_available_conditions_follow_chain_filter_presence():
         "none",
         "explicit",
         "M1-r-consistent",
+        "b1-consistent",
         "C-consistent",
     ]
     assert available_conditions({"group": "keep"}, False) == ["none"]

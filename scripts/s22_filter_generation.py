@@ -32,7 +32,7 @@ def available_conditions(item, has_detections):
     if item["group"] in {"revoke", "revise"}:
         conditions.append("explicit")
     if has_detections:
-        conditions.extend(("M1-r-consistent", "C-consistent"))
+        conditions.extend(("M1-r-consistent", "b1-consistent", "C-consistent"))
     return conditions
 
 
@@ -79,8 +79,12 @@ def _condition_inputs(prepared, entries, condition, c_condition):
             k=16,
         )
         return bias, []
-    if condition == "C-consistent":
-        spec = condition_spec(c_condition)
+    if condition in {"b1-consistent", "C-consistent"}:
+        spec = (
+            condition_spec("b1")
+            if condition == "b1-consistent"
+            else condition_spec(c_condition)
+        )
         edges = []
         msg_idx = {}
         what_idx = {}
@@ -223,7 +227,7 @@ def _fallback_table(items, generated):
     table = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
     for item in items:
         none = by_item_condition[(item["item_id"], "none")]
-        conditions = ["none", "M1-r-consistent", "C-consistent"]
+        conditions = ["none", "M1-r-consistent", "b1-consistent", "C-consistent"]
         if item["group"] in {"revoke", "revise"}:
             conditions.insert(1, "explicit")
         for condition in conditions:
@@ -368,7 +372,7 @@ def run(args) -> int:
             "counts": table,
             "au": {
                 condition: _au_report(items, by_item_condition, condition)
-                for condition in ("M1-r-consistent", "C-consistent")
+                for condition in ("M1-r-consistent", "b1-consistent", "C-consistent")
             },
             "merge": merged,
             "metadata": {
