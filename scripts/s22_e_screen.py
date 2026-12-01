@@ -478,7 +478,7 @@ def run(args) -> int:
             values = row["share_top10_by_link"]
             if not values:
                 continue
-            query_kind = record_by_segment[row["segment"]]["query_kind"]
+            query_kind = row["record_key"].rsplit("|", 1)[1]
             if query_kind == "target":
                 share_values["target_rule"].append(values[0])
                 share_values["target_other_max"].append(max(values[1:]))
