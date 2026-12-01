@@ -260,9 +260,8 @@ def build(questions_path: Path, natural_raw: Path, scenarios_path: Path):
         for item in [values[0]]
     )
     kept_bases = Counter((row["group"], row["base_id"]) for row in rows if row["r_count"] == 1)
-    if set(kept_bases) != set(expected_bases) - Counter(
-        (entry["group"], entry["base_id"]) for entry in skipped
-    ):
+    skipped_bases = {(entry["group"], entry["base_id"]) for entry in skipped}
+    if set(kept_bases) != set(expected_bases) - skipped_bases:
         raise ValueError("scenario F kept-base accounting is inconsistent")
     kept_group_counts = Counter(group for group, _base in kept_bases)
     for group in ("revoke", "revise"):
