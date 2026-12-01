@@ -187,6 +187,17 @@ def _paired(rows, left, right, category):
     }
 
 
+def _count_difference(rows, left, right, category):
+    left_values = {_key(row): _value(row, category) for row in rows[left]}
+    right_values = {_key(row): _value(row, category) for row in rows[right]}
+    keys = sorted(set(left_values) & set(right_values))
+    return {
+        "not_paired": True,
+        "difference": sum(left_values[key] - right_values[key] for key in keys),
+        "items": len(keys),
+    }
+
+
 def _reproduction(existing, new, category):
     old = {}
     for row in existing:
@@ -384,12 +395,18 @@ def build(args):
         },
         "Y_selection": _candidate_scores(tables),
     }
+    reproduction = report["reproduction"]
     for name, rows in (("a", a_rows), ("f1", f1_rows), ("f8", f8_rows), ("e8", e8_rows)):
         category = "a" if name == "a" else "f"
+        can_pair_reminder = name in {"f8", "e8"} or reproduction[name]["rate"] >= 0.98
         report["paired"][name] = {
             variant: {
                 "minus_b1": _paired(rows, variant, "b1", category),
-                "minus_remind": _paired(rows, variant, "remind-all", category),
+                "minus_remind": (
+                    _paired(rows, variant, "remind-all", category)
+                    if can_pair_reminder
+                    else _count_difference(rows, variant, "remind-all", category)
+                ),
             }
             for variant in VARIANTS
         }
