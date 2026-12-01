@@ -287,6 +287,8 @@ def build(args) -> int:
     segments_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     try:
         for index, question in enumerate(questions):
+            if args.start_index is not None and index < args.start_index:
+                continue
             if args.max_segments is not None and index >= args.max_segments:
                 break
             segment_path = segments_dir / f"{index:03d}_{question.question_id}.json"
@@ -478,6 +480,7 @@ def main() -> int:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--max-segments", type=int)
+    parser.add_argument("--start-index", type=int)
     args = parser.parse_args()
     return build(args)
 
