@@ -50,7 +50,10 @@ def _combine_a(existing, new, d_rows, theta2):
         drow = d_by_item[item_id]
         for condition in ("none", "b1", "L16", "explicit", "edit", "route"):
             if condition in values:
-                combined[condition].append(values[condition])
+                row = dict(values[condition])
+                row["group"] = drow["group"]
+                row["base_id"] = drow["base_id"]
+                combined[condition].append(row)
         combined["b1-run"].append(new_by_item[item_id]["b1"])
         combined["remind-all"].append(new_by_item[item_id]["remind-all"])
         for variant in VARIANTS:
@@ -61,6 +64,8 @@ def _combine_a(existing, new, d_rows, theta2):
             else:
                 source = "none" if "n" in variant.replace("-low", "") else "b1"
             row = dict(values[source])
+            row["group"] = drow["group"]
+            row["base_id"] = drow["base_id"]
             row["condition"] = variant
             row["copied_source"] = source
             combined[variant].append(row)
