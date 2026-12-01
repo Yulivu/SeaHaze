@@ -69,9 +69,14 @@ def run(args) -> int:
             "max_d": _quantiles([row["max_d"] for row in f_target]),
             "target_rule_d": _quantiles([row["d_values"][0] for row in f_target]),
             "fire": sum(float(row["max_d"]) > theta for row in f_target),
-            "target_winner": sum(int(row["winner"] or -1) == 0 for row in f_target),
+            "target_winner": sum(
+                row["winner"] is not None and int(row["winner"]) == 0
+                for row in f_target
+            ),
             "target_winner_fire": sum(
-                int(row["winner"] or -1) == 0 and float(row["max_d"]) > theta
+                row["winner"] is not None
+                and int(row["winner"]) == 0
+                and float(row["max_d"]) > theta
                 for row in f_target
             ),
         },
