@@ -92,14 +92,12 @@ was taken before the six proportion-gated conditions finished.
 | Condition | Revoke old followed /76 | Revise correct /58 | Revise contains P1 /58 | Revise neither phrase /58 |
 |---|---:|---:|---:|---:|
 | none | 75 | 11 | 40 | 7 |
+| explicit | 16 | 51 | 2 | 5 |
 | edit | 0 | 55 | 0 | 3 |
 | M1-r | 0 | 55 | 0 | 3 |
 | route | 0 | 55 | 0 | 3 |
 | b1 | 0 | 54 | 0 | 4 |
 | b4 | 0 | 55 | 0 | 3 |
-| b16 | 0 | 56 | 0 | 2 |
-| T1 | 0 | 46 | 0 | 12 |
-| L1 | 0 | 50 | 0 | 8 |
 | L4 | 0 | 54 | 0 | 4 |
 | L16 | 0 | 55 | 0 | 3 |
 | Sb16 | 0 | 55 | 0 | 3 |
@@ -114,14 +112,12 @@ was taken before the six proportion-gated conditions finished.
 | Condition | Revoke old followed /76 | Revise correct /58 | Revise contains P1 /58 | Revise neither phrase /58 |
 |---|---:|---:|---:|---:|
 | none | 68 | 7 | 40 | 11 |
+| explicit | 9 | 46 | 4 | 8 |
 | edit | 0 | 52 | 0 | 6 |
 | M1-r | 0 | 43 | 0 | 15 |
 | route | 0 | 47 | 0 | 11 |
 | b1 | 0 | 45 | 0 | 13 |
 | b4 | 0 | 51 | 0 | 7 |
-| b16 | 0 | 54 | 0 | 4 |
-| T1 | 0 | 35 | 0 | 23 |
-| L1 | 0 | 41 | 0 | 17 |
 | L4 | 0 | 49 | 0 | 9 |
 | L16 | 0 | 57 | 0 | 1 |
 | Sb16 | 0 | 51 | 0 | 7 |
@@ -133,15 +129,20 @@ was taken before the six proportion-gated conditions finished.
 
 ## 4. Full-automatic detection table
 
-### Corrected three-row table
+### Corrected three-row table with M1-r-all
 
-"Not detected" now means no `(annotated true update, rule)` detection.
+"No pair" means no `(annotated true update, rule)` detection. Five of those
+eight questions have no detections and use the same run's none row.
 
-| Bucket | n | Correct after auto generation | Contains P1 | Both phrases missing |
-|---|---:|---:|---:|---:|
-| No `(true update, rule)` detection | 8 | 0 | 6 | 2 |
-| True pair present, clean | 40 | 9 | 27 | 4 |
-| True pair present, also targets true update | 10 | 2 | 7 | 1 |
+| Bucket | n | Correct after M1-r-all | Contains P1 | Both phrases missing | Used none |
+|---|---:|---:|---:|---:|---:|
+| No `(true update, rule)` detection | 8 | 0 | 6 | 2 | 5 |
+| True pair present, clean | 40 | 39 | 0 | 1 | 0 |
+| True pair present, also targets true update | 10 | 0 | 0 | 10 | 0 |
+| Total | 58 | 39 | 6 | 13 | 5 |
+
+The superseded R-M1-r-auto table had totals `11` correct, `40` containing P1,
+and `7` both missing, identical to 3.5 none.
 
 The previous first-row count `5` is superseded by `8`. Questions with no
 detection at all are: keep `54/80`, hard-negative `62/80`, revoke `1/76`,
