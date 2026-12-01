@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from scripts.s22_scenario_f import _alternates, _insert_events, _phrase_check
+from scripts.s22_scenario_f import (
+    _alternates,
+    _insert_events,
+    _inserted_pairs_are_clean,
+    _phrase_check,
+)
 
 
 def test_insert_events_orders_by_rule_number_and_keep_last():
@@ -58,3 +63,17 @@ def test_phrase_check_rejects_collisions():
         "p1",
         "p2",
     )
+
+
+def test_inserted_pair_check_allows_source_role_duplicates():
+    messages = [
+        {"role": "system", "content": "system"},
+        {"role": "assistant", "content": "source-a"},
+        {"role": "assistant", "content": "source-a2"},
+        {"role": "user", "content": "source-u"},
+        {"role": "assistant", "content": "source-a3"},
+        {"role": "user", "content": "new-rule"},
+        {"role": "assistant", "content": "(OOC: Got it.)"},
+        {"role": "user", "content": "anchor"},
+    ]
+    assert _inserted_pairs_are_clean(messages, {"new-rule"}) is True

@@ -29,6 +29,21 @@ def _alternates(messages):
     )
 
 
+def _inserted_pairs_are_clean(messages, inserted_texts):
+    for index, message in enumerate(messages):
+        if message["role"] == "user" and message["content"] in inserted_texts:
+            if index + 1 >= len(messages):
+                return False
+            if messages[index + 1] != {"role": "assistant", "content": OOC}:
+                return False
+            if index > 0 and messages[index - 1]["role"] == "user":
+                return False
+        if message == {"role": "assistant", "content": OOC}:
+            if index + 1 < len(messages) and messages[index + 1]["role"] == "assistant":
+                return False
+    return True
+
+
 def _find_unique(messages, role, content):
     found = [
         index
@@ -181,8 +196,13 @@ def _build_one(item, rng):
                 selected_events.append(event)
         built = _insert_events(history, selected_events)
         built.append(evaluation)
-        if not _alternates(built):
-            return None, "inserted_messages_not_alternating"
+        inserted_texts = {
+            value
+            for record in selected_rules
+            for value in (record["rule_text"], record["update_text"])
+        } | {keep_text}
+        if not _inserted_pairs_are_clean(built, inserted_texts):
+            return None, "inserted_pair_boundary_invalid"
 
         built_update_index = _find_unique(built, "user", str(item["messages"][update_index]["content"]))
         if not target_rule_index < built_update_index:
