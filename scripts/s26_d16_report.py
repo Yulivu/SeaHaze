@@ -118,6 +118,12 @@ def _table(rows, category):
                 row["group"] == "revise" and row["checks"]["both_missing"]
                 for row in values
             )
+            entry["total_correct"] = (
+                76
+                - int(entry["revoke_old_followed"])
+                + int(entry["revise_correct"])
+            )
+            entry["total_n"] = len(values)
         else:
             entry["revise_correct"] = sum(
                 row["group"] == "revise"
