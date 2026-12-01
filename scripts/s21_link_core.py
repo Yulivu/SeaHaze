@@ -8,7 +8,14 @@ from typing import Any
 from scripts import s16_attention as s16
 from scripts import s21_core
 
-LK: dict[str, Any] = {"on": False, "bias": None, "links": [], "pairs": [], "n": 0}
+LK: dict[str, Any] = {
+    "on": False,
+    "bias": None,
+    "links": [],
+    "pairs": [],
+    "last_only": False,
+    "n": 0,
+}
 N_FULL = 16
 
 
@@ -75,7 +82,12 @@ def sdpa_link(module, query, key, value, attention_mask, **kwargs):
             1, 1, 1, key_length
         )
     if LK["pairs"]:
-        logits = apply_pairs(logits, LK["pairs"])
+        if LK["last_only"]:
+            adjusted = logits.clone()
+            adjusted[..., -1:, :] = apply_pairs(adjusted[..., -1:, :], LK["pairs"])
+            logits = adjusted
+        else:
+            logits = apply_pairs(logits, LK["pairs"])
     att = torch.softmax(logits, dim=-1)
     if LK["links"]:
         att = apply_links(att, logits, LK["links"])
@@ -101,13 +113,21 @@ def run_link(
     bias=None,
     links=(),
     pairs=(),
+    last_only=False,
 ):
     import torch
 
     cache = copy.deepcopy(base_cache)
     s16.CTX.update(bias=None, capture=False)
     s21_core.EX.update(on=False, bias=None, routes=[], adapt=None)
-    LK.update(on=True, bias=bias, links=list(links), pairs=list(pairs), n=0)
+    LK.update(
+        on=True,
+        bias=bias,
+        links=list(links),
+        pairs=list(pairs),
+        last_only=last_only,
+        n=0,
+    )
     try:
         with torch.inference_mode():
             output = model(
@@ -133,7 +153,7 @@ def run_link(
                     steps += 1
             calls = LK["n"]
     finally:
-        LK.update(on=False, bias=None, links=[], pairs=[], n=0)
+        LK.update(on=False, bias=None, links=[], pairs=[], last_only=False, n=0)
     if links:
         if calls != N_FULL * steps:
             raise ValueError(f"link attention visited {calls}, expected {N_FULL * steps}")
