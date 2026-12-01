@@ -65,3 +65,17 @@ if [[ ! -f "$OUT/report.json" ]]; then
     --e8-new "$OUT/e8/responses_private.jsonl" \
     --theta2 "$THETA2" --out "$OUT/report.json"
 fi
+if [[ ! -f "$OUT/y_selection.json" ]]; then
+  "$PY" - "$OUT/report.json" "$OUT/y_selection.json" <<'PY'
+import json
+import sys
+
+report = json.load(open(sys.argv[1]))
+value = {
+    "Y": report["Y_selection"]["Y"],
+    "theta2": report["theta2"],
+}
+with open(sys.argv[2], "w") as handle:
+    json.dump(value, handle)
+PY
+fi
