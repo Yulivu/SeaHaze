@@ -294,6 +294,8 @@ def build(args) -> int:
                 if saved.get("retained"):
                     for r_count in (1, 8):
                         rows[r_count].append(saved["rows"][str(r_count)])
+                else:
+                    failures[(saved["group"], int(saved["type"]))] += 1
                 continue
             cue, query1, query2, p1, p2 = TYPES[index % 6]
             group = "revise" if (index // 6) % 2 == 0 else "revoke"
