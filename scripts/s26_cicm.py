@@ -227,6 +227,8 @@ def run(args) -> int:
             valid.append(row)
         else:
             dropped[reason] += 1
+    if args.max_questions is not None:
+        valid = valid[: args.max_questions]
     rows_dir = args.out / "rows"
     rows_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     existing = {}
@@ -294,15 +296,16 @@ def run(args) -> int:
         first_rows = [row for key, row in existing.items() if key[1] in FIRST]
         none = [row for row in first_rows if row["condition"] == "none"]
         none_accuracy = sum(row["classification"] == "correct" for row in none) / max(len(none), 1)
-        if none_accuracy < 0.95:
+        if none_accuracy < 0.95 or args.force_six:
             run_conditions((model, tokenizer), SECOND)
-        complete = len(existing) == len(valid) * (3 if none_accuracy >= 0.95 else 6)
+        second_phase = none_accuracy < 0.95 or args.force_six
+        complete = len(existing) == len(valid) * (6 if second_phase else 3)
         report = {
             "phase": "S26_CICM",
             "complete": complete,
             "rows": len(existing),
             "none_accuracy": none_accuracy,
-            "second_phase_run": none_accuracy < 0.95,
+            "second_phase_run": second_phase,
             "summary": _summary(list(existing.values()), dict(dropped)),
             "metadata": {
                 "code_commit": s20.code_commit(),
@@ -341,6 +344,8 @@ def main() -> int:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--max-questions", type=int)
+    parser.add_argument("--force-six", action="store_true")
     args = parser.parse_args()
     return run(args)
 
