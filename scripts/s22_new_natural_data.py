@@ -189,8 +189,12 @@ def build(args):
     cell_counts = Counter((q.notes["ritual_type"], q.notes["arrangement"]) for q in questions)
     if len(cell_counts) != 6 or set(cell_counts.values()) != {balanced_count}:
         raise ValueError(f"new sample is not balanced after truncation: {dict(cell_counts)}")
-    if len({int(q.notes["selection_index"]) for q in questions}) != TOTAL:
-        raise ValueError("new sample contains duplicate source records")
+    source_indices = [int(question.notes["selection_index"]) for question in questions]
+    if len(set(source_indices)) != len(source_indices):
+        duplicates = [
+            (index, count) for index, count in Counter(source_indices).items() if count > 1
+        ]
+        raise ValueError(f"new sample contains duplicate source records: {duplicates}")
     manifest = {
         "seed": SEED,
         "n_new": len(questions),
