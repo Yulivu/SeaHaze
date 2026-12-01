@@ -224,7 +224,7 @@ def _phrase_ok(messages, phrases):
     return all(value not in history for value in normalized)
 
 
-def _record(question, sessions, target, fillers, keep_text, r_count):
+def _record(question, sessions, target, fillers, keep_text, r_count, rule_type):
     messages = _flatten(question, sessions)
     target_rule_index = _find_unique(messages, target["rule_text"])
     target_update_index = _find_unique(messages, target["update_text"])
@@ -240,6 +240,7 @@ def _record(question, sessions, target, fillers, keep_text, r_count):
         )
     return {
         "base_id": question.question_id,
+        "rule_type": int(rule_type),
         "group": target["group"],
         "r_count": r_count,
         "messages": messages,
@@ -410,6 +411,7 @@ def build(args) -> int:
                     fillers,
                     keep_text,
                     r_count,
+                    index % 6,
                 )
                 rows[r_count].append(record)
                 segment_rows[str(r_count)] = record

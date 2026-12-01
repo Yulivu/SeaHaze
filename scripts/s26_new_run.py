@@ -177,6 +177,7 @@ def run(args) -> int:
                         del cache
                     output = {
                         "base_id": record["base_id"],
+                        "rule_type": int(record["rule_type"]),
                         "group": record["group"],
                         "query_kind": query_kind,
                         "condition": condition,
@@ -230,6 +231,22 @@ def run(args) -> int:
                 + table[condition]["revoke_n"]
                 + table[condition]["keep_n"]
             )
+            table[condition]["by_rule_type"] = {
+                str(rule_type): {
+                    "target_correct": sum(
+                        row["checks"]["target_correct"]
+                        for row in selected
+                        if int(row.get("rule_type", -1)) == rule_type
+                        and row["query_kind"].startswith("target")
+                    ),
+                    "target_n": sum(
+                        row["query_kind"].startswith("target")
+                        for row in selected
+                        if int(row.get("rule_type", -1)) == rule_type
+                    ),
+                }
+                for rule_type in range(6)
+            }
         report = {
             "phase": "S26_new_run",
             "rows": len(rows),
