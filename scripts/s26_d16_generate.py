@@ -40,7 +40,7 @@ def _safe(value: str) -> str:
 
 
 def _links(rules, variant=None, device="cuda:0"):
-    if variant in {None, "none"}:
+    if variant in {None, "none", "remind-all"}:
         return []
     if variant == "b1":
         return [s24_replay._rule_link(rule, "b", 1.0, device) for rule in rules]
