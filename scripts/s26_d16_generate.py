@@ -323,6 +323,7 @@ def run(args) -> int:
             else:
                 descriptor = _direct_descriptor(condition)
                 links = _links(spec["rules"], condition)
+            drow = d_values.get((spec["base_id"], spec["query_kind"])) if condition in VARIANTS else None
             signature = (spec["base_id"], spec["query_kind"], descriptor)
             prior = by_signature.get(signature)
             if prior is not None and condition != "remind-all":
@@ -355,6 +356,15 @@ def run(args) -> int:
                 "copied_from": copied_from,
                 "generated_tokens": len(reply_ids),
                 "input_tokens": input_tokens,
+                "d_values": None if drow is None else drow["d_values"],
+                "theta": (
+                    None
+                    if drow is None
+                    else 0.4067939519882202
+                    if condition in {"D16", "D16n"}
+                    else args.theta2
+                ),
+                "winner": None if drow is None else drow["winner"],
             }
             if "item_id" in spec:
                 row["item_id"] = spec["item_id"]
