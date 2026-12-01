@@ -289,6 +289,14 @@ def run(args) -> int:
         raise RuntimeError("S26 detection requires CUDA_VISIBLE_DEVICES=1")
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     items, primary_heads = _load_items(args)
+    if args.smoke_one_per_group:
+        selected_items = []
+        seen = set()
+        for item in items:
+            if item["group"] not in seen:
+                selected_items.append(item)
+                seen.add(item["group"])
+        items = selected_items
     model, tokenizer, structure = s16._load_runtime(str(args.model))
     full_layers = sorted(int(value) for value in s16.CTX["full_layers"])
     num_heads = int(structure["num_attention_heads"])
@@ -467,6 +475,7 @@ def main() -> int:
     parser.add_argument("--section2-metrics", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--smoke-one-per-group", action="store_true")
     args = parser.parse_args()
     return run(args)
 

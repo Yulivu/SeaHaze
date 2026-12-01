@@ -115,6 +115,14 @@ def run(args) -> int:
     y = str(selection["Y"])
     theta2 = float(selection["theta2"])
     items, _heads = old._load_items(args)
+    if args.smoke_one_per_group:
+        selected_items = []
+        seen = set()
+        for item in items:
+            if item["group"] not in seen:
+                selected_items.append(item)
+                seen.add(item["group"])
+        items = selected_items
     detections = s20.read_by_id(args.detections, key="item_id")
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     metrics_path = args.out / "s26_auto38_metrics.json"
@@ -304,6 +312,7 @@ def main() -> int:
     parser.add_argument("--y-selection", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--smoke-one-per-group", action="store_true")
     args = parser.parse_args()
     return run(args)
 
