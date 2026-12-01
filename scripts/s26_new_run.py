@@ -98,6 +98,8 @@ def run(args) -> int:
     if y != "b1":
         conditions.append("Y")
     records = _records(args.data)
+    if args.max_records is not None:
+        records = records[: args.max_records]
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     metrics_path = args.out / "s26_new_run_metrics.json"
     if metrics_path.exists():
@@ -283,6 +285,7 @@ def main() -> int:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--y-selection", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--max-records", type=int)
     args = parser.parse_args()
     return run(args)
 
