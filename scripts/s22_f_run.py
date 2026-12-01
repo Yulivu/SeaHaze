@@ -474,14 +474,11 @@ def run(args) -> int:
         rows = s20.read_jsonl(merged_path)
         if len(rows) != expected_rows:
             raise ValueError(f"expected {expected_rows} rows, got {len(rows)}")
-        counts = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
+        counts = defaultdict(lambda: defaultdict(int))
         for row in rows:
             for field, value in row["checks"].items():
                 counts[row["condition"]][field] += int(value)
             counts[row["condition"]]["n"] += 1
-            counts[f"{row['condition']}|{row['group']}"][row["query_kind"]][
-                "n"
-            ] += 1
         table = {}
         for condition in conditions:
             revise_correct = sum(
