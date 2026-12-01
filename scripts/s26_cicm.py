@@ -192,7 +192,6 @@ def _run_condition(model, tokenizer, prepared, condition, row, cache, eos):
             stale,
             list(row["all_controlled_values"]),
         ),
-        "reply_private": reply,
         "output_token_ids_private": ids,
     }
 
