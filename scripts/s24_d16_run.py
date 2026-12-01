@@ -96,6 +96,7 @@ def run(args) -> int:
                     query,
                     False,
                 )
+                prepared_rules = s24_d._f_rules(prepared, record)
                 cache = s21_core.read_prefix(model, prepared["prefix_ids"])
                 try:
                     b1_checks = _run(
@@ -105,7 +106,7 @@ def run(args) -> int:
                         rules,
                         keep,
                         query_kind,
-                        _b1_links(rules, "cuda:0"),
+                        _b1_links(prepared_rules, "cuda:0"),
                         cache,
                         eos,
                     )
@@ -127,7 +128,7 @@ def run(args) -> int:
                         copied = "b1"
                     else:
                         d16_links, winner = s24_replay.build_d16_links(
-                            s24_d._f_rules(prepared, record),
+                            prepared_rules,
                             drow["d_values"],
                             args.theta,
                             "cuda:0",
@@ -166,7 +167,7 @@ def run(args) -> int:
                                 rules,
                                 keep,
                                 query_kind,
-                                _upper_links(rules, "cuda:0"),
+                                _upper_links(prepared_rules, "cuda:0"),
                                 cache,
                                 eos,
                             )
