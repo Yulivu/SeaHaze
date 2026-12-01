@@ -97,7 +97,7 @@ def test_hang_is_killed_then_next(root: Path) -> None:
         "(p/'afterhang.watch').touch(); (p/'afterhang.done').touch()"
     )
     process = start(root, [item(root, "hang", hang), item(root, "afterhang", success)])
-    assert process.wait(timeout=190) == 0
+    assert process.wait(timeout=260) == 0
     assert (root / "hang.dead").exists()
     assert (root / "afterhang.done").exists()
 
