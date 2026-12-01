@@ -225,9 +225,18 @@ def _trigger_table(rows, d_by_key):
             if threshold is not None:
                 selected_threshold = threshold
             fired = float(drow["max_d"]) > selected_threshold
+            is_target = row.get("query_kind", "target").startswith("target")
             if fired:
                 counts[row["group"]] += 1
                 counts[f"{row['group']}|{row.get('query_kind', 'target')}"] += 1
+                if is_target:
+                    winner = drow.get("winner")
+                    if winner == 0:
+                        counts["target_winner_correct"] += 1
+                    else:
+                        counts["target_winner_wrong"] += 1
+            elif is_target:
+                counts["target_not_fired"] += 1
         output[variant] = dict(counts)
     return output
 
