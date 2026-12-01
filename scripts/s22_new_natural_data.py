@@ -165,16 +165,36 @@ def build(args):
             )
         )
         assignment_index += 1
-    if len(questions) != TOTAL:
-        raise ValueError(f"built {len(questions)} of {TOTAL} required new questions")
     cell_counts = Counter((q.notes["ritual_type"], q.notes["arrangement"]) for q in questions)
-    if len(cell_counts) != 6 or set(cell_counts.values()) != {CELL_COUNT}:
-        raise ValueError(f"new sample is not balanced: {dict(cell_counts)}")
+    cells = [
+        (ritual_type, arrangement)
+        for ritual_type in RITUAL_TYPES
+        for arrangement in ARRANGEMENTS
+    ]
+    if any(cell_counts[cell] == 0 for cell in cells):
+        raise ValueError(f"one or more new-natural cells are empty: {dict(cell_counts)}")
+    balanced_count = min(cell_counts[cell] for cell in cells)
+    balanced = []
+    for cell in cells:
+        balanced.extend(
+            [
+                question
+                for question in questions
+                if (question.notes["ritual_type"], question.notes["arrangement"]) == cell
+            ][:balanced_count]
+        )
+    questions = balanced
+    cell_counts = Counter((q.notes["ritual_type"], q.notes["arrangement"]) for q in questions)
+    if len(cell_counts) != 6 or set(cell_counts.values()) != {balanced_count}:
+        raise ValueError(f"new sample is not balanced after truncation: {dict(cell_counts)}")
     if len({int(q.notes["selection_index"]) for q in questions}) != TOTAL:
         raise ValueError("new sample contains duplicate source records")
     manifest = {
         "seed": SEED,
         "n_new": len(questions),
+        "requested": TOTAL,
+        "balanced_count_per_cell": balanced_count,
+        "complete_requested_size": len(questions) == TOTAL,
         "excluded_prior_dialogues": len(excluded),
         "eligible_pool_scanned": len(pool),
         "eligible_after_prior_exclusion": len(available),
