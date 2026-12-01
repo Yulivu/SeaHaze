@@ -126,7 +126,7 @@ def _items(args):
 
 
 def _prepare_and_measure(model, tokenizer, item, kind, keep_only, eos):
-    if kind == "ab":
+    if kind in {"ab", "a"}:
         prepared = s17._prepare_messages(
             tokenizer,
             item["messages"],
