@@ -292,6 +292,8 @@ def _candidate_scores(tables):
 
 
 def build(args):
+    d_e8_raw = _rows(args.d_e8)
+    e_groups = {row["base_id"]: row["group"] for row in d_e8_raw}
     a_rows = _combine_a(
         _rows(args.a_existing),
         _rows(args.a_new),
@@ -313,7 +315,12 @@ def build(args):
     e8_rows = defaultdict(list)
     for row in _rows(args.e8_new):
         e8_rows[row["condition"]].append(row)
-    for row in _rows(args.e8_existing):
+    for raw in _rows(args.e8_existing):
+        row = dict(raw)
+        parts = str(row.get("segment", "")).split("|")
+        if len(parts) == 4:
+            row.setdefault("group", e_groups[parts[2]])
+            row.setdefault("query_kind", parts[3])
         if row["condition"] in {"edit", "route"} and not e8_rows[row["condition"]]:
             e8_rows[row["condition"]].append(row)
     tables = {
@@ -331,7 +338,7 @@ def build(args):
     }
     d_e8 = {
         _d_key_f(row): {**row, "theta2": args.theta2}
-        for row in _rows(args.d_e8)
+        for row in d_e8_raw
     }
     report = {
         "phase": "S26_D16_report",
