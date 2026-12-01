@@ -102,6 +102,7 @@ def run(args) -> int:
         raise FileExistsError("refusing to overwrite new-run metrics")
     rows_dir = args.out / "rows"
     rows_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    progress_path = args.out / "progress.json"
     model, tokenizer, structure = f._load_runtime(args.model)
     eos = s16._eos_ids(model, tokenizer)
     started = time.monotonic()
@@ -193,6 +194,16 @@ def run(args) -> int:
                         handle.flush()
                         os.fsync(handle.fileno())
                     os.replace(tmp, path)
+                    progress_path.write_text(
+                        json.dumps(
+                            {
+                                "rows": len(list(rows_dir.glob("*.json"))),
+                                "expected": len(records) * 3 * len(conditions),
+                            }
+                        )
+                        + "\n",
+                        encoding="utf-8",
+                    )
         rows = [
             json.loads(path.read_text(encoding="utf-8"))
             for path in sorted(rows_dir.glob("*.json"))
