@@ -48,11 +48,7 @@ def _condition_inputs(record, rules, condition, y, theta2, prepared, drow=None):
     if condition in {"none", "remind-all", "explicit", "edit"}:
         return None, [], []
     if condition == "route":
-        pairs = []
-        for rule in rules:
-            _msg, action, update = f._indices(prepared, rule)
-            pairs.append((update, action))
-        return None, pairs, []
+        return None, [(rule["update"], rule["action"]) for rule in rules], []
     if condition == "b1":
         return None, [], [s24_replay._rule_link(rule, "b", 1.0, "cuda:0") for rule in rules]
     if condition == "Y":
