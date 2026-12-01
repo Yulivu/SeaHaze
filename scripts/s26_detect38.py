@@ -258,15 +258,98 @@ def _judge_jobs(model, tokenizer, jobs, decisions_path: Path, progress_path: Pat
     return decisions
 
 
-def _auto_spans(model, tokenizer, items, detections, prepared_by_item, answer_heads):
+def _capture_auto_full(
+    model,
+    tokenizer,
+    prepared,
+    target_span,
+    answer_heads,
+    *,
+    max_new=8,
+):
+    import torch
+
+    start, end = map(int, target_span)
+    if not 0 <= start < end <= len(prepared["full_ids"]):
+        raise ValueError("auto-behaviour target span is outside the prompt")
+    token_spans = {
+        f"t{index}": (start + index, start + index + 1)
+        for index in range(end - start)
+    }
+    heads_by_layer = defaultdict(list)
+    for layer, head in answer_heads:
+        heads_by_layer[int(layer)].append(int(head))
+    accumulated = torch.zeros(end - start, dtype=torch.float64)
+    generated = []
+    s16._reset_ctx()
+    gc.collect()
+    torch.cuda.empty_cache()
+    with torch.inference_mode():
+        s16.CTX.update(capture=True, capture_query_span=None, spans=token_spans, store={})
+        output = model(
+            input_ids=s16._ids_tensor(prepared["full_ids"]),
+            use_cache=True,
+        )
+        captured = {
+            int(layer): values[:, -1:, :].clone()
+            for layer, values in s16.CTX["store"].items()
+        }
+        if set(captured) != s16.CTX["full_layers"]:
+            raise ValueError("full-prompt auto capture missed a full-attention layer")
+        for layer, heads in heads_by_layer.items():
+            accumulated += captured[layer][heads, 0, :].double().sum(dim=0)
+        cache = output.past_key_values
+        for step in range(max_new):
+            token_id = int(output.logits[0, -1].argmax().item())
+            generated.append(token_id)
+            if step + 1 >= max_new:
+                break
+            s16._reset_ctx()
+            s16.CTX.update(capture=True, capture_query_span=None, spans=token_spans, store={})
+            output = model(
+                input_ids=torch.tensor([[token_id]], dtype=torch.long, device="cuda:0"),
+                past_key_values=cache,
+                use_cache=True,
+            )
+            cache = output.past_key_values
+            captured = {
+                int(layer): values[:, -1:, :].clone()
+                for layer, values in s16.CTX["store"].items()
+            }
+            for layer, heads in heads_by_layer.items():
+                accumulated += captured[layer][heads, 0, :].double().sum(dim=0)
+            s16._reset_ctx()
+    values = accumulated.cpu()
+    total = float(values.sum().item())
+    normalized = (
+        (values / total).tolist()
+        if total > 0
+        else [1.0 / len(values)] * len(values)
+    )
+    relative = s20.auto_behaviour_span(normalized)
+    del output, cache, accumulated
+    gc.collect()
+    torch.cuda.empty_cache()
+    return (start + relative[0], start + relative[-1] + 1), normalized, generated
+
+
+def _auto_spans(
+    model,
+    tokenizer,
+    items,
+    detections,
+    prepared_by_item,
+    answer_heads,
+    progress_path,
+):
     output = {}
-    for item in items:
+    for index, item in enumerate(items, 1):
         entries = detections.get(item["item_id"], [])
         targets = sorted({int(entry["target_index"]) for entry in entries})
         spans = {}
         for target in targets:
             span = prepared_by_item[item["item_id"]]["message_token_spans"][target]
-            absolute, _attention, generated = s20.capture_auto_behaviour_span(
+            absolute, _attention, generated = _capture_auto_full(
                 model,
                 tokenizer,
                 prepared_by_item[item["item_id"]],
@@ -279,6 +362,10 @@ def _auto_spans(model, tokenizer, items, detections, prepared_by_item, answer_he
                 "generated_ids_private": generated,
             }
         output[item["item_id"]] = spans
+        _save(
+            progress_path,
+            {"phase": "auto_span", "done": index, "total": len(items)},
+        )
     return output
 
 
@@ -393,6 +480,7 @@ def run(args) -> int:
             detections,
             prepared_by_item,
             selected_heads,
+            args.out / "auto_span_progress.json",
         )
         rows = []
         for item in items:
