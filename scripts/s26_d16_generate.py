@@ -313,7 +313,6 @@ def run(args) -> int:
             if spec["key"] in generated_keys:
                 continue
             condition = spec["condition"]
-            descriptor = _direct_descriptor(condition)
             copied_from = None
             if condition in VARIANTS:
                 drow = d_values[(spec["base_id"], spec["query_kind"])]
@@ -322,6 +321,7 @@ def run(args) -> int:
                     spec["rules"], drow["d_values"], condition, args.theta2, "cuda:0"
                 )
             else:
+                descriptor = _direct_descriptor(condition)
                 links = _links(spec["rules"], condition)
             signature = (spec["base_id"], spec["query_kind"], descriptor)
             prior = by_signature.get(signature)
