@@ -63,20 +63,31 @@ def _a_table(rows, conditions):
     return table
 
 
-def _paired(rows, left, right):
-    by_base = defaultdict(lambda: defaultdict(list))
+def _paired_revise(rows, left, right):
+    """Paired per-question revise differences, resampled by base dialogue."""
+    by_base = defaultdict(lambda: defaultdict(dict))
     for row in rows:
-        if row["condition"] not in {left, right}:
+        if row["group"] != "revise" or row["condition"] not in {left, right}:
             continue
-        by_base[row["base_id"]][row["condition"]].append(
-            int(bool(row["checks"].get("correct")))
+        by_base[row["base_id"]][row["condition"]][row["item_id"]] = int(
+            bool(row["checks"].get("correct"))
         )
     values = []
     for buckets in by_base.values():
-        if left in buckets and right in buckets:
-            values.append([sum(buckets[left]) - sum(buckets[right])])
+        if left not in buckets or right not in buckets:
+            continue
+        item_ids = sorted(set(buckets[left]) & set(buckets[right]))
+        if not item_ids:
+            continue
+        values.append([buckets[left][item_id] - buckets[right][item_id] for item_id in item_ids])
     point, low, high = boot_ci(values)
-    return {"mean": point, "ci_low": low, "ci_high": high, "bases": len(values)}
+    return {
+        "mean": point,
+        "ci_low": low,
+        "ci_high": high,
+        "bases": len(values),
+        "items": sum(len(values_for_base) for values_for_base in values),
+    }
 
 
 def _b_d16(b_metrics, d_rows, theta):
@@ -104,7 +115,7 @@ def run(args) -> int:
     table = _a_table(a_rows, conditions)
     table["D16"] = _a_table(a_d16, ["D16"])["D16"]
     comparisons = {
-        other: _paired(d16_rows, "D16", other)
+        other: _paired_revise(d16_rows, "D16", other)
         for other in ("explicit", "route", "edit", "b1")
     }
     b_d16_values = _b_d16(b_metrics, b_d, args.theta)
