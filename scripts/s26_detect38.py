@@ -285,9 +285,16 @@ def _capture_auto_full(
     gc.collect()
     torch.cuda.empty_cache()
     with torch.inference_mode():
+        prefix_out = model(
+            input_ids=s16._ids_tensor(prepared["prefix_ids"]),
+            use_cache=True,
+        )
+        cache = prefix_out.past_key_values
+        del prefix_out
         s16.CTX.update(capture=True, capture_query_span=None, spans=token_spans, store={})
         output = model(
-            input_ids=s16._ids_tensor(prepared["full_ids"]),
+            input_ids=s16._ids_tensor(prepared["tail_ids"]),
+            past_key_values=cache,
             use_cache=True,
         )
         captured = {
