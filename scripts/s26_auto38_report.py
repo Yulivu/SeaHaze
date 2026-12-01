@@ -105,6 +105,28 @@ def _paired(table, left, right, group):
     }
 
 
+def _paired_target_total(table, left, right):
+    by_base = defaultdict(lambda: defaultdict(int))
+    for item_id, row in table[left].items():
+        other = table[right].get(item_id)
+        if other is None or row["group"] not in {"revoke", "revise"}:
+            continue
+        by_base[row["base_id"]][left] += int(bool(row["checks"]["wide_correct"]))
+        by_base[row["base_id"]][right] += int(bool(other["checks"]["wide_correct"]))
+    values = [
+        [pair[left] - pair[right]]
+        for pair in by_base.values()
+        if left in pair and right in pair
+    ]
+    point, low, high = boot_ci(values)
+    return {
+        "mean": point,
+        "ci_low": low,
+        "ci_high": high,
+        "bases": len(values),
+    }
+
+
 def _au(table):
     output = {}
     for condition in AUTO:
@@ -156,6 +178,37 @@ def _errors(table, condition, true_pair_ids):
     return output
 
 
+def _differences(table):
+    output = {}
+    for condition in ("M1-r-consistent", "b1-consistent", "Y-consistent"):
+        minus_explicit = {
+            "target_total": _paired_target_total(table, condition, "explicit"),
+            **{
+                group: _paired(table, condition, "explicit", group)
+                for group in ("revise", "revoke")
+            },
+        }
+        minus_remind = {
+            "target_total": _paired_target_total(
+                table, condition, "remind-consistent"
+            ),
+            **{
+                group: _paired(table, condition, "remind-consistent", group)
+                for group in ("revise", "revoke")
+            },
+        }
+        minus_none = {
+            group: _paired(table, condition, "none", group)
+            for group in ("keep", "hardneg")
+        }
+        output[condition] = {
+            "minus_explicit": minus_explicit,
+            "minus_remind": minus_remind,
+            "minus_none": minus_none,
+        }
+    return output
+
+
 def build(args):
     items, _heads = old._load_items(args)
     rows = _load(args.rows)
@@ -194,19 +247,7 @@ def build(args):
         },
         "counts": counts,
         "au": _au(table),
-        "differences": {
-            condition: {
-                "minus_explicit": {
-                    group: _paired(table, condition, "explicit", group)
-                    for group in ("revise", "revoke")
-                },
-                "minus_remind": {
-                    group: _paired(table, condition, "remind-consistent", group)
-                    for group in ("revise", "revoke")
-                },
-            }
-            for condition in ("M1-r-consistent", "b1-consistent", "Y-consistent")
-        },
+        "differences": _differences(table),
         "error_split": {
             condition: _errors(table, condition, true_pair_ids) for condition in AUTO
         },
