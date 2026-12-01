@@ -214,7 +214,10 @@ def _build_one(item, rng):
         selected_ids = {record["index"] for record in selected_rules}
         for event in events_all:
             _position, order, _pair = event
-            if order == 999 or order >= 100 or order in selected_ids:
+            is_selected_update = 100 <= order < 100 + len(multi.NEW_RULES) and (
+                order - 100 in selected_ids
+            )
+            if order == 999 or is_selected_update or order in selected_ids:
                 selected_events.append(event)
         built = _insert_events(history, selected_events)
         built.append(evaluation)
