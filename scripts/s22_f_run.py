@@ -136,7 +136,10 @@ def _target_explicit(rule):
 
 
 def _messages(record, rules, condition, query):
-    messages = copy.deepcopy(record["messages"])
+    messages = [
+        {"role": message["role"], "content": message["content"]}
+        for message in copy.deepcopy(record["messages"])
+    ]
     target = rules[0]
     if condition == "explicit":
         messages[int(target["update_index"])]["content"] = _target_explicit(target)
