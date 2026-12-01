@@ -31,14 +31,27 @@ def _alternates(messages):
 
 def _inserted_pairs_are_clean(messages, inserted_texts):
     for index, message in enumerate(messages):
-        if message["role"] == "user" and message["content"] in inserted_texts:
+        if message.get("_s22_inserted"):
+            if message["role"] not in {"user", "assistant"}:
+                return False
+        if message.get("_s22_inserted") and message["role"] == "user":
+            if message["content"] not in inserted_texts:
+                return False
             if index + 1 >= len(messages):
                 return False
-            if messages[index + 1] != {"role": "assistant", "content": OOC}:
+            if messages[index + 1].get("_s22_inserted") is not True:
+                return False
+            if messages[index + 1] != {
+                "role": "assistant",
+                "content": OOC,
+                "_s22_inserted": True,
+            }:
                 return False
             if index > 0 and messages[index - 1]["role"] == "user":
                 return False
-        if message == {"role": "assistant", "content": OOC}:
+        if message.get("_s22_inserted") and message["role"] == "assistant":
+            if message["content"] != OOC:
+                return False
             if index + 1 < len(messages) and messages[index + 1]["role"] == "assistant":
                 return False
     return True
@@ -105,7 +118,12 @@ def _build_one(item, rng):
     post_update_users = [
         index
         for index, message in enumerate(history)
-        if index > update_ack_index and message["role"] == "user"
+        if (
+            index > update_ack_index
+            and message["role"] == "user"
+            and index > 0
+            and history[index - 1]["role"] == "assistant"
+        )
     ]
     if len(post_update_users) < 8:
         return None, "fewer_than_eight_post_update_user_messages"
@@ -140,8 +158,8 @@ def _build_one(item, rng):
                 rule_anchors[index],
                 index,
                 [
-                    {"role": "user", "content": rule_text},
-                    {"role": "assistant", "content": OOC},
+                    {"role": "user", "content": rule_text, "_s22_inserted": True},
+                    {"role": "assistant", "content": OOC, "_s22_inserted": True},
                 ],
             )
         )
@@ -150,8 +168,8 @@ def _build_one(item, rng):
                 update_anchors[index],
                 100 + index,
                 [
-                    {"role": "user", "content": update_text},
-                    {"role": "assistant", "content": OOC},
+                    {"role": "user", "content": update_text, "_s22_inserted": True},
+                    {"role": "assistant", "content": OOC, "_s22_inserted": True},
                 ],
             )
         )
@@ -161,8 +179,8 @@ def _build_one(item, rng):
             rule_anchors[-1],
             999,
             [
-                {"role": "user", "content": keep_text},
-                {"role": "assistant", "content": OOC},
+                {"role": "user", "content": keep_text, "_s22_inserted": True},
+                {"role": "assistant", "content": OOC, "_s22_inserted": True},
             ],
         )
     )

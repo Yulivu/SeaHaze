@@ -72,8 +72,8 @@ def test_inserted_pair_check_allows_source_role_duplicates():
         {"role": "assistant", "content": "source-a2"},
         {"role": "user", "content": "source-u"},
         {"role": "assistant", "content": "source-a3"},
-        {"role": "user", "content": "new-rule"},
-        {"role": "assistant", "content": "(OOC: Got it.)"},
+        {"role": "user", "content": "new-rule", "_s22_inserted": True},
+        {"role": "assistant", "content": "(OOC: Got it.)", "_s22_inserted": True},
         {"role": "user", "content": "anchor"},
     ]
     assert _inserted_pairs_are_clean(messages, {"new-rule"}) is True
