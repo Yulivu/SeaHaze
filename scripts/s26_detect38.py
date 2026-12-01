@@ -16,6 +16,7 @@ from scripts import s16_attention as s16
 from scripts import s17_target_interventions as s17
 from scripts import s20_common as s20
 from scripts import s20_lookback_common as lookback
+from scripts.s22_chain_filter import chain_filter
 
 
 def _save(path: Path, value: dict) -> None:
@@ -199,7 +200,7 @@ def _first_word(text):
     return words[0] if words else ""
 
 
-def _judge_jobs(model, tokenizer, jobs):
+def _judge_jobs(model, tokenizer, jobs, decisions_path: Path, progress_path: Path):
     by_length = defaultdict(list)
     for job in jobs:
         prompt = lookback.judge_prompt("J1", job["target_text_private"], job["update_text_private"])
@@ -234,6 +235,26 @@ def _judge_jobs(model, tokenizer, jobs):
                 decisions[(job["item_id"], job["target_index"], job["update_index"])] = (
                     _first_word(text) == "yes"
                 )
+            _save(
+                decisions_path,
+                [
+                    {
+                        "item_id": key[0],
+                        "target_index": key[1],
+                        "update_index": key[2],
+                        "j1_yes": value,
+                    }
+                    for key, value in sorted(decisions.items())
+                ],
+            )
+            _save(
+                progress_path,
+                {
+                    "phase": "J1",
+                    "decisions": len(decisions),
+                    "length": length,
+                },
+            )
     return decisions
 
 
@@ -327,18 +348,14 @@ def run(args) -> int:
             if (job["item_id"], job["target_index"], job["update_index"]) not in decisions
         ]
         if missing:
-            decisions.update(_judge_jobs(model, tokenizer, missing))
-            _save(
-                decisions_path,
-                [
-                    {
-                        "item_id": key[0],
-                        "target_index": key[1],
-                        "update_index": key[2],
-                        "j1_yes": value,
-                    }
-                    for key, value in sorted(decisions.items())
-                ],
+            decisions.update(
+                _judge_jobs(
+                    model,
+                    tokenizer,
+                    missing,
+                    decisions_path,
+                    args.out / "judge_progress.json",
+                )
             )
 
         detections = defaultdict(list)
@@ -385,16 +402,41 @@ def run(args) -> int:
                 }
             )
         detection_path = args.out / "detections_private.jsonl"
+        filtered_path = args.out / "chain_filtered_detections_private.jsonl"
+        filtered_rows = []
         with detection_path.open("w", encoding="utf-8") as handle:
             os.chmod(handle.name, 0o600)
             for row in rows:
                 handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+                pairs = {
+                    (int(entry["target_index"]), int(entry["update_index"]))
+                    for entry in row["detections_private"]
+                }
+                kept = chain_filter(pairs)
+                filtered_rows.append(
+                    {
+                        **row,
+                        "detections_private": [
+                            entry
+                            for entry in row["detections_private"]
+                            if (int(entry["target_index"]), int(entry["update_index"])) in kept
+                        ],
+                    }
+                )
+        with filtered_path.open("w", encoding="utf-8") as handle:
+            os.chmod(handle.name, 0o600)
+            for row in filtered_rows:
+                handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
         counts = Counter(row["group"] for row in rows if row["detections_private"])
+        filtered_counts = Counter(
+            row["group"] for row in filtered_rows if row["detections_private"]
+        )
         report = {
             "phase": "S26_detection38",
             "items": len(items),
             "pairs_judged": len(jobs),
             "items_with_detection": dict(counts),
+            "items_with_detection_after_chain": dict(filtered_counts),
             "headset": {"selected": selected, **selection_metrics},
             "metadata": {
                 "code_commit": s20.code_commit(),
