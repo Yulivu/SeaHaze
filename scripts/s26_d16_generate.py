@@ -313,7 +313,6 @@ def run(args) -> int:
             if spec["key"] in generated_keys:
                 continue
             condition = spec["condition"]
-            links = _links(spec["rules"], condition)
             descriptor = _direct_descriptor(condition)
             copied_from = None
             if condition in VARIANTS:
@@ -322,6 +321,8 @@ def run(args) -> int:
                 links, _winner = variant_links(
                     spec["rules"], drow["d_values"], condition, args.theta2, "cuda:0"
                 )
+            else:
+                links = _links(spec["rules"], condition)
             signature = (spec["base_id"], spec["query_kind"], descriptor)
             prior = by_signature.get(signature)
             if prior is not None and condition != "remind-all":
