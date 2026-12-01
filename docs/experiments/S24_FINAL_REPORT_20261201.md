@@ -17,7 +17,8 @@ No source dialogue, update, rewrite, reply, or judge text is reproduced.
   `0/76`, but all three K1 clauses are required.
 - K2: **PASS**. D16 total is `196/201` versus b1 `194/201`; D16 keep is
   `64/67` versus b1 `64/67`.
-- Conclusion: **stop this direction and keep b1**.
+- Conclusion: **stop the D16 direction**. b1 remains the working fallback; it
+  is not selected as the final method.
 - The target-rule oracle upper bound reaches `134/134`, versus b1 target-only
   `130/134`, a `+4` question difference. Rule selection is therefore still
   limiting on some questions, but that does not rescue K1.
