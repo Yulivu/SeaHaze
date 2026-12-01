@@ -84,8 +84,8 @@ Positive values favor A or B. Intervals use base-dialogue resampling.
 
 ## 3. Scenario A condition counts
 
-The actual run contains 11 conditions. It contains `route` but does **not**
-contain the required `explicit` condition.
+The completed run contains all 15 conditions. The earlier 11-condition view
+was taken before the six proportion-gated conditions finished.
 
 ### Qwen3.5-27B
 
@@ -102,6 +102,12 @@ contain the required `explicit` condition.
 | L1 | 0 | 50 | 0 | 8 |
 | L4 | 0 | 54 | 0 | 4 |
 | L16 | 0 | 55 | 0 | 3 |
+| Sb16 | 0 | 55 | 0 | 3 |
+| Sb64 | 0 | 56 | 0 | 2 |
+| SL16 | 0 | 54 | 0 | 4 |
+| SL64 | 0 | 55 | 0 | 3 |
+| Vb16 | 0 | 54 | 0 | 4 |
+| VL16 | 0 | 53 | 0 | 5 |
 
 ### Qwen3.8-27B
 
@@ -118,6 +124,12 @@ contain the required `explicit` condition.
 | L1 | 0 | 41 | 0 | 17 |
 | L4 | 0 | 49 | 0 | 9 |
 | L16 | 0 | 57 | 0 | 1 |
+| Sb16 | 0 | 51 | 0 | 7 |
+| Sb64 | 0 | 54 | 0 | 4 |
+| SL16 | 0 | 50 | 0 | 8 |
+| SL64 | 0 | 54 | 0 | 4 |
+| Vb16 | 0 | 44 | 0 | 14 |
+| VL16 | 0 | 41 | 0 | 17 |
 
 ## 4. Full-automatic detection table
 
