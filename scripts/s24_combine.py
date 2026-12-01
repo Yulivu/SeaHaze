@@ -94,6 +94,7 @@ def run(args) -> int:
     a_d = _d_map(args.a_d)
     for row in a_rows:
         row["base_id"] = a_d[row["item_id"]]["base_id"]
+        row["group"] = a_d[row["item_id"]]["group"]
     b_metrics = json.loads(args.b_metrics.read_text(encoding="utf-8"))
     b_d = _d_map(args.b_d)
     a_d16 = _a_d16(a_rows, a_d, args.theta)
