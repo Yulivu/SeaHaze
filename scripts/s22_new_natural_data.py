@@ -60,20 +60,22 @@ def build(args):
     available = [record for record in pool if int(record["_selection_index"]) not in excluded]
     rng = random.Random(SEED)
     rng.shuffle(available)
-    assignments = [
+    cells = [
         (ritual_type, arrangement)
         for ritual_type in RITUAL_TYPES
         for arrangement in ARRANGEMENTS
-        for _ in range(CELL_COUNT)
     ]
     phrase_offsets = {ritual_type: 0 for ritual_type in RITUAL_TYPES}
     questions = []
     rejected = Counter()
-    assignment_index = 0
+    cell_use = Counter()
     for record in available:
-        if assignment_index >= len(assignments):
+        if all(cell_use[cell] >= CELL_COUNT for cell in cells):
             break
-        ritual_type, arrangement = assignments[assignment_index]
+        ritual_type, arrangement = min(
+            cells,
+            key=lambda cell: (cell_use[cell], cells.index(cell)),
+        )
         turns = _turns(record)
         if len(turns) < 50:
             rejected["too_short"] += 1
@@ -164,7 +166,7 @@ def build(args):
                 },
             )
         )
-        assignment_index += 1
+        cell_use[(ritual_type, arrangement)] += 1
     cell_counts = Counter((q.notes["ritual_type"], q.notes["arrangement"]) for q in questions)
     cells = [
         (ritual_type, arrangement)
