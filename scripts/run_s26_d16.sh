@@ -63,6 +63,9 @@ if [[ ! -f "$OUT/report.json" ]]; then
     --d-f1 "$OUT/d-f1/s26-d-f1.jsonl" \
     --f8-new "$OUT/f8/responses_private.jsonl" \
     --e8-new "$OUT/e8/responses_private.jsonl" \
+    --d-f8-target /data/yuli/runs/s24/s24-d-f-target.jsonl \
+    --d-f8-keep /data/yuli/runs/s24/s24-d-f-keep.jsonl \
+    --d-e8 "$OUT/d-e8/s26-d-e8.jsonl" \
     --theta2 "$THETA2" --out "$OUT/report.json"
 fi
 if [[ ! -f "$OUT/y_selection.json" ]]; then

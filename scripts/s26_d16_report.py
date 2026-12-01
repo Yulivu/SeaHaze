@@ -195,6 +195,59 @@ def _reproduction(existing, new, category):
     }
 
 
+def _d_key_a(row):
+    return row["item_id"], "item"
+
+
+def _d_key_f(row):
+    return row["base_id"], row["query_label"]
+
+
+def _trigger_table(rows, d_by_key):
+    output = {}
+    for variant in VARIANTS:
+        threshold = THETA if variant in {"D16", "D16n"} else None
+        counts = defaultdict(int)
+        for row in rows[variant]:
+            key = _key(row)
+            drow = d_by_key[key]
+            selected_threshold = (
+                THETA
+                if variant in {"D16", "D16n"}
+                else float(drow.get("theta2", 0.0))
+            )
+            if threshold is not None:
+                selected_threshold = threshold
+            fired = float(drow["max_d"]) > selected_threshold
+            if fired:
+                counts[row["group"]] += 1
+                counts[f"{row['group']}|{row.get('query_kind', 'target')}"] += 1
+        output[variant] = dict(counts)
+    return output
+
+
+def _low_trigger_transitions(rows, d_by_key, original, low, category):
+    output = defaultdict(lambda: {"wrong_to_correct": 0, "correct_to_wrong": 0, "new_fires": 0})
+    for row in rows[low]:
+        key = _key(row)
+        drow = d_by_key[key]
+        original_threshold = THETA
+        low_threshold = float(drow["theta2"])
+        if float(drow["max_d"]) <= original_threshold or float(drow["max_d"]) <= low_threshold:
+            continue
+        original_row = next(value for value in rows[original] if _key(value) == key)
+        old = _value(original_row, category)
+        new = _value(row, category)
+        query = "keep" if row.get("query_kind") == "keep" else "target"
+        bucket = f"{row['group']}|{query}"
+        output[bucket]["new_fires"] += 1
+        if old == 0 and new == 1:
+            output[bucket]["wrong_to_correct"] += 1
+        elif old == 1 and new == 0:
+            output[bucket]["correct_to_wrong"] += 1
+    return dict(output)
+
+
 def _candidate_scores(tables):
     scores = {}
     for condition in CANDIDATES:
@@ -243,6 +296,17 @@ def build(args):
         "f8": _table(f8_rows, "f"),
         "e8": _table(e8_rows, "f"),
     }
+    d_a = {_d_key_a(row): {**row, "theta2": args.theta2} for row in _rows(args.d_a)}
+    d_f1 = {_d_key_f(row): {**row, "theta2": args.theta2} for row in _rows(args.d_f1)}
+    d_f8 = {
+        _d_key_f(row): {**row, "theta2": args.theta2}
+        for path in (args.d_f8_target, args.d_f8_keep)
+        for row in _rows(path)
+    }
+    d_e8 = {
+        _d_key_f(row): {**row, "theta2": args.theta2}
+        for row in _rows(args.d_e8)
+    }
     report = {
         "phase": "S26_D16_report",
         "theta2": args.theta2,
@@ -252,6 +316,30 @@ def build(args):
             "f1": _reproduction(_rows(args.f1_existing), _rows(args.f1_new), "f"),
         },
         "paired": {},
+        "triggers": {
+            "a": _trigger_table(a_rows, d_a),
+            "f1": _trigger_table(f1_rows, d_f1),
+            "f8": _trigger_table(f8_rows, d_f8),
+            "e8": _trigger_table(e8_rows, d_e8),
+        },
+        "low_trigger_transitions": {
+            "a": {
+                "D16": _low_trigger_transitions(a_rows, d_a, "D16", "D16-low", "a"),
+                "D16n": _low_trigger_transitions(a_rows, d_a, "D16n", "D16n-low", "a"),
+            },
+            "f1": {
+                "D16": _low_trigger_transitions(f1_rows, d_f1, "D16", "D16-low", "f"),
+                "D16n": _low_trigger_transitions(f1_rows, d_f1, "D16n", "D16n-low", "f"),
+            },
+            "f8": {
+                "D16": _low_trigger_transitions(f8_rows, d_f8, "D16", "D16-low", "f"),
+                "D16n": _low_trigger_transitions(f8_rows, d_f8, "D16n", "D16n-low", "f"),
+            },
+            "e8": {
+                "D16": _low_trigger_transitions(e8_rows, d_e8, "D16", "D16-low", "f"),
+                "D16n": _low_trigger_transitions(e8_rows, d_e8, "D16n", "D16n-low", "f"),
+            },
+        },
         "Y_selection": _candidate_scores(tables),
     }
     for name, rows in (("a", a_rows), ("f1", f1_rows), ("f8", f8_rows), ("e8", e8_rows)):
@@ -276,6 +364,9 @@ def main() -> int:
     parser.add_argument("--d-f1", type=Path, required=True)
     parser.add_argument("--f8-new", type=Path, required=True)
     parser.add_argument("--e8-new", type=Path, required=True)
+    parser.add_argument("--d-f8-target", type=Path, required=True)
+    parser.add_argument("--d-f8-keep", type=Path, required=True)
+    parser.add_argument("--d-e8", type=Path, required=True)
     parser.add_argument("--theta2", type=float, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
