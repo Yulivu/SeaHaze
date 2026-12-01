@@ -287,9 +287,15 @@ def build(args):
     f8_rows = defaultdict(list)
     for row in _rows(args.f8_new):
         f8_rows[row["condition"]].append(row)
+    for row in _rows(args.f8_existing):
+        if row["condition"] in {"edit", "route"} and not f8_rows[row["condition"]]:
+            f8_rows[row["condition"]].append(row)
     e8_rows = defaultdict(list)
     for row in _rows(args.e8_new):
         e8_rows[row["condition"]].append(row)
+    for row in _rows(args.e8_existing):
+        if row["condition"] in {"edit", "route"} and not e8_rows[row["condition"]]:
+            e8_rows[row["condition"]].append(row)
     tables = {
         "a": _table(a_rows, "a"),
         "f1": _table(f1_rows, "f"),
@@ -363,7 +369,9 @@ def main() -> int:
     parser.add_argument("--f1-new", type=Path, required=True)
     parser.add_argument("--d-f1", type=Path, required=True)
     parser.add_argument("--f8-new", type=Path, required=True)
+    parser.add_argument("--f8-existing", type=Path, required=True)
     parser.add_argument("--e8-new", type=Path, required=True)
+    parser.add_argument("--e8-existing", type=Path, required=True)
     parser.add_argument("--d-f8-target", type=Path, required=True)
     parser.add_argument("--d-f8-keep", type=Path, required=True)
     parser.add_argument("--d-e8", type=Path, required=True)
