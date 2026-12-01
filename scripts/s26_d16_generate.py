@@ -99,7 +99,7 @@ def _a_specs(args, tokenizer):
         items = items[: args.max_segments]
     specs = []
     for item in items:
-        messages = a._messages(item, "none")
+        messages, _skipped = a._messages(item, "none")
         prepared = s17._prepare_messages(
             tokenizer,
             messages,
