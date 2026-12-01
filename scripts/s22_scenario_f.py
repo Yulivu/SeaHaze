@@ -29,32 +29,36 @@ def _alternates(messages):
     )
 
 
-def _inserted_pairs_are_clean(messages, inserted_texts):
+def _insertion_violation(messages, inserted_texts):
     for index, message in enumerate(messages):
         if message.get("_s22_inserted"):
             if message["role"] not in {"user", "assistant"}:
-                return False
+                return f"inserted_role_{index}"
         if message.get("_s22_inserted") and message["role"] == "user":
             if message["content"] not in inserted_texts:
-                return False
+                return f"unknown_inserted_user_{index}"
             if index + 1 >= len(messages):
-                return False
+                return f"missing_pair_{index}"
             if messages[index + 1].get("_s22_inserted") is not True:
-                return False
+                return f"assistant_not_inserted_{index}"
             if messages[index + 1] != {
                 "role": "assistant",
                 "content": OOC,
                 "_s22_inserted": True,
             }:
-                return False
+                return f"bad_pair_{index}"
             if index > 0 and messages[index - 1]["role"] == "user":
-                return False
+                return f"preceding_user_{index}"
         if message.get("_s22_inserted") and message["role"] == "assistant":
             if message["content"] != OOC:
-                return False
+                return f"bad_ack_{index}"
             if index + 1 < len(messages) and messages[index + 1]["role"] == "assistant":
-                return False
-    return True
+                return f"following_assistant_{index}"
+    return None
+
+
+def _inserted_pairs_are_clean(messages, inserted_texts):
+    return _insertion_violation(messages, inserted_texts) is None
 
 
 def _find_unique(messages, role, content):
@@ -219,8 +223,9 @@ def _build_one(item, rng):
             for record in selected_rules
             for value in (record["rule_text"], record["update_text"])
         } | {keep_text}
-        if not _inserted_pairs_are_clean(built, inserted_texts):
-            return None, "inserted_pair_boundary_invalid"
+        violation = _insertion_violation(built, inserted_texts)
+        if violation is not None:
+            return None, violation
 
         built_update_index = _find_unique(built, "user", str(item["messages"][update_index]["content"]))
         if not target_rule_index < built_update_index:
