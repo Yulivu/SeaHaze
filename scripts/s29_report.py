@@ -74,6 +74,10 @@ def s20_read_rows(path: Path) -> list[dict]:
     ]
 
 
+def _row_count(path: Path) -> int:
+    return len(list(path.glob("*.json")))
+
+
 def build(args) -> str:
     selection = _load(args.selection)
     generation = _load(args.generation)
@@ -81,8 +85,16 @@ def build(args) -> str:
     variance = _load(args.variance)
     confident = _load(args.confident)
     cicm = _load(args.cicm)
+    cicm_heads = _load(args.cicm_heads)
     insta = _load(args.instaboost)
     s27 = _load(args.s27)
+    row_counts = {
+        "none": _row_count(args.none_rows_dir),
+        "confident": _row_count(args.confident_rows_dir),
+        "variance": _row_count(args.variance_rows_dir),
+        "instaboost": _row_count(args.instaboost_rows_dir),
+        "cicm": _row_count(args.cicm_rows_dir),
+    }
     lines = [
         "# Supplement 29 Part 1: Method Preparation",
         "",
@@ -145,6 +157,7 @@ def build(args) -> str:
             "## Confidence-Gated D16n",
             "",
             f"Selected: `{confident['selection']['selected']}`.",
+            f"Actual conditions: {', '.join(confident['metadata']['actual_conditions'])}.",
             "",
             *_settings_table(confident["selection"]["settings"]),
             "",
@@ -152,15 +165,22 @@ def build(args) -> str:
             "",
             f"Positive-gradient heads: {cicm['positive_heads']}. "
             f"Selected: `{cicm['selection']['selected']}`.",
+            f"Discovery examples used: {cicm_heads['discovery']['discovery_used']}; "
+            f"equal-first-token skips: {cicm_heads['discovery']['skipped_equal_tokens']}. "
+            f"Actual conditions: {len(cicm['metadata']['conditions'])} settings.",
             "",
             *_settings_table(cicm["selection"]["settings"]),
             "",
             "Adaptation: the paper's single current/stale value is mapped to the",
             "detected update span and the selected action span.",
+            "The two-prompt efficient-cache gradient check failed because Qwen's",
+            "linear-attention backward was unavailable, so head selection used the",
+            "full-prompt checkpointed fallback. Attention dropout is zero.",
             "",
             "## InstABoost",
             "",
             f"Selected: `{insta['selection']['selected']}`.",
+            f"Actual conditions: {len(insta['metadata']['conditions'])} settings.",
             "",
             *_settings_table(insta["selection"]["settings"]),
             "",
@@ -191,29 +211,54 @@ def build(args) -> str:
         _row(
             cicm_name,
             cicm["selection"]["settings"][cicm_name],
-            "S29 methods run",
+            "S29 CICM stage",
         )
     )
     lines.append(
         _row(
             insta_name,
             insta["selection"]["settings"][insta_name],
-            "S29 methods run (same process as CICM)",
+            "S29 InstABoost stage",
         )
     )
     lines.extend(
         [
             "",
             "27C rows are mutually paired in one run. S29 confidence rows are a",
-            "separate run and reuse stored 27C b1/none counts as specified. CICM",
-            "and InstABoost share an S29 methods-run none control and are paired",
-            "with each other there. Cross-run differences are not treated as",
-            "paired effects.",
+            "separate run. CICM and InstABoost read the same stored S29 `none`",
+            "rows, but their condition rows were produced in separate process",
+            "stages, so CICM-versus-InstABoost is not a same-process paired",
+            "comparison. Each method's counts are reported against the shared",
+            "stored control without claiming a cross-method paired effect.",
+            "",
+            "## Run Accounting",
+            "",
+            "| Item | Physical rows | Logical rows |",
+            "|---|---:|---:|",
+            f"| S29 none | {row_counts['none']} | 294 |",
+            f"| InstABoost | {row_counts['instaboost']} | {insta['metadata']['rows']} |",
+            f"| CICM | {row_counts['cicm']} | {cicm['metadata']['rows']} |",
+            f"| Confidence run | {row_counts['confident']} | {confident['metadata']['rows']} |",
+            f"| Natural variance | {row_counts['variance']} | {variance['metadata']['rows']} |",
+            "",
+            "InstABoost and CICM logical rows include no-detection fallback rows",
+            "that copy the corresponding no method run without a new forward pass.",
             "",
             "## Provenance And Deviations",
             "",
-            f"- Implementation commit: `{args.implementation_commit}`.",
+            f"- CICM implementation commit: `{args.implementation_commit}`.",
             "- Remote recorded model runner: Qwen3.8-27B, GPU1, batch 1, greedy, bf16.",
+            "- The remote checkout HEAD was stale at `a14c731`; the CICM metric",
+            "  file's automatic `code_commit` field therefore records `a14c731`.",
+            "  Actual CICM files were synchronized from the commit above.",
+            "- CICM used full-prompt gradient checkpointing after the low-memory",
+            "  cache path failed its required equivalence test. The checkpoint",
+            "  replay temporarily sets training mode for the gradient forward and",
+            "  restores evaluation mode before generation; configured dropout is zero.",
+            "- CICM uses one ordinary prefix cache per item and copies it for each",
+            "  condition. The path is numerically equivalent but changes cache reuse.",
+            "- InstABoost and CICM ran in separate processes while sharing stored",
+            "  S29 `none` rows.",
             "- New-data generation runner: vLLM, GPU memory utilization 0.65.",
             "- The prior S22 final sample contained 162 retained dialogues; the",
             "  all-file scan found 347 previously used source indices.",
@@ -223,6 +268,11 @@ def build(args) -> str:
             "  `newdata-generation-v1`; valid sealed items are under `newdata-sealed-v1`.",
             "- The source PIPPA histories can contain pre-existing same-role",
             "  adjacencies and were not rewritten.",
+            "- The first CICM discovery attempt exposed two implementation issues:",
+            "  eager checkpointing during logit capture invalidated the split cache,",
+            "  and capture mutated the shared cache. Both were fixed before any CICM",
+            "  condition row was written. The 37-item gradient checkpoint was",
+            "  completed once and reused; no discovery item was rerun after the fix.",
             "",
             "## Status Boundary",
             "",
@@ -244,8 +294,14 @@ def main() -> int:
     parser.add_argument("--variance", type=Path, required=True)
     parser.add_argument("--confident", type=Path, required=True)
     parser.add_argument("--cicm", type=Path, required=True)
+    parser.add_argument("--cicm-heads", type=Path, required=True)
     parser.add_argument("--instaboost", type=Path, required=True)
     parser.add_argument("--s27", type=Path, required=True)
+    parser.add_argument("--none-rows-dir", type=Path, required=True)
+    parser.add_argument("--confident-rows-dir", type=Path, required=True)
+    parser.add_argument("--variance-rows-dir", type=Path, required=True)
+    parser.add_argument("--cicm-rows-dir", type=Path, required=True)
+    parser.add_argument("--instaboost-rows-dir", type=Path, required=True)
     parser.add_argument("--implementation-commit", required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
