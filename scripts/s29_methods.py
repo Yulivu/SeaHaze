@@ -77,7 +77,7 @@ def _capture_logit_store(model, prepared, spans, prefix_cache=None):
     if prefix_cache is not None:
         return _capture_logit_store_with_cache(
             model,
-            prefix_cache,
+            copy.deepcopy(prefix_cache),
             prepared["tail_ids"],
             spans,
         )
