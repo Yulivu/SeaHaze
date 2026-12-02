@@ -20,6 +20,11 @@ export CUDA_VISIBLE_DEVICES=1
 export PYTHONPATH="$ROOT:$ROOT/src"
 mkdir -p "$OUT" "$SMOKE"
 
+STOP_ARGS=()
+if [[ "${S27_STOP_AFTER_MIDTERM:-0}" == "1" ]]; then
+  STOP_ARGS+=(--stop-after-midterm)
+fi
+
 if [[ ! -f "$SMOKE/s27_rerun_metrics.json" ]]; then
   "$PY" -m scripts.s27_rerun \
     --questions "$Q" \
@@ -34,7 +39,8 @@ if [[ ! -f "$SMOKE/s27_rerun_metrics.json" ]]; then
     --headset "$AUTO/headset_selection.json" \
     --model "$MODEL" \
     --out "$SMOKE" \
-    --smoke-one-per-group
+    --smoke-one-per-group \
+    "${STOP_ARGS[@]}"
 fi
 
 if [[ ! -f "$OUT/s27_rerun_metrics.json" ]]; then
@@ -50,5 +56,6 @@ if [[ ! -f "$OUT/s27_rerun_metrics.json" ]]; then
     --y-selection /data/yuli/runs/s26/d16/y_selection.json \
     --headset "$AUTO/headset_selection.json" \
     --model "$MODEL" \
-    --out "$OUT"
+    --out "$OUT" \
+    "${STOP_ARGS[@]}"
 fi

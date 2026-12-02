@@ -907,6 +907,16 @@ def run(args) -> int:
         )
         _save_row(args.out / "s27_midterm.json", midterm)
         print(json.dumps(midterm, indent=2), flush=True)
+        if args.stop_after_midterm:
+            _save_row(
+                args.out / "s27_stop_after_midterm.json",
+                {
+                    "phase": "S27C_paused_after_midterm",
+                    "reason": "Supplement 28 GPU insertion",
+                    "metadata": midterm["metadata"],
+                },
+            )
+            return 0
 
         jobs = _rewrite_jobs(items, detections)
         rewrite_path = args.out / "rewrites_private.jsonl"
@@ -980,6 +990,7 @@ def main() -> int:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--smoke-one-per-group", action="store_true")
+    parser.add_argument("--stop-after-midterm", action="store_true")
     return run(parser.parse_args())
 
 
