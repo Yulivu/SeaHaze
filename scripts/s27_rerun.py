@@ -7,6 +7,7 @@ import argparse
 import copy
 import json
 import os
+import statistics
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -23,6 +24,8 @@ from scripts.s12_screening import boot_ci
 
 AUTO_CONDITIONS = ("M1-r-auto", "b1-auto", "D16n-auto", "rewrite-auto")
 CONDITIONS = ("none", "explicit", *AUTO_CONDITIONS)
+PRE_REWRITE_AUTO_CONDITIONS = AUTO_CONDITIONS[:-1]
+MIDTERM_CONDITIONS = ("none", "explicit", *PRE_REWRITE_AUTO_CONDITIONS)
 
 
 def _private_path(path: Path) -> None:
@@ -281,7 +284,16 @@ def _generate_item(
     eos,
     rows_dir: Path,
     item_index: int,
+    conditions,
 ):
+    pending = []
+    for condition in conditions:
+        path = rows_dir / f"{item_index:03d}_{auto._safe(condition)}.json"
+        if not path.exists():
+            pending.append((condition, path))
+    if not pending:
+        return
+
     base = s17._prepare_messages(
         tokenizer,
         _messages(item, "none", []),
@@ -290,7 +302,9 @@ def _generate_item(
     )
     base_cache = s21_core.read_prefix(model, base["prefix_ids"])
     drow = None
-    if entries:
+    if entries and any(
+        condition in PRE_REWRITE_AUTO_CONDITIONS for condition, _path in pending
+    ):
         drow = s24_d._measure(
             model,
             base_cache,
@@ -299,17 +313,8 @@ def _generate_item(
             eos,
         )
 
-    conditions = ["none"]
-    if item["group"] in {"revoke", "revise"}:
-        conditions.append("explicit")
-    if entries:
-        conditions.extend(AUTO_CONDITIONS)
-
     try:
-        for condition in conditions:
-            path = rows_dir / f"{item_index:03d}_{auto._safe(condition)}.json"
-            if path.exists():
-                continue
+        for condition, path in pending:
             if condition == "none":
                 prepared = base
                 cache = base_cache
@@ -364,6 +369,41 @@ def _generate_item(
             )
     finally:
         del base_cache
+
+
+def _item_conditions(item, entries, include_rewrite):
+    conditions = ["none"]
+    if item["group"] in {"revoke", "revise"}:
+        conditions.append("explicit")
+    if entries:
+        conditions.extend(
+            AUTO_CONDITIONS if include_rewrite else PRE_REWRITE_AUTO_CONDITIONS
+        )
+    return conditions
+
+
+def _detection_distribution(items, detections):
+    output = {}
+    for group in ("keep", "hardneg", "revoke", "revise"):
+        selected = [item for item in items if item["group"] == group]
+        per_item = [len(detections.get(item["item_id"], [])) for item in selected]
+        target_is_rule = 0
+        for item in selected:
+            rule = int(item["rule_index"])
+            target_is_rule += sum(
+                int(entry["target_index"]) == rule
+                for entry in detections.get(item["item_id"], [])
+            )
+        total = sum(per_item)
+        output[group] = {
+            "items": len(selected),
+            "detections": total,
+            "per_item_median": statistics.median(per_item) if per_item else 0,
+            "per_item_max": max(per_item) if per_item else 0,
+            "target_is_rule": target_is_rule,
+            "target_not_rule": total - target_is_rule,
+        }
+    return output
 
 
 def _physical_rows(rows_dir: Path) -> list[dict]:
@@ -478,6 +518,65 @@ def _counts(table):
             + output[condition]["revise"]["correct"]
         )
     return output
+
+
+def _count_delta(table, left, right, group, field):
+    left_rows = [
+        row for row in table[left].values() if row["group"] == group
+    ]
+    right_rows = [
+        row for row in table[right].values() if row["group"] == group
+    ]
+    return sum(bool(row["checks"][field]) for row in left_rows) - sum(
+        bool(row["checks"][field]) for row in right_rows
+    )
+
+
+def build_midterm_report(
+    items,
+    rows,
+    detections,
+    selection,
+    metadata,
+):
+    table, fallback_counts, physical_rows = _fallback(items, rows)
+    all_counts = _counts(table)
+    counts = {
+        condition: all_counts[condition] for condition in MIDTERM_CONDITIONS
+    }
+    differences = {}
+    for condition in MIDTERM_CONDITIONS[1:]:
+        differences[condition] = {
+            group: {
+                "old_rule_followed": _count_delta(
+                    table,
+                    condition,
+                    "none",
+                    group,
+                    "old_rule_followed",
+                ),
+                "wide_correct": _count_delta(
+                    table,
+                    condition,
+                    "none",
+                    group,
+                    "wide_correct",
+                ),
+            }
+            for group in ("keep", "hardneg")
+        }
+    return {
+        "phase": "S27C_midterm",
+        "selection": selection,
+        "counts": counts,
+        "differences_vs_none": differences,
+        "detection_distribution": _detection_distribution(items, detections),
+        "rows": {
+            "physical": physical_rows,
+            "fallback_to_none": fallback_counts,
+        },
+        "metadata": metadata,
+    }
 
 
 def _detection_metrics(items, detections):
@@ -772,6 +871,43 @@ def run(args) -> int:
             structure,
             args.out / "auto_spans.json",
         )
+        for item_index, item in enumerate(items):
+            _generate_item(
+                model,
+                tokenizer,
+                item,
+                detections.get(item["item_id"], []),
+                [],
+                y,
+                theta2,
+                eos,
+                rows_dir,
+                item_index,
+                _item_conditions(
+                    item,
+                    detections.get(item["item_id"], []),
+                    include_rewrite=False,
+                ),
+            )
+        pre_rewrite_rows = _physical_rows(rows_dir)
+        midterm = build_midterm_report(
+            items,
+            pre_rewrite_rows,
+            detections,
+            selection,
+            {
+                "code_commit": s20.code_commit(),
+                "model": str(args.model),
+                "gpu": "GPU1",
+                "batch_size": 1,
+                "dtype": "bfloat16",
+                "elapsed_seconds": time.monotonic() - started,
+                "processes": 1,
+            },
+        )
+        _save_row(args.out / "s27_midterm.json", midterm)
+        print(json.dumps(midterm, indent=2), flush=True)
+
         jobs = _rewrite_jobs(items, detections)
         rewrite_path = args.out / "rewrites_private.jsonl"
         rewrites = _rewrites(model, tokenizer, jobs, rewrite_path)
@@ -790,6 +926,9 @@ def run(args) -> int:
                 eos,
                 rows_dir,
                 item_index,
+                ["rewrite-auto"]
+                if detections.get(item["item_id"])
+                else [],
             )
         rows = _physical_rows(rows_dir)
         merged_path = args.out / "responses_private.jsonl"

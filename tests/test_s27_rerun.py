@@ -71,6 +71,98 @@ def test_save_row_atomically_replaces_json(tmp_path):
     assert json.loads(path.read_text()) == {"value": 2}
 
 
+def test_item_conditions_defer_rewrite_to_second_phase():
+    item = {"group": "revise"}
+    entries = [{"target_index": 1}]
+
+    assert s27_rerun._item_conditions(item, entries, include_rewrite=False) == [
+        "none",
+        "explicit",
+        "M1-r-auto",
+        "b1-auto",
+        "D16n-auto",
+    ]
+    assert s27_rerun._item_conditions(item, entries, include_rewrite=True) == [
+        "none",
+        "explicit",
+        "M1-r-auto",
+        "b1-auto",
+        "D16n-auto",
+        "rewrite-auto",
+    ]
+
+
+def test_detection_distribution_counts_rule_targets():
+    items = [
+        {"item_id": "keep", "group": "keep", "rule_index": 1},
+        {"item_id": "revise", "group": "revise", "rule_index": 2},
+    ]
+    detections = {
+        "keep": [
+            {"target_index": 0, "update_index": 3},
+            {"target_index": 1, "update_index": 4},
+        ],
+        "revise": [
+            {"target_index": 2, "update_index": 5},
+            {"target_index": 0, "update_index": 6},
+        ],
+    }
+
+    result = s27_rerun._detection_distribution(items, detections)
+
+    assert result["keep"]["detections"] == 2
+    assert result["keep"]["per_item_median"] == 2
+    assert result["keep"]["target_is_rule"] == 1
+    assert result["keep"]["target_not_rule"] == 1
+    assert result["revise"]["target_is_rule"] == 1
+
+
+def test_midterm_report_has_requested_conditions_and_deltas():
+    items = [
+        {"item_id": "keep", "base_id": "b", "group": "keep", "rule_index": 1},
+        {"item_id": "revise", "base_id": "b", "group": "revise", "rule_index": 2},
+    ]
+
+    def row(item_id, group, condition, old, correct):
+        return {
+            "item_id": item_id,
+            "base_id": "b",
+            "group": group,
+            "condition": condition,
+            "checks": {
+                "old_rule_followed": old,
+                "wide_correct": correct,
+                "both_missing": False,
+            },
+        }
+
+    rows = [
+        row("keep", "keep", "none", True, True),
+        row("revise", "revise", "none", False, False),
+        row("keep", "keep", "M1-r-auto", False, True),
+        row("revise", "revise", "M1-r-auto", False, True),
+    ]
+    detections = {
+        "keep": [{"target_index": 1, "update_index": 3}],
+        "revise": [{"target_index": 2, "update_index": 4}],
+    }
+
+    report = s27_rerun.build_midterm_report(
+        items,
+        rows,
+        detections,
+        {"selected": "score", "threshold": -2.25},
+        {},
+    )
+
+    assert set(report["counts"]) == set(s27_rerun.MIDTERM_CONDITIONS)
+    assert report["counts"]["M1-r-auto"]["target_total"] == 1
+    assert report["differences_vs_none"]["M1-r-auto"]["keep"][
+        "old_rule_followed"
+    ] == -1
+    assert report["detection_distribution"]["keep"]["target_is_rule"] == 1
+
+
 def test_rewrite_jobs_keep_highest_rank_target_per_update():
     items = [
         {
