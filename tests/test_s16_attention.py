@@ -239,6 +239,40 @@ def test_unmodified_cached_multi_token_sdpa_uses_lower_right_mask(monkeypatch):
     assert observed["kwargs"]["is_causal"] is False
 
 
+def test_head_specific_last_query_bias_is_differentiable():
+    import torch
+
+    module = SimpleNamespace(layer_idx=0, scaling=0.5)
+    query = torch.randn(1, 4, 2, 2)
+    key = torch.randn(1, 2, 3, 2)
+    value = torch.randn(1, 2, 3, 2)
+    head_bias = torch.zeros(4, 3, requires_grad=True)
+    CTX.update(
+        bias=None,
+        head_bias={0: head_bias},
+        capture=False,
+        capture_logit_spans=None,
+        logit_store=None,
+        full_layers={0},
+    )
+    try:
+        output, weights = sdpa_bias_capture(
+            module,
+            query,
+            key,
+            value,
+            None,
+            scaling=0.5,
+        )
+        output.sum().backward()
+    finally:
+        CTX.update(head_bias=None)
+
+    assert weights is None
+    assert output.shape == (1, 2, 4, 2)
+    assert head_bias.grad is not None
+
+
 def test_capture_can_restrict_queries_to_one_rendered_message(monkeypatch):
     torch = pytest.importorskip("torch")
     import transformers.integrations.sdpa_attention as sdpa_module

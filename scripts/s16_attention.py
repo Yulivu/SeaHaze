@@ -42,6 +42,9 @@ SECTION2_CONDITIONS = {
 }
 CTX: dict[str, Any] = {
     "bias": None,
+    "head_bias": None,
+    "capture_logit_spans": None,
+    "logit_store": None,
     "capture": False,
     "capture_query_span": None,
     "spans": None,
@@ -310,11 +313,18 @@ def _to_float_mask(mask, query_len: int, key_len: int, device, dtype):
 
 def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
     """SDPA wrapper: optionally capture segment masses or add a key bias."""
+    import torch
     from transformers.integrations.sdpa_attention import sdpa_attention_forward
 
     layer_idx = getattr(module, "layer_idx", CTX["module_layer_ids"].get(id(module)))
     is_target_layer = layer_idx in CTX["full_layers"]
-    need = is_target_layer and (CTX["bias"] is not None or CTX["capture"])
+    head_bias = CTX["head_bias"].get(layer_idx) if CTX["head_bias"] is not None and is_target_layer else None
+    need = is_target_layer and (
+        CTX["bias"] is not None
+        or CTX["capture"]
+        or head_bias is not None
+        or CTX["capture_logit_spans"] is not None
+    )
     if not need:
         query_len, key_len = query.shape[-2], key.shape[-2]
         if attention_mask is None and 1 < query_len < key_len:
@@ -327,11 +337,62 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
 
     query_len, key_len = query.shape[-2], key.shape[-2]
     mask = _to_float_mask(attention_mask, query_len, key_len, query.device, query.dtype)
+    if head_bias is not None:
+        if head_bias.ndim != 2 or head_bias.shape != (query.shape[1], key_len):
+            raise ValueError("head bias must have shape [query_heads, key_length]")
+        repetitions = query.shape[1] // key.shape[1]
+        expanded_key = key.repeat_interleave(repetitions, dim=1)
+        expanded_value = value.repeat_interleave(repetitions, dim=1)
+        scaling = kwargs.get("scaling") or getattr(
+            module, "scaling", 1.0 / math.sqrt(query.shape[-1])
+        )
+        scores = (
+            torch.matmul(
+                query.float(),
+                expanded_key.float().transpose(-1, -2),
+            )
+            * scaling
+            + mask.float()
+        )
+        scores[:, :, -1, :] += head_bias.float()
+        probabilities = torch.softmax(scores, dim=-1).to(value.dtype)
+        output = torch.matmul(probabilities, expanded_value)
+        return output.transpose(1, 2).contiguous(), None
     if CTX["bias"] is not None:
         bias = CTX["bias"]
         if bias.numel() < key_len:
             raise ValueError("attention bias is shorter than the key sequence")
         mask = mask + bias[:key_len].to(query.device, query.dtype).view(1, 1, 1, key_len)
+    if CTX["capture_logit_spans"] is not None and is_target_layer:
+        repetitions = query.shape[1] // key.shape[1]
+        expanded_key = key.repeat_interleave(repetitions, dim=1)
+        scaling = kwargs.get("scaling") or getattr(
+            module, "scaling", 1.0 / math.sqrt(query.shape[-1])
+        )
+        scores = (
+            torch.matmul(
+                query.float(),
+                expanded_key.float().transpose(-1, -2),
+            )
+            * scaling
+            + mask.float()
+        )[:, :, -1, :]
+        layer_store = {}
+        for name, spans in CTX["capture_logit_spans"].items():
+            values = {}
+            for kind in ("current", "old"):
+                indices = sorted(
+                    {
+                        index
+                        for start, end in spans[kind]
+                        for index in range(int(start), int(end))
+                    }
+                )
+                if not indices:
+                    raise ValueError(f"empty {kind} span for CICM capture")
+                values[kind] = torch.logsumexp(scores[:, indices], dim=-1)
+            layer_store[name] = values
+        CTX["logit_store"][int(layer_idx)] = layer_store
     if CTX["capture"] and is_target_layer:
         if kwargs.get("position_bias") is not None:
             raise ValueError("position_bias is unsupported by the frozen Qwen3.5 capture path")
@@ -524,7 +585,16 @@ def _ids_tensor(ids: list[int], device="cuda:0"):
 
 
 def _reset_ctx():
-    CTX.update(bias=None, capture=False, capture_query_span=None, spans=None, store=None)
+    CTX.update(
+        bias=None,
+        head_bias=None,
+        capture_logit_spans=None,
+        logit_store=None,
+        capture=False,
+        capture_query_span=None,
+        spans=None,
+        store=None,
+    )
 
 
 def _validate_aligned_prefix(prefix_ids):
