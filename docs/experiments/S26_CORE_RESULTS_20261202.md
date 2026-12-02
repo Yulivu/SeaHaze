@@ -68,6 +68,18 @@ high natural revoke old-following and low natural revise accuracy:
 All automatic AU4 revoke and revise checks failed. This is a development
 result with the chain filter chosen after observing the 3.5 data.
 
+AU details:
+
+- AU3 keep and hard negative passed for every automatic method. Their
+  old-followed counts stayed at the none baseline except remind-all hard
+  negative `78/80` versus none `77/80`.
+- AU4 revoke: M1-r, b1, and Y old-followed `14/76 = 18.42%`, FAIL.
+  remind-all old-followed `31/76 = 40.79%`, FAIL.
+- AU4 revise differences from explicit: M1-r `-0.2414
+  [-0.4142, -0.0517]`; b1 `-0.2586 [-0.4138, -0.1034]`;
+  Y `-0.2241 [-0.3793, -0.0517]`; remind-all
+  `-0.2069 [-0.3793, -0.0517]`. All FAIL.
+
 ## New-Data R = 1
 
 The new data retained `106/120` base dialogues. The seven conditions were run
