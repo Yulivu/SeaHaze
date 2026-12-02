@@ -103,7 +103,9 @@ def _summary(rows, items, condition, fallback_rows=None):
     for group in GROUPS:
         selected = [item for item in items if item["group"] == group]
         values = [
-            by_item.get(item["item_id"], fallback[item["item_id"]])
+            by_item[item["item_id"]]
+            if item["item_id"] in by_item
+            else fallback[item["item_id"]]
             for item in selected
         ]
         entry[group] = {
@@ -269,6 +271,7 @@ def _generate_stage(
     stage: str,
     out: Path,
     j1_scores=None,
+    fallback_rows=None,
 ):
     rows_dir = out / "rows"
     rows_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -278,6 +281,11 @@ def _generate_stage(
         if stage == "variance"
         else ("D16n-conf0", "D16n-conf1")
     )
+    fallback_none = {
+        row["item_id"]: row
+        for row in (fallback_rows or [])
+        if row["condition"] == "none"
+    }
     for item_index, item in enumerate(items):
         entries = detections.get(item["item_id"], [])
         base = _base_prepared(tokenizer, item)
@@ -293,6 +301,14 @@ def _generate_stage(
             path = rows_dir / f"{item_index:03d}_{condition}.json"
             if path.exists():
                 rows.append(json.loads(path.read_text(encoding="utf-8")))
+                continue
+            if stage == "confident" and not entries:
+                row = {
+                    **fallback_none[item["item_id"]],
+                    "condition": condition,
+                }
+                _save(path, row)
+                rows.append(row)
                 continue
             cache = s21_core.read_prefix(model, base["prefix_ids"])
             try:
@@ -373,7 +389,11 @@ def run(args) -> int:
                 "rows": len(variance_rows),
             },
         }
-        s20.write_private_json(args.out / "s29_variance_metrics.json", variance)
+        variance_path = args.out / "s29_variance_metrics.json"
+        if variance_path.exists():
+            variance = json.loads(variance_path.read_text(encoding="utf-8"))
+        else:
+            s20.write_private_json(variance_path, variance)
         print(json.dumps(variance, indent=2), flush=True)
 
         confident_rows = _generate_stage(
@@ -385,6 +405,7 @@ def run(args) -> int:
             stage="confident",
             out=args.out / "confident",
             j1_scores=j1_scores,
+            fallback_rows=variance_rows,
         )
         stored_none_rows = [
             row
@@ -424,9 +445,11 @@ def run(args) -> int:
                 "processes": 1,
             },
         }
-        s20.write_private_json(
-            args.out / "s29_confident_metrics.json", confident
-        )
+        confident_path = args.out / "s29_confident_metrics.json"
+        if confident_path.exists():
+            confident = json.loads(confident_path.read_text(encoding="utf-8"))
+        else:
+            s20.write_private_json(confident_path, confident)
         print(json.dumps(confident, indent=2), flush=True)
         return 0
     finally:

@@ -14,6 +14,11 @@ def test_beta_formula_clamps_to_range():
     assert beta.tolist() == [0.0, 0.5, 6.0]
 
 
+def test_action_span_uses_index_list_endpoints():
+    rule = {"action": [5, 6, 7]}
+    assert s29_methods._action_span(rule) == (5, 8)
+
+
 def test_select_prefers_fewer_heads_then_smaller_multiplier():
     none = {
         "keep": {"old_rule_followed": 70, "n": 80},

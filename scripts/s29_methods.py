@@ -51,13 +51,20 @@ def _rules(prepared, entries):
     return [auto._rules(prepared, [entry])[0] for entry in entries]
 
 
+def _action_span(rule):
+    values = list(rule["action"])
+    if not values:
+        raise ValueError("CICM action span is empty")
+    return min(values), max(values) + 1
+
+
 def _capture_spans(prepared, rules):
     return {
         f"p{index}": {
             "current": [
                 tuple(prepared["message_token_spans"][int(rule["update_index"])])
             ],
-            "old": [tuple(rule["action"])],
+            "old": [_action_span(rule)],
         }
         for index, rule in enumerate(rules)
     }
@@ -125,7 +132,7 @@ def _cicm_bias(
     for name, index in pair_indices.items():
         rule = rules[index]
         current_span = tuple(prepared["message_token_spans"][int(rule["update_index"])])
-        old_span = tuple(rule["action"])
+        old_span = _action_span(rule)
         for layer in full_layers:
             beta = _beta_for_pair(logit_store[layer][name], multiplier)
             output[layer][:, current_span[0] : current_span[1]] += beta[:, None]
@@ -308,13 +315,11 @@ def _discovery_gradient(
             start = layer_index * HEADS_PER_LAYER
             g = gates[start : start + HEADS_PER_LAYER]
             head_bias[layer] = base_bias[layer] * g[:, None]
-        cache = s21_core.read_prefix(model, prepared["prefix_ids"])
         s16.CTX.update(head_bias=head_bias, bias=None, capture_logit_spans=None)
         try:
             output = model(
-                input_ids=s16._ids_tensor(prepared["tail_ids"]),
-                past_key_values=cache,
-                use_cache=True,
+                input_ids=s16._ids_tensor(prepared["full_ids"]),
+                use_cache=False,
             )
         finally:
             s16.CTX["head_bias"] = None
@@ -325,7 +330,7 @@ def _discovery_gradient(
         grad = torch.autograd.grad(margin, gates, retain_graph=False)[0]
         gradients += grad.detach().double()
         used += 1
-        del output, cache
+        del output
     model.requires_grad_(True)
     mean = gradients / max(1, used)
     ranking = []
@@ -493,6 +498,49 @@ def run(args) -> int:
         none_counts = s29_local_runs._summary(
             none_rows, items, "none"
         )
+        if args.stage in {"all", "instaboost"}:
+            insta_rows = _generate_instaboost(
+                model,
+                tokenizer,
+                items,
+                detections,
+                none_rows,
+                eos,
+                args.out,
+            )
+            insta_settings = {}
+            insta_complexity = {}
+            for multiplier in INSTABOOST_MULTS:
+                name = f"instaboost-m{multiplier}"
+                insta_settings[name] = s29_local_runs._summary(
+                    insta_rows,
+                    items,
+                    name,
+                    fallback_rows=none_rows,
+                )
+                insta_complexity[name] = (multiplier,)
+            insta_report = {
+                "phase": "S29_InstABoost",
+                "none": none_counts,
+                "selection": _select(
+                    insta_settings, none_counts, insta_complexity
+                ),
+                "metadata": {
+                    "code_commit": s20.code_commit(),
+                    "conditions": list(insta_settings),
+                    "rows": len(insta_rows),
+                    "elapsed_seconds": time.monotonic() - started,
+                    "processes": 1,
+                    "structure": structure,
+                },
+            }
+            s20.write_private_json(
+                args.out / "s29_instaboost_metrics.json", insta_report
+            )
+            print(json.dumps(insta_report, indent=2), flush=True)
+            if args.stage == "instaboost":
+                return 0
+
         ranking, discovery = _discovery_gradient(
             model,
             tokenizer,
@@ -550,44 +598,6 @@ def run(args) -> int:
             args.out / "s29_cicm_metrics.json", cicm_report
         )
         print(json.dumps(cicm_report, indent=2), flush=True)
-
-        insta_rows = _generate_instaboost(
-            model,
-            tokenizer,
-            items,
-            detections,
-            none_rows,
-            eos,
-            args.out,
-        )
-        insta_settings = {}
-        insta_complexity = {}
-        for multiplier in INSTABOOST_MULTS:
-            name = f"instaboost-m{multiplier}"
-            insta_settings[name] = s29_local_runs._summary(
-                insta_rows,
-                items,
-                name,
-                fallback_rows=none_rows,
-            )
-            insta_complexity[name] = (multiplier,)
-        insta_report = {
-            "phase": "S29_InstABoost",
-            "none": none_counts,
-            "selection": _select(insta_settings, none_counts, insta_complexity),
-            "metadata": {
-                "code_commit": s20.code_commit(),
-                "conditions": list(insta_settings),
-                "rows": len(insta_rows),
-                "elapsed_seconds": time.monotonic() - started,
-                "processes": 1,
-                "structure": structure,
-            },
-        }
-        s20.write_private_json(
-            args.out / "s29_instaboost_metrics.json", insta_report
-        )
-        print(json.dumps(insta_report, indent=2), flush=True)
         return 0
     finally:
         s21_core.reset_execution_state()
@@ -608,6 +618,7 @@ def main() -> int:
     parser.add_argument("--auto-spans", type=Path, required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--stage", choices=("all", "instaboost", "cicm"), default="all")
     return run(parser.parse_args())
 
 

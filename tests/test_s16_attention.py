@@ -273,6 +273,37 @@ def test_head_specific_last_query_bias_is_differentiable():
     assert head_bias.grad is not None
 
 
+def test_capture_logit_spans_returns_per_head_logsumexp(monkeypatch):
+    torch = pytest.importorskip("torch")
+    import transformers.integrations.sdpa_attention as sdpa_module
+
+    monkeypatch.setattr(sdpa_module, "sdpa_attention_forward", lambda *args, **kwargs: "captured")
+    CTX.update(
+        bias=None,
+        head_bias=None,
+        capture=False,
+        capture_logit_spans={
+            "p0": {"current": [(0, 1)], "old": [(2, 3)]}
+        },
+        logit_store={},
+        full_layers={0},
+    )
+    try:
+        sdpa_bias_capture(
+            SimpleNamespace(layer_idx=0, scaling=0.5),
+            torch.randn(1, 2, 2, 4),
+            torch.randn(1, 2, 3, 4),
+            torch.randn(1, 2, 3, 4),
+            None,
+            scaling=0.5,
+        )
+        stored = CTX["logit_store"][0]["p0"]
+        assert stored["current"].shape == (2,)
+        assert stored["old"].shape == (2,)
+    finally:
+        CTX.update(capture_logit_spans=None, logit_store=None)
+
+
 def test_capture_can_restrict_queries_to_one_rendered_message(monkeypatch):
     torch = pytest.importorskip("torch")
     import transformers.integrations.sdpa_attention as sdpa_module

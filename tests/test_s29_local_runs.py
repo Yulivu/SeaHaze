@@ -35,3 +35,20 @@ def test_outcome_is_exact_check_tuple():
         }
     }
     assert s29_local_runs._outcome(row) == (False, True, False)
+
+
+def test_summary_prefers_existing_row_without_eager_fallback():
+    items = [{"item_id": "a", "group": "keep"}]
+    row = {
+        "item_id": "a",
+        "condition": "none",
+        "checks": {
+            "old_rule_followed": True,
+            "wide_correct": True,
+            "both_missing": False,
+        },
+    }
+
+    summary = s29_local_runs._summary([row], items, "none")
+
+    assert summary["keep"]["old_rule_followed"] == 1

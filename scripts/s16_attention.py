@@ -376,7 +376,7 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
             )
             * scaling
             + mask.float()
-        )[:, :, -1, :]
+        )[0, :, -1, :]
         layer_store = {}
         for name, spans in CTX["capture_logit_spans"].items():
             values = {}

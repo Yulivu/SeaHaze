@@ -33,7 +33,8 @@ if [[ ! -f "$OUT/s29_cicm_metrics.json" || ! -f "$OUT/s29_instaboost_metrics.jso
     --detections "$SELECTED" \
     --auto-spans "$SPANS" \
     --model "$MODEL" \
-    --out "$OUT"
+    --out "$OUT" \
+    --stage "${S29_STAGE:-all}"
 fi
 
 date -u +%Y-%m-%dT%H:%M:%SZ > "$OUT/.methods.done"
