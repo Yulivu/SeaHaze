@@ -311,6 +311,51 @@ def _to_float_mask(mask, query_len: int, key_len: int, device, dtype):
     return mask[..., :key_len].to(dtype)
 
 
+def _last_query_scores(query, key, mask, scaling):
+    """Score only the last query row, which is the sole CICM intervention row."""
+    import torch
+
+    return (
+        torch.matmul(
+            query.float()[:, :, -1:, :],
+            key.float().transpose(-1, -2),
+        )
+        * scaling
+        + mask.float()[:, :, -1:, :]
+    )[0, :, 0, :]
+
+
+def _last_query_output(query, key, value, mask, head_bias, scaling):
+    """Keep normal SDPA gradients for prefix rows and bias only the last row."""
+    import torch
+    import torch.nn.functional as functional
+
+    query_len = query.shape[-2]
+    dropout = 0.0
+    if query_len > 1:
+        normal = functional.scaled_dot_product_attention(
+            query[:, :, :-1, :],
+            key,
+            value,
+            attn_mask=mask[:, :, :-1, :],
+            dropout_p=dropout,
+            scale=scaling,
+            is_causal=False,
+        )
+    else:
+        normal = None
+    scores = _last_query_scores(query, key, mask, scaling)
+    scores = scores + head_bias.float()
+    probabilities = torch.softmax(scores, dim=-1).to(value.dtype)
+    biased_last = torch.matmul(
+        probabilities.view(1, probabilities.shape[0], 1, probabilities.shape[1]),
+        value,
+    )
+    if normal is None:
+        return biased_last
+    return torch.cat((normal, biased_last), dim=2)
+
+
 def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
     """SDPA wrapper: optionally capture segment masses or add a key bias."""
     import torch
@@ -346,17 +391,14 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
         scaling = kwargs.get("scaling") or getattr(
             module, "scaling", 1.0 / math.sqrt(query.shape[-1])
         )
-        scores = (
-            torch.matmul(
-                query.float(),
-                expanded_key.float().transpose(-1, -2),
-            )
-            * scaling
-            + mask.float()
+        output = _last_query_output(
+            query,
+            expanded_key,
+            expanded_value,
+            mask,
+            head_bias,
+            scaling,
         )
-        scores[:, :, -1, :] += head_bias.float()
-        probabilities = torch.softmax(scores, dim=-1).to(value.dtype)
-        output = torch.matmul(probabilities, expanded_value)
         return output.transpose(1, 2).contiguous(), None
     if CTX["bias"] is not None:
         bias = CTX["bias"]
@@ -369,14 +411,7 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
         scaling = kwargs.get("scaling") or getattr(
             module, "scaling", 1.0 / math.sqrt(query.shape[-1])
         )
-        scores = (
-            torch.matmul(
-                query.float(),
-                expanded_key.float().transpose(-1, -2),
-            )
-            * scaling
-            + mask.float()
-        )[0, :, -1, :]
+        scores = _last_query_scores(query, expanded_key, mask, scaling)
         layer_store = {}
         for name, spans in CTX["capture_logit_spans"].items():
             values = {}

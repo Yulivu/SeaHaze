@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import torch
+import torch.nn.functional as functional
 
-from scripts import s29_methods
+from scripts import s16_attention, s29_methods
 
 
 def test_beta_formula_clamps_to_range():
@@ -39,3 +40,33 @@ def test_select_prefers_fewer_heads_then_smaller_multiplier():
         {"cicm-k4-m4": (4, 4), "cicm-k4-m1": (4, 1)},
     )
     assert result["selected"] == "cicm-k4-m1"
+
+
+def test_last_query_output_matches_manual_last_row_bias():
+    torch.manual_seed(0)
+    query = torch.randn(1, 2, 4, 3)
+    key = torch.randn(1, 2, 4, 3)
+    value = torch.randn(1, 2, 4, 3)
+    mask = torch.zeros(1, 1, 4, 4)
+    head_bias = torch.randn(2, 4)
+    scaling = 3**-0.5
+
+    actual = s16_attention._last_query_output(
+        query, key, value, mask, head_bias, scaling
+    )
+    normal = functional.scaled_dot_product_attention(
+        query,
+        key,
+        value,
+        attn_mask=mask,
+        dropout_p=0.0,
+        scale=scaling,
+        is_causal=False,
+    )
+    last_scores = (
+        query[:, :, -1:, :] @ key.transpose(-1, -2)
+    ) * scaling + head_bias.view(1, 2, 1, 4)
+    last = torch.softmax(last_scores, dim=-1) @ value
+
+    assert torch.allclose(actual[:, :, :-1], normal[:, :, :-1], atol=1e-6)
+    assert torch.allclose(actual[:, :, -1:], last, atol=1e-6)

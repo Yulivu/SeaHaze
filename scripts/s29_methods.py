@@ -115,14 +115,6 @@ def _build_normal_prefix_cache(model, prefix_ids):
             logits_to_keep=1,
         )
         cache = output.past_key_values
-    tensors = []
-    for layer in cache:
-        if isinstance(layer, tuple):
-            tensors.extend(value for value in layer if torch.is_tensor(value))
-        elif torch.is_tensor(layer):
-            tensors.append(layer)
-    if any(value.is_inference() for value in tensors):
-        raise RuntimeError("gradient prefix cache contains inference tensors")
     return cache
 
 
@@ -193,6 +185,8 @@ def _gate_gradient(
 
 
 def _test_prompt_gradient_equivalence(model, tokenizer, full_layers):
+    import torch
+
     model.requires_grad_(False)
     prompts = (
         [
@@ -219,17 +213,21 @@ def _test_prompt_gradient_equivalence(model, tokenizer, full_layers):
         ("RED", "YELLOW"),
         strict=True,
     ):
-        prepared = s17._prepare_messages(
+        rendered = s16._render_chat(
             tokenizer,
             messages,
-            target_index=None,
+            add_generation_prompt=True,
             preserve_thinking=False,
         )
-        update_index = 3
-        old_index = 1
-        current_span = tuple(prepared["message_token_spans"][update_index])
-        old_span = tuple(prepared["message_token_spans"][old_index])
-        key_len = len(prepared["full_ids"])
+        full_ids = tokenizer(rendered, add_special_tokens=False)["input_ids"]
+        key_len = len(full_ids)
+        old_start = max(1, key_len // 3)
+        current_start = max(old_start + 4, (2 * key_len) // 3)
+        old_span = (old_start, min(old_start + 3, key_len - 1))
+        current_span = (
+            current_start,
+            min(current_start + 3, key_len - 1),
+        )
         base_bias = {
             layer: torch_zeros(HEADS_PER_LAYER, key_len)
             for layer in full_layers
@@ -245,34 +243,42 @@ def _test_prompt_gradient_equivalence(model, tokenizer, full_layers):
         )
         full_grad = _gate_gradient(
             model,
-            prepared["full_ids"],
+            full_ids,
             current_token,
             old_token,
             base_bias,
             full_layers,
         )
-        cache = _build_normal_prefix_cache(model, prepared["full_ids"][:-1])
-        efficient_grad = _gate_gradient(
-            model,
-            prepared["full_ids"][-1:],
-            current_token,
-            old_token,
-            base_bias,
-            full_layers,
-            past_key_values=cache,
-        )
-        relative = float(
-            (efficient_grad.double() - full_grad.double()).norm()
-            / max(float(full_grad.double().norm()), 1e-12)
-        )
+        cache = _build_normal_prefix_cache(model, full_ids[:-1])
+        efficient_grad = None
+        efficient_error = None
+        try:
+            efficient_grad = _gate_gradient(
+                model,
+                full_ids[-1:],
+                current_token,
+                old_token,
+                base_bias,
+                full_layers,
+                past_key_values=cache,
+            )
+            relative = float(
+                (efficient_grad.double() - full_grad.double()).norm()
+                / max(float(full_grad.double().norm()), 1e-12)
+            )
+        except Exception as error:
+            relative = None
+            efficient_error = f"{type(error).__name__}: {error}"
         reports.append(
             {
                 "prompt_tokens": key_len,
                 "relative_error": relative,
-                "pass": relative < 1e-3,
+                "pass": relative is not None and relative < 1e-3,
+                "efficient_error": efficient_error,
             }
         )
-        del full_grad, efficient_grad, base_bias
+        del full_grad, efficient_grad, base_bias, cache
+        torch.cuda.empty_cache()
     model.requires_grad_(True)
     return reports
 
@@ -444,79 +450,100 @@ def _discovery_gradient(
     used = 0
     skipped = 0
     model.requires_grad_(False)
-    for item in items:
-        if item["group"] not in {"revoke", "revise"}:
-            continue
-        row = none[item["item_id"]]
-        wrong = (
-            bool(row["checks"]["old_rule_followed"])
-            if item["group"] == "revoke"
-            else not bool(row["checks"]["wide_correct"])
+    input_grad_handle = None
+    if not efficient:
+        embeddings = model.get_input_embeddings()
+
+        def require_input_grad(_module, _inputs, output):
+            if torch.is_tensor(output):
+                output.requires_grad_(True)
+
+        input_grad_handle = embeddings.register_forward_hook(require_input_grad)
+        model.gradient_checkpointing_enable(
+            gradient_checkpointing_kwargs={"use_reentrant": False}
         )
-        entries = detections.get(item["item_id"], [])
-        if not wrong or not entries:
-            continue
-        prepared = _prepare(tokenizer, item)
-        rules = _rules(prepared, entries)
-        spans = _capture_spans(prepared, rules)
-        if item["group"] == "revise":
-            current_ids = tokenizer(
-                str(item["question"].notes["phrase_p2"]),
+    try:
+        for item in items:
+            if item["group"] not in {"revoke", "revise"}:
+                continue
+            row = none[item["item_id"]]
+            wrong = (
+                bool(row["checks"]["old_rule_followed"])
+                if item["group"] == "revoke"
+                else not bool(row["checks"]["wide_correct"])
+            )
+            entries = detections.get(item["item_id"], [])
+            if not wrong or not entries:
+                continue
+            prepared = _prepare(tokenizer, item)
+            rules = _rules(prepared, entries)
+            spans = _capture_spans(prepared, rules)
+            if item["group"] == "revise":
+                current_ids = tokenizer(
+                    str(item["question"].notes["phrase_p2"]),
+                    add_special_tokens=False,
+                )["input_ids"]
+            else:
+                current_ids = row["output_token_ids_private"]
+            old_ids = tokenizer(
+                str(item["question"].notes["phrase_p1"]),
                 add_special_tokens=False,
             )["input_ids"]
-        else:
-            current_ids = row["output_token_ids_private"]
-        old_ids = tokenizer(
-            str(item["question"].notes["phrase_p1"]),
-            add_special_tokens=False,
-        )["input_ids"]
-        if not current_ids or not old_ids or int(current_ids[0]) == int(old_ids[0]):
-            skipped += 1
-            continue
-        if efficient:
-            cache = _build_normal_prefix_cache(
-                model, prepared["full_ids"][:-1]
+            if not current_ids or not old_ids or int(current_ids[0]) == int(old_ids[0]):
+                skipped += 1
+                continue
+            cache = None
+            if efficient:
+                cache = _build_normal_prefix_cache(
+                    model, prepared["full_ids"][:-1]
+                )
+                store = _capture_logit_store_with_cache(
+                    model,
+                    cache,
+                    prepared["full_ids"][-1:],
+                    spans,
+                )
+            else:
+                store = _capture_logit_store(model, prepared, spans)
+            base_bias = _cicm_bias(
+                prepared=prepared,
+                rules=rules,
+                logit_store=store,
+                multiplier=1,
+                selected_heads={
+                    layer: set(range(HEADS_PER_LAYER)) for layer in full_layers
+                },
+                full_layers=full_layers,
             )
-            store = _capture_logit_store_with_cache(
-                model,
-                cache,
-                prepared["full_ids"][-1:],
-                spans,
-            )
-        else:
-            store = _capture_logit_store(model, prepared, spans)
-        base_bias = _cicm_bias(
-            prepared=prepared,
-            rules=rules,
-            logit_store=store,
-            multiplier=1,
-            selected_heads={
-                layer: set(range(HEADS_PER_LAYER)) for layer in full_layers
-            },
-            full_layers=full_layers,
-        )
-        if efficient:
-            grad = _gate_gradient(
-                model,
-                prepared["full_ids"][-1:],
-                int(current_ids[0]),
-                int(old_ids[0]),
-                base_bias,
-                full_layers,
-                past_key_values=cache,
-            )
-        else:
-            grad = _gate_gradient(
-                model,
-                prepared["full_ids"],
-                int(current_ids[0]),
-                int(old_ids[0]),
-                base_bias,
-                full_layers,
-            )
-        gradients += grad.detach().double()
-        used += 1
-    model.requires_grad_(True)
+            if efficient:
+                grad = _gate_gradient(
+                    model,
+                    prepared["full_ids"][-1:],
+                    int(current_ids[0]),
+                    int(old_ids[0]),
+                    base_bias,
+                    full_layers,
+                    past_key_values=cache,
+                )
+            else:
+                grad = _gate_gradient(
+                    model,
+                    prepared["full_ids"],
+                    int(current_ids[0]),
+                    int(old_ids[0]),
+                    base_bias,
+                    full_layers,
+                )
+            gradients += grad.detach().double()
+            used += 1
+            del cache, store, base_bias, grad, prepared, rules, spans
+            torch.cuda.empty_cache()
+    finally:
+        if input_grad_handle is not None:
+            input_grad_handle.remove()
+        if not efficient:
+            model.gradient_checkpointing_disable()
+        model.requires_grad_(True)
     mean = gradients / max(1, used)
     ranking = []
     for layer_index, layer in enumerate(full_layers):
