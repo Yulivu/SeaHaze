@@ -18,6 +18,7 @@ from scripts import s19_m1r, s20_run, s21_core, s24_d
 from scripts import s20_common as s20
 from scripts import s20_lookback_run as old
 from scripts import s26_auto38 as auto
+from scripts import s26_detect38 as auto_detect
 from scripts.s12_screening import boot_ci
 
 AUTO_CONDITIONS = ("M1-r-auto", "b1-auto", "D16n-auto", "rewrite-auto")
@@ -49,10 +50,87 @@ def _read_jsonl(path: Path) -> list[dict]:
 
 
 def _detection_rows(path: Path) -> dict[str, list[dict]]:
-    return {
-        row["item_id"]: list(row["detections_private"])
-        for row in s20.read_jsonl(path)
-    }
+    output = defaultdict(list)
+    for row in s20.read_jsonl(path):
+        entries = list(row.get("detections_private", []))
+        if not entries and "target_index" in row and "update_index" in row:
+            entries = [
+                {
+                    key: value
+                    for key, value in row.items()
+                    if key
+                    not in {
+                        "item_id",
+                        "group",
+                        "base_id",
+                        "detections_private",
+                    }
+                }
+            ]
+        output[row["item_id"]].extend(entries)
+    return dict(output)
+
+
+def _auto_span_heads(headset, read_heads, structure):
+    if headset == "primary":
+        return list(read_heads)
+    if headset == "all":
+        return [
+            (layer, head)
+            for layer in sorted(int(value) for value in s16.CTX["full_layers"])
+            for head in range(int(structure["num_attention_heads"]))
+        ]
+    raise ValueError(f"unknown S27 headset: {headset}")
+
+
+def _enrich_auto_spans(
+    model,
+    tokenizer,
+    items,
+    detections,
+    headset,
+    read_heads,
+    structure,
+    path: Path,
+):
+    if path.exists():
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        payload = {
+            "headset": headset,
+            "spans": {},
+        }
+    if payload.get("headset") != headset:
+        raise ValueError("S27 auto-span cache headset does not match")
+    heads = _auto_span_heads(headset, read_heads, structure)
+    for item in items:
+        entries = detections.get(item["item_id"], [])
+        targets = sorted({int(entry["target_index"]) for entry in entries})
+        if not targets:
+            continue
+        item_spans = payload["spans"].setdefault(item["item_id"], {})
+        missing = [target for target in targets if str(target) not in item_spans]
+        if missing:
+            prepared = s17._prepare_messages(
+                tokenizer,
+                item["messages"],
+                target_index=None,
+                preserve_thinking=False,
+            )
+            for target in missing:
+                span = prepared["message_token_spans"][target]
+                absolute, _attention, _generated = auto_detect._capture_auto_full(
+                    model,
+                    tokenizer,
+                    prepared,
+                    tuple(span),
+                    heads,
+                    max_new=8,
+                )
+                item_spans[str(target)] = list(absolute)
+                _save_row(path, payload)
+        for entry in entries:
+            entry["auto_span"] = list(item_spans[str(int(entry["target_index"]))])
 
 
 def _rewrite_jobs(items, detections) -> list[dict]:
@@ -637,6 +715,13 @@ def run(args) -> int:
         raise RuntimeError(f"S27C requires frozen Y=D16n, got {y}")
 
     items, _heads = old._load_items(args)
+    read_heads, _answer_heads = s20.load_heads(
+        args.section4_metrics,
+        args.section2_metrics,
+    )
+    headset = str(
+        json.loads(args.headset.read_text(encoding="utf-8"))["selected"]
+    )
     detections = _detection_rows(args.detections)
     if args.smoke_one_per_group:
         selected_items = []
@@ -677,6 +762,16 @@ def run(args) -> int:
     eos = s16._eos_ids(model, tokenizer)
     started = time.monotonic()
     try:
+        _enrich_auto_spans(
+            model,
+            tokenizer,
+            items,
+            detections,
+            headset,
+            read_heads,
+            structure,
+            args.out / "auto_spans.json",
+        )
         jobs = _rewrite_jobs(items, detections)
         rewrite_path = args.out / "rewrites_private.jsonl"
         rewrites = _rewrites(model, tokenizer, jobs, rewrite_path)
@@ -742,6 +837,7 @@ def main() -> int:
     parser.add_argument("--detections", type=Path, required=True)
     parser.add_argument("--selection", type=Path, required=True)
     parser.add_argument("--y-selection", type=Path, required=True)
+    parser.add_argument("--headset", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--smoke-one-per-group", action="store_true")

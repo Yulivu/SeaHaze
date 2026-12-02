@@ -1,6 +1,74 @@
 from __future__ import annotations
 
+import json
+
 from scripts import s27_rerun
+
+
+def test_detection_rows_normalize_flat_selection_and_accumulate(tmp_path):
+    path = tmp_path / "selected.jsonl"
+    rows = [
+        {
+            "item_id": "item",
+            "group": "revise",
+            "base_id": "base",
+            "target_index": 1,
+            "update_index": 4,
+            "rank": 2,
+            "detections_private": [],
+        },
+        {
+            "item_id": "item",
+            "group": "revise",
+            "base_id": "base",
+            "target_index": 2,
+            "update_index": 5,
+            "rank": 1,
+            "detections_private": [],
+        },
+    ]
+    path.write_text(
+        "".join(json.dumps(row) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+
+    detections = s27_rerun._detection_rows(path)
+
+    assert detections["item"] == [
+        {"target_index": 1, "update_index": 4, "rank": 2},
+        {"target_index": 2, "update_index": 5, "rank": 1},
+    ]
+
+
+def test_detection_rows_preserve_native_detection_lists(tmp_path):
+    path = tmp_path / "detections.jsonl"
+    path.write_text(
+        json.dumps(
+            {
+                "item_id": "item",
+                "detections_private": [
+                    {
+                        "target_index": 1,
+                        "update_index": 4,
+                        "auto_span": [10, 12],
+                    }
+                ],
+            }
+        )
+        + "\n"
+    )
+
+    detections = s27_rerun._detection_rows(path)
+
+    assert detections["item"][0]["auto_span"] == [10, 12]
+
+
+def test_save_row_atomically_replaces_json(tmp_path):
+    path = tmp_path / "cache.json"
+    s27_rerun._save_row(path, {"value": 1})
+    s27_rerun._save_row(path, {"value": 2})
+
+    assert json.loads(path.read_text()) == {"value": 2}
 
 
 def test_rewrite_jobs_keep_highest_rank_target_per_update():

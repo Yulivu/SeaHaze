@@ -11,6 +11,7 @@ S4RAW=/data/yuli/projects/ACL_SeaHaze/runs/s16/s16-20261127-s34-r1/s16_section4_
 S4M=/data/yuli/projects/ACL_SeaHaze/runs/s16/s16-20261127-s34-r1/s16_section4_metrics.json
 S2M=/data/yuli/projects/ACL_SeaHaze/runs/s16/s16-20261127-r5/s16_section2_metrics.json
 SELECT=/data/yuli/runs/s26/s27/select
+AUTO=/data/yuli/runs/s26/auto38/detect
 OUT=/data/yuli/runs/s26/s27/rerun
 SMOKE=/data/yuli/runs/s26/s27/rerun-smoke
 
@@ -30,6 +31,7 @@ if [[ ! -f "$SMOKE/s27_rerun_metrics.json" ]]; then
     --detections "$SELECT/selected_detections_private.jsonl" \
     --selection "$SELECT/s27_selection.json" \
     --y-selection /data/yuli/runs/s26/d16/y_selection.json \
+    --headset "$AUTO/headset_selection.json" \
     --model "$MODEL" \
     --out "$SMOKE" \
     --smoke-one-per-group
@@ -46,6 +48,7 @@ if [[ ! -f "$OUT/s27_rerun_metrics.json" ]]; then
     --detections "$SELECT/selected_detections_private.jsonl" \
     --selection "$SELECT/s27_selection.json" \
     --y-selection /data/yuli/runs/s26/d16/y_selection.json \
+    --headset "$AUTO/headset_selection.json" \
     --model "$MODEL" \
     --out "$OUT"
 fi
