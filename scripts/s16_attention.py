@@ -384,7 +384,10 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
     mask = _to_float_mask(attention_mask, query_len, key_len, query.device, query.dtype)
     if head_bias is not None:
         if head_bias.ndim != 2 or head_bias.shape != (query.shape[1], key_len):
-            raise ValueError("head bias must have shape [query_heads, key_length]")
+            raise ValueError(
+                "head bias must have shape [query_heads, key_length]; "
+                f"got {tuple(head_bias.shape)} for key length {key_len}"
+            )
         repetitions = query.shape[1] // key.shape[1]
         expanded_key = key.repeat_interleave(repetitions, dim=1)
         expanded_value = value.repeat_interleave(repetitions, dim=1)
