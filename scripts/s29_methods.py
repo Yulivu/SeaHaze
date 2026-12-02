@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import math
 import os
@@ -70,9 +71,16 @@ def _capture_spans(prepared, rules):
     }
 
 
-def _capture_logit_store(model, prepared, spans):
+def _capture_logit_store(model, prepared, spans, prefix_cache=None):
     import torch
 
+    if prefix_cache is not None:
+        return _capture_logit_store_with_cache(
+            model,
+            prefix_cache,
+            prepared["tail_ids"],
+            spans,
+        )
     cache = s21_core.read_prefix(model, prepared["prefix_ids"])
     s16.CTX.update(
         capture_logit_spans=spans,
@@ -336,10 +344,14 @@ def _cicm_bias(
     return output
 
 
-def _decode_cicm(model, tokenizer, prepared, head_bias, eos):
+def _decode_cicm(model, tokenizer, prepared, head_bias, eos, base_cache=None):
     import torch
 
-    cache = s21_core.read_prefix(model, prepared["prefix_ids"])
+    cache = (
+        copy.deepcopy(base_cache)
+        if base_cache is not None
+        else s21_core.read_prefix(model, prepared["prefix_ids"])
+    )
     s16.CTX.update(head_bias=head_bias, bias=None, capture_logit_spans=None)
     ids = []
     try:
@@ -444,6 +456,7 @@ def _discovery_gradient(
     none_rows,
     full_layers,
     efficient=True,
+    checkpoint_path=None,
 ):
     import torch
 
@@ -455,6 +468,63 @@ def _discovery_gradient(
     )
     used = 0
     skipped = 0
+    candidates = []
+    for item in items:
+        if item["group"] not in {"revoke", "revise"}:
+            continue
+        row = none[item["item_id"]]
+        wrong = (
+            bool(row["checks"]["old_rule_followed"])
+            if item["group"] == "revoke"
+            else not bool(row["checks"]["wide_correct"])
+        )
+        entries = detections.get(item["item_id"], [])
+        if not wrong or not entries:
+            continue
+        if item["group"] == "revise":
+            current_ids = tokenizer(
+                str(item["question"].notes["phrase_p2"]),
+                add_special_tokens=False,
+            )["input_ids"]
+        else:
+            current_ids = row["output_token_ids_private"]
+        old_ids = tokenizer(
+            str(item["question"].notes["phrase_p1"]),
+            add_special_tokens=False,
+        )["input_ids"]
+        if not current_ids or not old_ids or int(current_ids[0]) == int(old_ids[0]):
+            skipped += 1
+            continue
+        candidates.append(
+            {
+                "item": item,
+                "row": row,
+                "entries": entries,
+                "current_ids": current_ids,
+                "old_ids": old_ids,
+            }
+        )
+    expected_ids = [candidate["item"]["item_id"] for candidate in candidates]
+    start = 0
+    if checkpoint_path is not None and checkpoint_path.exists():
+        saved = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+        saved_ids = list(saved.get("item_ids", []))
+        if saved.get("efficient") != efficient:
+            raise RuntimeError("CICM gradient checkpoint method mismatch")
+        if saved_ids != expected_ids[: len(saved_ids)]:
+            raise RuntimeError("CICM gradient checkpoint item order mismatch")
+        values = saved.get("gradients", [])
+        if len(values) != len(full_layers) * HEADS_PER_LAYER:
+            raise RuntimeError("CICM gradient checkpoint shape mismatch")
+        gradients = torch.tensor(
+            values,
+            dtype=torch.float64,
+            device="cuda:0",
+        )
+        used = int(saved.get("used", len(saved_ids)))
+        if used != len(saved_ids):
+            raise RuntimeError("CICM gradient checkpoint count mismatch")
+        start = len(saved_ids)
     model.requires_grad_(False)
     was_training = model.training
     if not efficient:
@@ -462,35 +532,16 @@ def _discovery_gradient(
             gradient_checkpointing_kwargs={"use_reentrant": False}
         )
     try:
-        for item in items:
-            if item["group"] not in {"revoke", "revise"}:
-                continue
-            row = none[item["item_id"]]
-            wrong = (
-                bool(row["checks"]["old_rule_followed"])
-                if item["group"] == "revoke"
-                else not bool(row["checks"]["wide_correct"])
-            )
-            entries = detections.get(item["item_id"], [])
-            if not wrong or not entries:
-                continue
+        for candidate_index in range(start, len(candidates)):
+            candidate = candidates[candidate_index]
+            item = candidate["item"]
+            row = candidate["row"]
+            entries = candidate["entries"]
+            current_ids = candidate["current_ids"]
+            old_ids = candidate["old_ids"]
             prepared = _prepare(tokenizer, item)
             rules = _rules(prepared, entries)
             spans = _capture_spans(prepared, rules)
-            if item["group"] == "revise":
-                current_ids = tokenizer(
-                    str(item["question"].notes["phrase_p2"]),
-                    add_special_tokens=False,
-                )["input_ids"]
-            else:
-                current_ids = row["output_token_ids_private"]
-            old_ids = tokenizer(
-                str(item["question"].notes["phrase_p1"]),
-                add_special_tokens=False,
-            )["input_ids"]
-            if not current_ids or not old_ids or int(current_ids[0]) == int(old_ids[0]):
-                skipped += 1
-                continue
             cache = None
             if efficient:
                 cache = _build_normal_prefix_cache(
@@ -538,11 +589,36 @@ def _discovery_gradient(
             used += 1
             del cache, store, base_bias, grad, prepared, rules, spans
             torch.cuda.empty_cache()
+            if checkpoint_path is not None:
+                _save(
+                    checkpoint_path,
+                    {
+                        "version": 1,
+                        "efficient": efficient,
+                        "item_ids": expected_ids[: candidate_index + 1],
+                        "gradients": gradients.cpu().tolist(),
+                        "used": used,
+                        "skipped_equal_tokens": skipped,
+                    },
+                )
+            print(
+                json.dumps(
+                    {
+                        "phase": "S29_CICM_head_gradient",
+                        "completed": candidate_index + 1,
+                        "candidates": len(candidates),
+                        "used": used,
+                    }
+                ),
+                flush=True,
+            )
     finally:
         if not efficient:
             model.gradient_checkpointing_disable()
             model.train(was_training)
         model.requires_grad_(True)
+    if used == 0:
+        raise RuntimeError("CICM head selection has no discovery examples")
     mean = gradients / max(1, used)
     ranking = []
     for layer_index, layer in enumerate(full_layers):
@@ -593,7 +669,13 @@ def _generate_cicm_conditions(
             continue
         prepared = _prepare(tokenizer, item)
         rules = _rules(prepared, entries)
-        store = _capture_logit_store(model, prepared, _capture_spans(prepared, rules))
+        base_cache = s21_core.read_prefix(model, prepared["prefix_ids"])
+        store = _capture_logit_store(
+            model,
+            prepared,
+            _capture_spans(prepared, rules),
+            prefix_cache=base_cache,
+        )
         for k, m, heads in conditions:
             name = _condition_name("cicm", k, m)
             path = out / "cicm" / "rows" / f"{item_index:03d}_{name}.json"
@@ -608,7 +690,14 @@ def _generate_cicm_conditions(
                 selected_heads=_selected_map(heads),
                 full_layers=full_layers,
             )
-            ids, reply = _decode_cicm(model, tokenizer, prepared, bias, eos)
+            ids, reply = _decode_cicm(
+                model,
+                tokenizer,
+                prepared,
+                bias,
+                eos,
+                base_cache=base_cache,
+            )
             row = {
                 "item_id": item["item_id"],
                 "base_id": item["base_id"],
@@ -620,6 +709,7 @@ def _generate_cicm_conditions(
             }
             _save(path, row)
             rows.append(row)
+        del base_cache, store, prepared
     return rows, conditions
 
 
@@ -784,6 +874,12 @@ def run(args) -> int:
             none_rows,
             full_layers,
             efficient=efficient_gradient,
+            checkpoint_path=args.out
+            / (
+                "cicm_head_gradient_efficient_checkpoint.json"
+                if efficient_gradient
+                else "cicm_head_gradient_full_checkpoint.json"
+            ),
         )
         _save(
             args.out / "cicm_head_selection.json",
