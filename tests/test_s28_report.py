@@ -24,6 +24,18 @@ def test_report_uses_aggregate_fields():
         }
     cpu = {
         "detailed": {
+            **{
+                condition: {
+                    "total": {
+                        "correct": 0,
+                        "has_p1": 0,
+                        "both_missing": 1,
+                        "keep_phrase": 0,
+                        "n": 1,
+                    }
+                }
+                for condition in ("none", "explicit", "edit", "b1", "D16n")
+            },
             "D16n_trigger": {
                 "triggered": 1,
                 "triggered_correct": 0,

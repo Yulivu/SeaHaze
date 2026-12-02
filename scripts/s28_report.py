@@ -118,6 +118,21 @@ def build(cpu: dict, gpu: dict, implementation_commit: str) -> str:
             "",
             "## CPU Diagnostics",
             "",
+            "Detailed existing-condition error split:",
+            "",
+            "| Condition | Correct | Contains P1 | Both missing | Keep phrase | n |",
+            "|---|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for condition in ("none", "explicit", "edit", "b1", "D16n"):
+        value = cpu["detailed"][condition]["total"]
+        lines.append(
+            f"| {condition} | {value['correct']} | {value['has_p1']} | "
+            f"{value['both_missing']} | {value['keep_phrase']} | {value['n']} |"
+        )
+    lines.extend(
+        [
+            "",
             f"D16n fired on {trigger['triggered']}/92 detailed questions; "
             f"fired correctness was {trigger['triggered_correct']}/"
             f"{trigger['triggered']}, and not-fired correctness was "
