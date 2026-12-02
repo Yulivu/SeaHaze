@@ -8,11 +8,25 @@ Copy the text below into the new Codex conversation.
 J1 重判、检出办法选择，以及 `none`、`explicit`、`M1-r-auto`、`b1-auto`、
 `D16n-auto`、`rewrite-auto` 的同一次运行比较。
 
-工作目录固定为：
+仍然是原来的 ACL_SeaHaze 项目，不是换项目，不要 clone、复制或新建项目。
+
+项目根目录：
+
+`/Users/yuli/Desktop/Research/projects/ACL_SeaHaze`
+
+当前 Supplement 27 使用的是同一 Git 仓库的现有 worktree：
 
 `/Users/yuli/Desktop/Research/projects/ACL_SeaHaze_s27`
 
-分支应为 `s27-auto`。首先完整阅读：
+分支应为 `s27-auto`。旧路径
+`/Users/yuli/Documents/ChatGPT/ACL_SeaHaze` 已不存在，新对话可能仍显示这个旧
+cwd，但不要依赖它。
+
+如果新对话从项目根目录开始，先用
+`git -C /Users/yuli/Desktop/Research/projects/ACL_SeaHaze worktree list`
+确认现有 worktree，不要重新设置或迁移项目。
+
+首先完整阅读：
 
 1. `HANDOFF_S27_20261202.md`
 2. `scripts/s27_recheck.py`
