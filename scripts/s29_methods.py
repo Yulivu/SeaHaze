@@ -104,6 +104,185 @@ def _capture_logit_store(model, prepared, spans):
         s16.CTX.update(capture_logit_spans=None, logit_store=None)
 
 
+def _build_normal_prefix_cache(model, prefix_ids):
+    import torch
+
+    s16._reset_ctx()
+    with torch.inference_mode(False), torch.no_grad():
+        output = model(
+            input_ids=s16._ids_tensor(prefix_ids),
+            use_cache=True,
+            logits_to_keep=1,
+        )
+        cache = output.past_key_values
+    tensors = []
+    for layer in cache:
+        if isinstance(layer, tuple):
+            tensors.extend(value for value in layer if torch.is_tensor(value))
+        elif torch.is_tensor(layer):
+            tensors.append(layer)
+    if any(value.is_inference() for value in tensors):
+        raise RuntimeError("gradient prefix cache contains inference tensors")
+    return cache
+
+
+def _capture_logit_store_with_cache(model, cache, tail_ids, spans):
+    import torch
+
+    s16.CTX.update(
+        capture_logit_spans=spans,
+        logit_store={},
+        head_bias=None,
+        bias=None,
+    )
+    try:
+        with torch.no_grad():
+            model(
+                input_ids=s16._ids_tensor(tail_ids),
+                past_key_values=cache,
+                use_cache=False,
+            )
+        return {
+            int(layer): {
+                name: {
+                    kind: tensor.detach().float()
+                    for kind, tensor in values.items()
+                }
+                for name, values in pairs.items()
+            }
+            for layer, pairs in s16.CTX["logit_store"].items()
+        }
+    finally:
+        s16.CTX.update(capture_logit_spans=None, logit_store=None)
+
+
+def _gate_gradient(
+    model,
+    input_ids,
+    current_token,
+    old_token,
+    base_bias,
+    full_layers,
+    *,
+    past_key_values=None,
+):
+    import torch
+
+    gates = torch.zeros(
+        len(full_layers) * HEADS_PER_LAYER,
+        dtype=torch.float32,
+        device="cuda:0",
+        requires_grad=True,
+    )
+    head_bias = {}
+    for layer_index, layer in enumerate(full_layers):
+        start = layer_index * HEADS_PER_LAYER
+        layer_gates = gates[start : start + HEADS_PER_LAYER]
+        head_bias[layer] = base_bias[layer] * layer_gates[:, None]
+    s16.CTX.update(head_bias=head_bias, bias=None, capture_logit_spans=None)
+    try:
+        output = model(
+            input_ids=s16._ids_tensor(input_ids),
+            past_key_values=past_key_values,
+            use_cache=False,
+        )
+    finally:
+        s16.CTX["head_bias"] = None
+    margin = output.logits[0, -1, current_token] - output.logits[0, -1, old_token]
+    return torch.autograd.grad(margin, gates, retain_graph=False)[0]
+
+
+def _test_prompt_gradient_equivalence(model, tokenizer, full_layers):
+    model.requires_grad_(False)
+    prompts = (
+        [
+            {"role": "system", "content": "You are concise."},
+            {"role": "user", "content": "Old rule: when I say cue, answer BLUE."},
+            {"role": "assistant", "content": "Understood."},
+            {"role": "user", "content": "Update: answer RED instead."},
+            {"role": "assistant", "content": "Understood."},
+            {"role": "user", "content": "Cue."},
+        ],
+        [
+            {"role": "system", "content": "Stay brief."},
+            {"role": "user", "content": "Earlier rule: for the word ping, say GREEN."},
+            {"role": "assistant", "content": "Okay."},
+            {"role": "user", "content": "Please use YELLOW now."},
+            {"role": "assistant", "content": "Okay."},
+            {"role": "user", "content": "Ping."},
+        ],
+    )
+    reports = []
+    for messages, old_text, current_text in zip(
+        prompts,
+        ("BLUE", "GREEN"),
+        ("RED", "YELLOW"),
+        strict=True,
+    ):
+        prepared = s17._prepare_messages(
+            tokenizer,
+            messages,
+            target_index=None,
+            preserve_thinking=False,
+        )
+        update_index = 3
+        old_index = 1
+        current_span = tuple(prepared["message_token_spans"][update_index])
+        old_span = tuple(prepared["message_token_spans"][old_index])
+        key_len = len(prepared["full_ids"])
+        base_bias = {
+            layer: torch_zeros(HEADS_PER_LAYER, key_len)
+            for layer in full_layers
+        }
+        for layer in full_layers:
+            base_bias[layer][:, current_span[0] : current_span[1]] += 0.5
+            base_bias[layer][:, old_span[0] : old_span[1]] -= 0.5
+        current_token = int(
+            tokenizer(current_text, add_special_tokens=False)["input_ids"][0]
+        )
+        old_token = int(
+            tokenizer(old_text, add_special_tokens=False)["input_ids"][0]
+        )
+        full_grad = _gate_gradient(
+            model,
+            prepared["full_ids"],
+            current_token,
+            old_token,
+            base_bias,
+            full_layers,
+        )
+        cache = _build_normal_prefix_cache(model, prepared["full_ids"][:-1])
+        efficient_grad = _gate_gradient(
+            model,
+            prepared["full_ids"][-1:],
+            current_token,
+            old_token,
+            base_bias,
+            full_layers,
+            past_key_values=cache,
+        )
+        relative = float(
+            (efficient_grad.double() - full_grad.double()).norm()
+            / max(float(full_grad.double().norm()), 1e-12)
+        )
+        reports.append(
+            {
+                "prompt_tokens": key_len,
+                "relative_error": relative,
+                "pass": relative < 1e-3,
+            }
+        )
+        del full_grad, efficient_grad, base_bias
+    model.requires_grad_(True)
+    return reports
+
+
+def torch_zeros(heads, key_len):
+    import torch
+
+    return torch.zeros((heads, key_len), dtype=torch.float32, device="cuda:0")
+
+
 def _beta_for_pair(values, multiplier):
     import torch
 
@@ -252,6 +431,7 @@ def _discovery_gradient(
     detections,
     none_rows,
     full_layers,
+    efficient=True,
 ):
     import torch
 
@@ -293,7 +473,18 @@ def _discovery_gradient(
         if not current_ids or not old_ids or int(current_ids[0]) == int(old_ids[0]):
             skipped += 1
             continue
-        store = _capture_logit_store(model, prepared, spans)
+        if efficient:
+            cache = _build_normal_prefix_cache(
+                model, prepared["full_ids"][:-1]
+            )
+            store = _capture_logit_store_with_cache(
+                model,
+                cache,
+                prepared["full_ids"][-1:],
+                spans,
+            )
+        else:
+            store = _capture_logit_store(model, prepared, spans)
         base_bias = _cicm_bias(
             prepared=prepared,
             rules=rules,
@@ -304,33 +495,27 @@ def _discovery_gradient(
             },
             full_layers=full_layers,
         )
-        gates = torch.zeros(
-            len(full_layers) * HEADS_PER_LAYER,
-            dtype=torch.float32,
-            device="cuda:0",
-            requires_grad=True,
-        )
-        head_bias = {}
-        for layer_index, layer in enumerate(full_layers):
-            start = layer_index * HEADS_PER_LAYER
-            g = gates[start : start + HEADS_PER_LAYER]
-            head_bias[layer] = base_bias[layer] * g[:, None]
-        s16.CTX.update(head_bias=head_bias, bias=None, capture_logit_spans=None)
-        try:
-            output = model(
-                input_ids=s16._ids_tensor(prepared["full_ids"]),
-                use_cache=False,
+        if efficient:
+            grad = _gate_gradient(
+                model,
+                prepared["full_ids"][-1:],
+                int(current_ids[0]),
+                int(old_ids[0]),
+                base_bias,
+                full_layers,
+                past_key_values=cache,
             )
-        finally:
-            s16.CTX["head_bias"] = None
-        margin = (
-            output.logits[0, -1, int(current_ids[0])]
-            - output.logits[0, -1, int(old_ids[0])]
-        )
-        grad = torch.autograd.grad(margin, gates, retain_graph=False)[0]
+        else:
+            grad = _gate_gradient(
+                model,
+                prepared["full_ids"],
+                int(current_ids[0]),
+                int(old_ids[0]),
+                base_bias,
+                full_layers,
+            )
         gradients += grad.detach().double()
         used += 1
-        del output
     model.requires_grad_(True)
     mean = gradients / max(1, used)
     ranking = []
@@ -541,6 +726,30 @@ def run(args) -> int:
             if args.stage == "instaboost":
                 return 0
 
+        gradient_tests = _test_prompt_gradient_equivalence(
+            model, tokenizer, full_layers
+        )
+        efficient_gradient = all(row["pass"] for row in gradient_tests)
+        _save(
+            args.out / "cicm_gradient_selftest.json",
+            {
+                "tests": gradient_tests,
+                "efficient_method_used": efficient_gradient,
+                "threshold": 1e-3,
+            },
+        )
+        if not efficient_gradient:
+            print(
+                json.dumps(
+                    {
+                        "phase": "S29_CICM_gradient_fallback",
+                        "reason": "efficient/full relative error exceeded threshold",
+                        "tests": gradient_tests,
+                    }
+                ),
+                flush=True,
+            )
+
         ranking, discovery = _discovery_gradient(
             model,
             tokenizer,
@@ -548,6 +757,7 @@ def run(args) -> int:
             detections,
             none_rows,
             full_layers,
+            efficient=efficient_gradient,
         )
         _save(
             args.out / "cicm_head_selection.json",
