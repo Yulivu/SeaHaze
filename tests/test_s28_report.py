@@ -32,7 +32,11 @@ def test_report_uses_aggregate_fields():
                         "both_missing": 1,
                         "keep_phrase": 0,
                         "n": 1,
-                    }
+                    },
+                    "by_rule_type": {
+                        str(rule_type): {"correct": 0, "n": 0}
+                        for rule_type in range(6)
+                    },
                 }
                 for condition in ("none", "explicit", "edit", "b1", "D16n")
             },

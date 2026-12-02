@@ -133,6 +133,26 @@ def build(cpu: dict, gpu: dict, implementation_commit: str) -> str:
     lines.extend(
         [
             "",
+            "Detailed correct by rule type:",
+            "",
+            "| Type | none | explicit | edit | b1 | D16n |",
+            "|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for rule_type in range(6):
+        key = str(rule_type)
+        lines.append(
+            f"| {rule_type} | "
+            + " | ".join(
+                f"{cpu['detailed'][condition]['by_rule_type'][key]['correct']}"
+                f"/{cpu['detailed'][condition]['by_rule_type'][key]['n']}"
+                for condition in ("none", "explicit", "edit", "b1", "D16n")
+            )
+            + " |"
+        )
+    lines.extend(
+        [
+            "",
             f"D16n fired on {trigger['triggered']}/92 detailed questions; "
             f"fired correctness was {trigger['triggered_correct']}/"
             f"{trigger['triggered']}, and not-fired correctness was "
