@@ -450,18 +450,12 @@ def _discovery_gradient(
     used = 0
     skipped = 0
     model.requires_grad_(False)
-    input_grad_handle = None
+    was_training = model.training
     if not efficient:
-        embeddings = model.get_input_embeddings()
-
-        def require_input_grad(_module, _inputs, output):
-            if torch.is_tensor(output):
-                output.requires_grad_(True)
-
-        input_grad_handle = embeddings.register_forward_hook(require_input_grad)
         model.gradient_checkpointing_enable(
             gradient_checkpointing_kwargs={"use_reentrant": False}
         )
+        model.train()
     try:
         for item in items:
             if item["group"] not in {"revoke", "revise"}:
@@ -539,10 +533,9 @@ def _discovery_gradient(
             del cache, store, base_bias, grad, prepared, rules, spans
             torch.cuda.empty_cache()
     finally:
-        if input_grad_handle is not None:
-            input_grad_handle.remove()
         if not efficient:
             model.gradient_checkpointing_disable()
+            model.train(was_training)
         model.requires_grad_(True)
     mean = gradients / max(1, used)
     ranking = []
