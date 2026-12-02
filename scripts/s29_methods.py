@@ -669,7 +669,9 @@ def _generate_cicm_conditions(
             continue
         prepared = _prepare(tokenizer, item)
         rules = _rules(prepared, entries)
-        base_cache = s21_core.read_prefix(model, prepared["prefix_ids"])
+        base_cache = _build_normal_prefix_cache(
+            model, prepared["prefix_ids"]
+        )
         store = _capture_logit_store(
             model,
             prepared,
