@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
 
 from scripts import s17_target_interventions as s17
@@ -30,6 +31,18 @@ def _write_rows(path: Path, rows: list[dict]) -> None:
             handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
         handle.flush()
         os.fsync(handle.fileno())
+
+
+def _write_json(path: Path, value: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with tmp.open("w", encoding="utf-8") as handle:
+        os.chmod(handle.name, 0o600)
+        json.dump(value, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, path)
 
 
 def build(args) -> int:
@@ -81,6 +94,7 @@ def build(args) -> int:
             item["item_id"] = (
                 f"s29|{group}|{question.question_id}|{variant}"
             )
+            item["question"] = asdict(item["question"])
             items.append(item)
     expected = 2 * sum(retained_groups.values())
     if len(items) != expected:
@@ -106,7 +120,7 @@ def build(args) -> int:
         "hard_negative_retained": len(hard),
         "method_runs_allowed": False,
     }
-    _write_rows(manifest_path.with_suffix(".json"), [manifest])
+    _write_json(manifest_path, manifest)
     seal = {
         "version": "s29-sealed-v1",
         "status": "SEALED",
@@ -115,7 +129,7 @@ def build(args) -> int:
         "method_runs_allowed": False,
         "reason": "Method freeze must precede any run on this set.",
     }
-    _write_rows(seal_path.with_suffix(".json"), [seal])
+    _write_json(seal_path, seal)
     print(json.dumps(manifest, indent=2))
     return 0
 

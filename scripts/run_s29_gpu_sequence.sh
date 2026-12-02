@@ -15,7 +15,7 @@ SPANS=/data/yuli/runs/s26/s27/rerun/auto_spans.json
 J1=/data/yuli/runs/s26/s27/recheck/j1_recheck_private.jsonl
 S27ROWS=/data/yuli/runs/s26/s27/rerun
 OUT=/data/yuli/runs/s29/dev
-NEWDATA=/data/yuli/runs/s29/newdata-generation-v1
+NEWDATA=/data/yuli/runs/s29/newdata-sealed-v1
 
 cd "$ROOT"
 export CUDA_VISIBLE_DEVICES=1
