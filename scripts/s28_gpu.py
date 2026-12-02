@@ -7,6 +7,7 @@ import argparse
 import copy
 import json
 import os
+import re
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -25,6 +26,10 @@ DIFFERENCES = (
     ("both-near", "none"),
     ("update-near", "update-only"),
 )
+
+
+def _safe(value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", value)
 
 
 def _save(path: Path, value) -> None:
@@ -248,6 +253,21 @@ def _checks(job, reply: str) -> dict[str, bool]:
     return output
 
 
+def _run_generate(model, tokenizer, prepared, cache, eos):
+    ids, _first, _record = f.link2.run_link2(
+        model,
+        cache,
+        prepared["tail_ids"],
+        f.MAX_NEW,
+        eos,
+        bias=None,
+        pairs=[],
+        links=[],
+        hist=None,
+    )
+    return ids, tokenizer.decode(ids, skip_special_tokens=True)
+
+
 def _generate(model, tokenizer, messages, eos):
     prepared = s17._prepare_messages(
         tokenizer,
@@ -257,15 +277,12 @@ def _generate(model, tokenizer, messages, eos):
     )
     cache = s21_core.read_prefix(model, prepared["prefix_ids"])
     try:
-        ids, reply = f._generate(
+        ids, reply = _run_generate(
             model,
             tokenizer,
             prepared,
             cache,
             eos,
-            None,
-            [],
-            [],
         )
     finally:
         del cache
@@ -274,7 +291,7 @@ def _generate(model, tokenizer, messages, eos):
 
 def _row_path(root: Path, job_index: int, job: dict, condition: str) -> Path:
     return root / "rows" / (
-        f"{job_index:03d}_{job['dataset']}_{f._safe(condition)}.json"
+        f"{job_index:03d}_{job['dataset']}_{_safe(condition)}.json"
     )
 
 
@@ -339,12 +356,7 @@ def _aggregate(rows, jobs) -> dict:
                     continue
                 job = job_by_key[(dataset, item_key)]
                 by_base[job["base_id"]].append(values[left] - values[right])
-            point, low, high = boot_ci(
-                [
-                    sum(values) / len(values)
-                    for values in by_base.values()
-                ]
-            )
+            point, low, high = boot_ci(list(by_base.values()))
             differences[dataset][f"{left}_minus_{right}"] = {
                 "mean_per_question": point,
                 "ci_low": low,

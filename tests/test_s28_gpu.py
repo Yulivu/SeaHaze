@@ -85,3 +85,7 @@ def test_validate_final_preserves_existing_nonalternating_history():
     ]
 
     s28_gpu._validate_final(messages, "question", 1)
+
+
+def test_condition_names_are_safe_in_row_paths():
+    assert s28_gpu._safe("update-near") == "update-near"
