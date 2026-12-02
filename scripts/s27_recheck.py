@@ -332,6 +332,8 @@ def build_report(rows, generated, missing_true, yes_no_overlap, true_keys):
 def run(args) -> int:
     import torch
 
+    if os.environ.get("CUDA_VISIBLE_DEVICES") != "1":
+        raise RuntimeError("S27 recheck requires CUDA_VISIBLE_DEVICES=1")
     items, _heads = detect._load_items(args)
     profiles = {
         item["item_id"]: json.loads(
@@ -353,6 +355,11 @@ def run(args) -> int:
     model, tokenizer, structure = s16._load_runtime(str(args.model))
     _render(tokenizer, jobs)
     yes_ids, no_ids, overlap = _first_token_ids(tokenizer)
+    if overlap:
+        raise RuntimeError(
+            "J1 yes/no first-token ids overlap; score s is undefined: "
+            f"{sorted(overlap)}"
+        )
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     first_path = args.out / "j1_recheck_private.jsonl"
     first = _load_rows(first_path)
