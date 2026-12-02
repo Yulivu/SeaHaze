@@ -157,9 +157,11 @@ def _gate_gradient(
     full_layers,
     *,
     past_key_values=None,
+    checkpointing=False,
 ):
     import torch
 
+    was_training = model.training
     gates = torch.zeros(
         len(full_layers) * HEADS_PER_LAYER,
         dtype=torch.float32,
@@ -173,15 +175,19 @@ def _gate_gradient(
         head_bias[layer] = base_bias[layer] * layer_gates[:, None]
     s16.CTX.update(head_bias=head_bias, bias=None, capture_logit_spans=None)
     try:
+        if checkpointing:
+            model.train()
         output = model(
             input_ids=s16._ids_tensor(input_ids),
             past_key_values=past_key_values,
             use_cache=False,
         )
+        margin = output.logits[0, -1, current_token] - output.logits[0, -1, old_token]
+        return torch.autograd.grad(margin, gates, retain_graph=False)[0]
     finally:
         s16.CTX["head_bias"] = None
-    margin = output.logits[0, -1, current_token] - output.logits[0, -1, old_token]
-    return torch.autograd.grad(margin, gates, retain_graph=False)[0]
+        if checkpointing:
+            model.train(was_training)
 
 
 def _test_prompt_gradient_equivalence(model, tokenizer, full_layers):
@@ -455,7 +461,6 @@ def _discovery_gradient(
         model.gradient_checkpointing_enable(
             gradient_checkpointing_kwargs={"use_reentrant": False}
         )
-        model.train()
     try:
         for item in items:
             if item["group"] not in {"revoke", "revise"}:
@@ -527,6 +532,7 @@ def _discovery_gradient(
                     int(old_ids[0]),
                     base_bias,
                     full_layers,
+                    checkpointing=True,
                 )
             gradients += grad.detach().double()
             used += 1
