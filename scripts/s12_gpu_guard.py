@@ -20,34 +20,22 @@ def _run_nvidia_smi(query: list[str]) -> str:
     return result.stdout.strip()
 
 
-def _gpu_memory() -> dict[str, int]:
-    output = _run_nvidia_smi(
-        ["--query-gpu=uuid,memory.used", "--format=csv,noheader,nounits"]
-    )
-    values = {}
-    for line in output.splitlines():
-        uuid, memory = (part.strip() for part in line.split(",", 1))
-        values[uuid] = int(memory)
-    if GPU0_UUID not in values or GPU1_UUID not in values:
-        raise RuntimeError("expected B300 GPU0/GPU1 UUIDs are not both present")
-    return values
+def _gpu0_baseline_mib() -> int:
+    output = _run_nvidia_smi([f"--id={GPU0_UUID}", "--query-gpu=memory.used", "--format=csv,noheader,nounits"])
+    return int(output.splitlines()[0].strip())
 
 
-def _gpu_apps() -> dict[str, tuple[str, ...]]:
-    output = _run_nvidia_smi(
+def _gpu1_status() -> tuple[int, tuple[str, ...]]:
+    memory_output = _run_nvidia_smi([f"--id={GPU1_UUID}", "--query-gpu=memory.used", "--format=csv,noheader,nounits"])
+    app_output = _run_nvidia_smi(
         [
-            "--query-compute-apps=gpu_uuid,pid,process_name,used_memory",
+            f"--id={GPU1_UUID}",
+            "--query-compute-apps=pid,process_name,used_memory",
             "--format=csv,noheader,nounits",
         ]
     )
-    grouped: dict[str, list[str]] = {GPU0_UUID: [], GPU1_UUID: []}
-    for line in output.splitlines():
-        if not line.strip():
-            continue
-        uuid = line.split(",", 1)[0].strip()
-        if uuid in grouped:
-            grouped[uuid].append(line.strip())
-    return {key: tuple(value) for key, value in grouped.items()}
+    apps = tuple(line.strip() for line in app_output.splitlines() if line.strip())
+    return int(memory_output.splitlines()[0].strip()), apps
 
 
 def _terminate_group(process: subprocess.Popen, *, force: bool = False) -> None:
@@ -76,20 +64,14 @@ def main() -> int:
     args.log.parent.mkdir(parents=True, exist_ok=True)
     os.umask(0o077)
 
-    before_memory = _gpu_memory()
-    before_apps = _gpu_apps()
-    if before_memory[GPU1_UUID] != 0 or before_apps[GPU1_UUID]:
+    gpu0_baseline = _gpu0_baseline_mib()
+    gpu1_memory, gpu1_apps = _gpu1_status()
+    if gpu1_memory != 0 or gpu1_apps:
         raise RuntimeError("GPU1 is not idle; refusing to start")
-    print(
-        f"GPU0 baseline: memory_used_mib={before_memory[GPU0_UUID]} apps={before_apps[GPU0_UUID]}",
-        flush=True,
-    )
+    print(f"GPU0 baseline recorded once: memory_used_mib={gpu0_baseline}", flush=True)
     with args.log.open("a", encoding="utf-8") as log:
         os.chmod(args.log, 0o600)
-        log.write(
-            f"baseline gpu0_mib={before_memory[GPU0_UUID]} gpu0_apps={before_apps[GPU0_UUID]!r} "
-            f"gpu1_mib={before_memory[GPU1_UUID]}\n"
-        )
+        log.write(f"baseline gpu0_mib={gpu0_baseline} gpu1_mib={gpu1_memory} gpu1_apps={gpu1_apps!r}\n")
         log.flush()
 
         env = os.environ.copy()
@@ -104,9 +86,8 @@ def main() -> int:
                 _terminate_group(process)
         release_deadline = time.monotonic() + 60
         while time.monotonic() < release_deadline:
-            memory = _gpu_memory()
-            apps = _gpu_apps()
-            if memory[GPU1_UUID] == 0 and not apps[GPU1_UUID]:
+            memory, apps = _gpu1_status()
+            if memory == 0 and not apps:
                 print("GPU1 released; GPU0 was not used", flush=True)
                 if return_code != 0:
                     print(f"child exited with status {return_code}", flush=True)
