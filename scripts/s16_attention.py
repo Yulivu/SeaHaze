@@ -317,9 +317,10 @@ def _last_query_scores(query, key, mask, scaling):
 
     return (
         torch.matmul(
-            query.float()[:, :, -1:, :],
-            key.float().transpose(-1, -2),
+            query[:, :, -1:, :],
+            key.transpose(-1, -2),
         )
+        .float()
         * scaling
         + mask.float()[:, :, -1:, :]
     )[0, :, 0, :]
