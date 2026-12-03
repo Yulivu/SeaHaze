@@ -212,45 +212,26 @@ def _ratios(condition, rules, entries):
 def _attention_summary(record):
     if not record:
         return None
-    values = []
-    for layer in record.values():
-        for key in (
-            "old_before",
-            "new_before",
-            "other_before",
-            "old_after",
-            "new_after",
-            "other_after",
-        ):
-            values.extend(layer.get(key, []))
-    if not values:
-        return None
-    before = [
-        statistics.fmean(layer.get(key, [0.0]))
-        for layer in record.values()
-        for key in ("old_before", "new_before", "other_before")
-    ]
-    return {
-        "old_before": statistics.fmean(
-            layer["old_before"] for layer in record.values()
-        ),
-        "new_before": statistics.fmean(
-            layer["new_before"] for layer in record.values()
-        ),
-        "other_before": statistics.fmean(
-            layer["other_before"] for layer in record.values()
-        ),
-        "old_after": statistics.fmean(
-            layer["old_after"] for layer in record.values()
-        ),
-        "new_after": statistics.fmean(
-            layer["new_after"] for layer in record.values()
-        ),
-        "other_after": statistics.fmean(
-            layer["other_after"] for layer in record.values()
-        ),
-        "n": len(before),
-    }
+    keys = (
+        "old_before",
+        "new_before",
+        "other_before",
+        "old_after",
+        "new_after",
+        "other_after",
+    )
+    output = {}
+    for key in keys:
+        values = [
+            float(value)
+            for layer in record.values()
+            for value in layer.get(key, [])
+        ]
+        output[key] = statistics.fmean(values) if values else 0.0
+    output["n"] = max(
+        len(layer.get("old_before", [])) for layer in record.values()
+    )
+    return output
 
 
 def _generate_condition(
