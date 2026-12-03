@@ -288,6 +288,7 @@ def _capture_auto_full(
         prefix_out = model(
             input_ids=s16._ids_tensor(prepared["prefix_ids"]),
             use_cache=True,
+            logits_to_keep=1,
         )
         cache = prefix_out.past_key_values
         del prefix_out
@@ -296,6 +297,7 @@ def _capture_auto_full(
             input_ids=s16._ids_tensor(prepared["tail_ids"]),
             past_key_values=cache,
             use_cache=True,
+            logits_to_keep=1,
         )
         captured = {
             int(layer): values[:, -1:, :].clone()
