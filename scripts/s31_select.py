@@ -455,22 +455,28 @@ def run(args) -> int:
             for path in sorted(rows_dir.glob("*.json"))
         ]
         none = _summary(rows, items, "none")
+        vs_conditions = (
+            "VS-inf",
+            "VS-e4",
+            "VS-e2",
+            "VS-graded",
+        )
         settings = {
             condition: _summary(rows, items, condition)
-            for condition in ROUND1
-            if condition != "none"
+            for condition in vs_conditions
         }
         complexity = {
             "VS-inf": (0, 0),
             "VS-e4": (0, 1),
             "VS-e2": (0, 2),
             "VS-graded": (1, 0),
-            "CICM-extended-auto": (2, 0),
         }
         first = s31_version.selection_report(
             settings, none, complexity
         )
         r_star = first["selected"]
+        if r_star not in complexity:
+            raise ValueError(f"r* must be a VS condition, got {r_star}")
         second_results = {}
         for g in (2, 4):
             condition = f"{r_star}-g{g}"
