@@ -144,8 +144,12 @@ def run(args) -> int:
     )
     spans = json.loads(args.spans.read_text(encoding="utf-8"))
     none_rows = [
-        json.loads(path.read_text(encoding="utf-8"))
-        for path in sorted(args.none_rows.glob("*.json"))
+        row
+        for row in (
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted(args.none_rows.glob("*_none.json"))
+        )
+        if row["condition"] == "none"
     ]
     if len(none_rows) != len(items):
         raise ValueError("S32 none rows do not cover development set two")
