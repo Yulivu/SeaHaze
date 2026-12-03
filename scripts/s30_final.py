@@ -522,6 +522,18 @@ def run(args) -> int:
             json.loads(path.read_text(encoding="utf-8"))
             for path in sorted(rows_dir.glob("*.json"))
         ]
+        merged_path = args.out / "responses_private.jsonl"
+        with merged_path.open("w", encoding="utf-8") as handle:
+            os.chmod(handle.name, 0o600)
+            for row in rows:
+                handle.write(
+                    json.dumps(
+                        row,
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    )
+                    + "\n"
+                )
         rewrite_calls = [
             sum(
                 len(row.get("attempts_private", []))
