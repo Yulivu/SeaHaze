@@ -72,7 +72,12 @@ def _load_jsonl(path: Path):
 def _detections(path: Path):
     output = defaultdict(list)
     for row in _load_jsonl(path):
-        output[row["item_id"]].extend(row.get("detections_private", []))
+        for entry in row.get("detections_private", []):
+            normalized = dict(entry)
+            normalized.setdefault(
+                "rank", int(entry.get("target_rank", 999))
+            )
+            output[row["item_id"]].append(normalized)
     return dict(output)
 
 
