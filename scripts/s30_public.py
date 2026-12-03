@@ -190,7 +190,10 @@ def _summary(rows, dropped):
 def run(args) -> int:
     import torch
 
-    if os.environ.get("CUDA_VISIBLE_DEVICES") != "1":
+    if (
+        not args.summarize_only
+        and os.environ.get("CUDA_VISIBLE_DEVICES") != "1"
+    ):
         raise RuntimeError("S30 public run requires CUDA_VISIBLE_DEVICES=1")
     raw = list(s20.read_jsonl(args.data))
     dropped = Counter()

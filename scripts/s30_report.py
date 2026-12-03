@@ -415,8 +415,8 @@ def build(args):
             "",
             "Keep and hard-negative paired differences:",
             "",
-            "| Treatment | Reference | Keep difference | Hardneg difference |",
-            "|---|---|---:|---:|",
+            "| Treatment | Reference | Keep mean [95% CI] | Hardneg mean [95% CI] |",
+            "|---|---|---|---|",
         ]
     )
     for treatment in ("b1-auto", "D16n-conf0-auto"):
@@ -426,8 +426,9 @@ def build(args):
             if keep is None or hard is None:
                 continue
             lines.append(
-                f"| {treatment} | {reference} | {keep['mean']:+.4f} | "
-                f"{hard['mean']:+.4f} |"
+                f"| {treatment} | {reference} | "
+                f"{keep['mean']:+.4f} [{keep['ci_low']:+.4f}, {keep['ci_high']:+.4f}] | "
+                f"{hard['mean']:+.4f} [{hard['ci_low']:+.4f}, {hard['ci_high']:+.4f}] |"
             )
     lines.extend(
         [
