@@ -110,13 +110,13 @@ def _score_lookup(entries, rule):
 def _ratio_plan(name, rules, entries, s_hi):
     """Return per-rule ratios and g for a frozen VS/OURS setting."""
     finite = math.exp(2)
-    if name in {"VS-inf-auto", "OURS-inf"}:
+    if name in {"VS-inf", "VS-inf-auto", "OURS-inf"}:
         return [math.inf for _rule in rules], 1
-    if name == "OURS-e4":
+    if name in {"VS-e4", "OURS-e4"}:
         return [math.exp(4) for _rule in rules], 1
-    if name == "OURS-e2":
+    if name in {"VS-e2", "OURS-e2"}:
         return [finite for _rule in rules], 1
-    if name == "OURS-graded":
+    if name in {"VS-graded", "OURS-graded"}:
         return (
             [
                 math.inf
