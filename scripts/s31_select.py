@@ -119,10 +119,12 @@ def _enrich_spans(
         if path.exists()
         else {"spans": {}}
     )
-    if cached_spans is not None and not payload["spans"]:
+    if cached_spans is not None:
         source = json.loads(cached_spans.read_text(encoding="utf-8"))
-        if "spans" in source:
-            payload["spans"].update(source["spans"])
+        for item_id, targets in source.get("spans", {}).items():
+            current = payload["spans"].setdefault(item_id, {})
+            for target, value in targets.items():
+                current.setdefault(target, value)
     for index, item in enumerate(items, start=1):
         targets = sorted(
             {target for target, _update in detections[item["item_id"]]}
