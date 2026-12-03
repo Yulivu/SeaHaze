@@ -344,7 +344,16 @@ def _cicm_bias(
     return output
 
 
-def _decode_cicm(model, tokenizer, prepared, head_bias, eos, base_cache=None):
+def _decode_cicm(
+    model,
+    tokenizer,
+    prepared,
+    head_bias,
+    eos,
+    base_cache=None,
+    *,
+    last_only=True,
+):
     import torch
 
     cache = (
@@ -361,7 +370,8 @@ def _decode_cicm(model, tokenizer, prepared, head_bias, eos, base_cache=None):
                 past_key_values=cache,
                 use_cache=True,
             )
-            s16.CTX["head_bias"] = None
+            if last_only:
+                s16.CTX["head_bias"] = None
             for _step in range(MAX_NEW):
                 next_token = output.logits[0, -1].argmax().view(1, 1)
                 token_id = int(next_token.item())
