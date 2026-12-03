@@ -505,13 +505,14 @@ def _generate(
         raise ValueError(f"unknown S31 condition: {condition}")
     links = s31_version.substitution_links(rules, ratios)
     record = {}
+    active_g = ours_g if condition in {"OURS-auto", "OURS-given"} else 1
     ids, reply = s31_version.generate_with_version(
         model,
         tokenizer,
         base_cache,
         base,
         links,
-        g=ours_g if condition == "OURS-auto" else 1,
+        g=active_g,
         max_new=auto.MAX_NEW,
         eos=eos,
         record=record,
