@@ -356,6 +356,11 @@ def _decode_cicm(
 ):
     import torch
 
+    if not last_only:
+        head_bias = {
+            layer: torch.nn.functional.pad(values, (0, MAX_NEW))
+            for layer, values in head_bias.items()
+        }
     cache = (
         copy.deepcopy(base_cache)
         if base_cache is not None
