@@ -70,23 +70,3 @@ def test_last_query_output_matches_manual_last_row_bias():
 
     assert torch.allclose(actual[:, :, :-1], normal[:, :, :-1], atol=1e-6)
     assert torch.allclose(actual[:, :, -1:], last, atol=1e-6)
-
-
-def test_last_query_output_fast_matches_manual_last_row_bias():
-    torch.manual_seed(1)
-    query = torch.randn(1, 2, 1, 3)
-    key = torch.randn(1, 2, 4, 3)
-    value = torch.randn(1, 2, 4, 3)
-    mask = torch.zeros(1, 1, 1, 4)
-    head_bias = torch.randn(2, 4)
-    scaling = 3**-0.5
-
-    actual = s16_attention._last_query_output(
-        query, key, value, mask, head_bias, scaling, fast=True
-    )
-    scores = (query @ key.transpose(-1, -2)) * scaling
-    expected = torch.softmax(
-        scores + head_bias.view(1, 2, 1, 4), dim=-1
-    ) @ value
-
-    assert torch.allclose(actual, expected, atol=1e-6)

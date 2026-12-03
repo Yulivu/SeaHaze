@@ -43,7 +43,6 @@ SECTION2_CONDITIONS = {
 CTX: dict[str, Any] = {
     "bias": None,
     "head_bias": None,
-    "head_bias_fast": False,
     "capture_logit_spans": None,
     "logit_store": None,
     "capture": False,
@@ -327,7 +326,7 @@ def _last_query_scores(query, key, mask, scaling):
     )[0, :, 0, :]
 
 
-def _last_query_output(query, key, value, mask, head_bias, scaling, *, fast=False):
+def _last_query_output(query, key, value, mask, head_bias, scaling):
     """Keep normal SDPA gradients for prefix rows and bias only the last row."""
     import torch
     import torch.nn.functional as functional
@@ -346,25 +345,6 @@ def _last_query_output(query, key, value, mask, head_bias, scaling, *, fast=Fals
         )
     else:
         normal = None
-    if fast:
-        combined_mask = (
-            mask[:, :, -1:, :]
-            + head_bias.to(query.dtype).view(
-                1, head_bias.shape[0], 1, head_bias.shape[1]
-            )
-        ).to(query.dtype)
-        biased_last = functional.scaled_dot_product_attention(
-            query[:, :, -1:, :],
-            key,
-            value,
-            attn_mask=combined_mask,
-            dropout_p=dropout,
-            scale=scaling,
-            is_causal=False,
-        )
-        if normal is None:
-            return biased_last
-        return torch.cat((normal, biased_last), dim=2)
     scores = _last_query_scores(query, key, mask, scaling)
     scores = scores + head_bias.float()
     probabilities = torch.softmax(scores, dim=-1).to(value.dtype)
@@ -427,7 +407,6 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
             mask,
             head_bias,
             scaling,
-            fast=bool(CTX["head_bias_fast"]),
         )
         return output.transpose(1, 2).contiguous(), None
     if CTX["bias"] is not None:
@@ -653,7 +632,6 @@ def _reset_ctx():
     CTX.update(
         bias=None,
         head_bias=None,
-        head_bias_fast=False,
         capture_logit_spans=None,
         logit_store=None,
         capture=False,

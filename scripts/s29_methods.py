@@ -366,12 +366,7 @@ def _decode_cicm(
         if base_cache is not None
         else s21_core.read_prefix(model, prepared["prefix_ids"])
     )
-    s16.CTX.update(
-        head_bias=head_bias,
-        head_bias_fast=not last_only,
-        bias=None,
-        capture_logit_spans=None,
-    )
+    s16.CTX.update(head_bias=head_bias, bias=None, capture_logit_spans=None)
     ids = []
     try:
         with torch.inference_mode():
@@ -395,7 +390,6 @@ def _decode_cicm(
                 )
     finally:
         s16.CTX["head_bias"] = None
-        s16.CTX["head_bias_fast"] = False
     return ids, tokenizer.decode(ids, skip_special_tokens=True)
 
 
