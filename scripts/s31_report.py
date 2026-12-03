@@ -175,7 +175,6 @@ def build(args):
         for condition in MAIN_CONDITIONS
     }
     verdict = _verdict(rows, items, "OURS-auto")
-    ours = tables["OURS-auto"]
     lines = [
         "# Supplement 31: Version Substitution, Frozen Final Test",
         "",
