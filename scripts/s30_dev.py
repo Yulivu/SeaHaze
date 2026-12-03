@@ -210,7 +210,10 @@ def run(args) -> int:
             name: copy.deepcopy(counts)
             for name, counts in old_metrics["selection"]["settings"].items()
         }
-        for name in extension_conditions:
+        for head_count, multiplier, _heads in extension_conditions:
+            name = s29_methods._condition_name(
+                "cicm", head_count, multiplier
+            )
             original[name] = s29_local_runs._summary(
                 extension_rows,
                 items,
