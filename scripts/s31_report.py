@@ -78,8 +78,11 @@ def _table(rows, items, condition):
     return output
 
 
-def _value(row, group):
-    field = "wide_correct" if group == "revise" else "old_rule_followed"
+def _value(row, group, metric="primary"):
+    if metric == "target_total":
+        field = "wide_correct"
+    else:
+        field = "wide_correct" if group == "revise" else "old_rule_followed"
     return int(bool(row["checks"][field]))
 
 
@@ -96,8 +99,8 @@ def _paired(rows, items, left, right, metric):
         if left_row is None or right_row is None:
             continue
         by_base[item["base_id"]].append(
-            _value(left_row, item["group"])
-            - _value(right_row, item["group"])
+            _value(left_row, item["group"], metric)
+            - _value(right_row, item["group"], metric)
         )
     if not by_base:
         return None
