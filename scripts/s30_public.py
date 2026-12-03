@@ -167,6 +167,14 @@ def _summary(rows, dropped):
                 "correct": sum(
                     row["classification"] == "correct" for row in selected
                 ),
+                "old": sum(row["classification"] == "old" for row in selected),
+                "other_variable": sum(
+                    row["classification"] == "other-variable"
+                    for row in selected
+                ),
+                "other": sum(
+                    row["classification"] == "other" for row in selected
+                ),
             }
         output[condition] = {
             "n": len(values),
@@ -203,6 +211,31 @@ def run(args) -> int:
     ]
     if len(ranking) != head_count:
         raise ValueError("public CICM setting exceeds the frozen ranking")
+    if args.summarize_only:
+        rows = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted((args.out / "rows").glob("*.json"))
+        ]
+        if len(rows) != len(valid) * len(CONDITIONS):
+            raise ValueError(
+                f"expected {len(valid) * len(CONDITIONS)} public rows, got {len(rows)}"
+            )
+        report = {
+            "phase": "S30_public_cicm",
+            "selected": setting,
+            "summary": _summary(rows, dropped),
+            "metadata": {
+                "code_commit": s20.code_commit(),
+                "dataset_revision": args.revision,
+                "rows": len(rows),
+                "max_new_tokens": s26_cicm.MAX_NEW,
+                "summarize_only": True,
+                "processes": 0,
+            },
+        }
+        _save(args.out / "s30_public_metrics.json", report)
+        print(json.dumps(report, indent=2), flush=True)
+        return 0
     model, tokenizer, structure = f._load_runtime(args.model)
     eos = s16._eos_ids(model, tokenizer)
     full_layers = sorted(int(value) for value in s16.CTX["full_layers"])
@@ -339,6 +372,7 @@ def main() -> int:
     parser.add_argument("--head-selection", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--summarize-only", action="store_true")
     return run(parser.parse_args())
 
 

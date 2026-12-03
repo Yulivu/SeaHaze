@@ -46,6 +46,55 @@ def _load_rows(path: Path):
     }
 
 
+def _public_check(rows_dir: Path):
+    by_item = defaultdict(dict)
+    for path in sorted(rows_dir.glob("*.json")):
+        row = json.loads(path.read_text(encoding="utf-8"))
+        by_item[row["item_id"]][row["condition"]] = row
+    if not by_item:
+        raise ValueError("public rows directory is empty")
+    pairs = (
+        ("CICM-original", "none"),
+        ("remind-value", "none"),
+        ("remind-original", "none"),
+        ("CICM-original", "b1"),
+    )
+    output = {}
+    for left, right in pairs:
+        token_diff = 0
+        left_only_correct = 0
+        right_only_correct = 0
+        both_correct = 0
+        both_wrong = 0
+        for conditions in by_item.values():
+            if left not in conditions or right not in conditions:
+                continue
+            if (
+                conditions[left]["output_token_ids_private"]
+                != conditions[right]["output_token_ids_private"]
+            ):
+                token_diff += 1
+            left_ok = conditions[left]["classification"] == "correct"
+            right_ok = conditions[right]["classification"] == "correct"
+            if left_ok and right_ok:
+                both_correct += 1
+            elif left_ok:
+                left_only_correct += 1
+            elif right_ok:
+                right_only_correct += 1
+            else:
+                both_wrong += 1
+        output[f"{left} vs {right}"] = {
+            "items": len(by_item),
+            "output_differences": token_diff,
+            "left_only_correct": left_only_correct,
+            "right_only_correct": right_only_correct,
+            "both_correct": both_correct,
+            "both_wrong": both_wrong,
+        }
+    return output
+
+
 def _table(rows, items, condition):
     output = {}
     for group in GROUPS:
@@ -432,15 +481,34 @@ def build(args):
                 "Public correctness by overwritten-value count is in the metrics file",
                 "and is reproduced below from the aggregate payload:",
                 "",
-                "| Condition | k | Correct | N |",
-                "|---|---:|---:|---:|",
+                "| Condition | k | Correct | Old | Other variable | Other | N |",
+                "|---|---:|---:|---:|---:|---:|---:|",
             ]
         )
         for condition, value in public["summary"]["conditions"].items():
             for overwrite_count, result in value["by_k_overwrites"].items():
                 lines.append(
                     f"| {condition} | {overwrite_count} | {result['correct']} | "
-                    f"{result['n']} |"
+                    f"{result['old']} | {result['other_variable']} | "
+                    f"{result['other']} | {result['n']} |"
+                )
+        if args.public_rows is not None:
+            check = _public_check(args.public_rows)
+            lines.extend(
+                [
+                    "",
+                    "Consistency check on the public rows:",
+                    "",
+                    "| Comparison | Output differs | Left only correct | "
+                    "Right only correct | Both correct | Both wrong |",
+                    "|---|---:|---:|---:|---:|---:|",
+                ]
+            )
+            for name, value in check.items():
+                lines.append(
+                    f"| {name} | {value['output_differences']} | "
+                    f"{value['left_only_correct']} | {value['right_only_correct']} | "
+                    f"{value['both_correct']} | {value['both_wrong']} |"
                 )
     else:
         lines.extend(
@@ -481,6 +549,7 @@ def main() -> int:
     parser.add_argument("--final-rows", type=Path, required=True)
     parser.add_argument("--items", type=Path, required=True)
     parser.add_argument("--public", type=Path)
+    parser.add_argument("--public-rows", type=Path)
     parser.add_argument("--implementation-commit", required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
