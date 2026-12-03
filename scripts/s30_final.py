@@ -405,8 +405,8 @@ def run(args) -> int:
         rewrites_by_item, rewrite_rows = _rewrite_rows(
             model, tokenizer, items, detections, args.out
         )
-        replay_calls = []
-        replay_tokens = []
+        cost_dir = args.out / "item_costs"
+        cost_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         for item_index, item in enumerate(items):
             entries = detections.get(item["item_id"], [])
             expected = _conditions_for_item(item, entries)
@@ -449,6 +449,14 @@ def run(args) -> int:
                     s29_methods._capture_spans(base, rules),
                     prefix_cache=base_cache,
                 )
+            _save(
+                cost_dir / f"{item_index:03d}.json",
+                {
+                    "item_id": item["item_id"],
+                    "replay_calls": item_calls,
+                    "replay_generated_tokens": item_tokens,
+                },
+            )
             none_row = None
             for condition in expected:
                 if condition in existing:
@@ -503,8 +511,6 @@ def run(args) -> int:
                         none_row = row
                 _save(path, row)
                 existing[condition] = row
-            replay_calls.append(item_calls)
-            replay_tokens.append(item_tokens)
             del base_cache, base, drow, cicm_store
             if (item_index + 1) % 10 == 0 or item_index + 1 == len(items):
                 print(
@@ -521,6 +527,18 @@ def run(args) -> int:
         rows = [
             json.loads(path.read_text(encoding="utf-8"))
             for path in sorted(rows_dir.glob("*.json"))
+        ]
+        item_cost_rows = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted(cost_dir.glob("*.json"))
+        ]
+        if len(item_cost_rows) != len(items):
+            raise ValueError("S30 final run is missing item cost checkpoints")
+        replay_calls = [
+            int(row["replay_calls"]) for row in item_cost_rows
+        ]
+        replay_tokens = [
+            int(row["replay_generated_tokens"]) for row in item_cost_rows
         ]
         merged_path = args.out / "responses_private.jsonl"
         with merged_path.open("w", encoding="utf-8") as handle:
