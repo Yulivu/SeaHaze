@@ -105,12 +105,24 @@ def _detections(items, profiles, scores, out: Path):
     return kept, score_by_key, rank_by_key
 
 
-def _enrich_spans(model, tokenizer, items, detections, answer_heads, path: Path):
+def _enrich_spans(
+    model,
+    tokenizer,
+    items,
+    detections,
+    answer_heads,
+    path: Path,
+    cached_spans: Path | None = None,
+):
     payload = (
         json.loads(path.read_text(encoding="utf-8"))
         if path.exists()
         else {"spans": {}}
     )
+    if cached_spans is not None and not payload["spans"]:
+        source = json.loads(cached_spans.read_text(encoding="utf-8"))
+        if "spans" in source:
+            payload["spans"].update(source["spans"])
     for index, item in enumerate(items, start=1):
         targets = sorted(
             {target for target, _update in detections[item["item_id"]]}
@@ -346,6 +358,7 @@ def run(args) -> int:
         detections,
         answer_heads,
         args.out / "auto_spans.json",
+        args.auto_spans,
     )
     rows_dir = args.out / "rows"
     rows_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -617,6 +630,7 @@ def main() -> int:
     parser.add_argument("--section2-metrics", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--auto-spans", type=Path)
     return run(parser.parse_args())
 
 

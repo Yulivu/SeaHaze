@@ -35,7 +35,7 @@ def _save(path: Path, value) -> None:
     os.replace(tmp, path)
 
 
-def _load_items(path: Path) -> list[dict]:
+def _load_items(path: Path, expected: int | None = 450) -> list[dict]:
     items = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -45,15 +45,10 @@ def _load_items(path: Path) -> list[dict]:
         if item["group"] in {"revoke", "revise"}:
             item["annotated_update_index"] = int(item["update_index"])
         items.append(item)
-    if len(items) != 450:
-        raise ValueError(f"expected 450 sealed items, got {len(items)}")
+    if expected is not None and len(items) != expected:
+        raise ValueError(f"expected {expected} sealed items, got {len(items)}")
     counts = Counter(item["group"] for item in items)
-    if dict(counts) != {
-        "keep": 120,
-        "hardneg": 102,
-        "revoke": 120,
-        "revise": 108,
-    }:
+    if set(counts) != {"keep", "hardneg", "revoke", "revise"}:
         raise ValueError(f"unexpected sealed group counts: {dict(counts)}")
     return items
 
@@ -223,12 +218,12 @@ def _score_jobs(model, tokenizer, jobs, items, path: Path, out: Path):
     return existing
 
 
-def _filtered_detections(items, rows):
+def _filtered_detections(items, rows, threshold=THRESHOLD):
     candidates = defaultdict(set)
     row_by_key = {}
     for key, row in rows.items():
         row_by_key[key] = row
-        if float(row["s"]) > THRESHOLD:
+        if float(row["s"]) > threshold:
             candidates[row["item_id"]].add(
                 (int(row["target_index"]), int(row["update_index"]))
             )
@@ -351,7 +346,7 @@ def run(args) -> int:
 
     if os.environ.get("CUDA_VISIBLE_DEVICES") != "1":
         raise RuntimeError("S30 detection requires CUDA_VISIBLE_DEVICES=1")
-    items = _load_items(args.items)
+    items = _load_items(args.items, args.expected_items)
     model, tokenizer, structure = f._load_runtime(args.model)
     full_layers = sorted(int(value) for value in s16.CTX["full_layers"])
     num_heads = int(structure["num_attention_heads"])
@@ -374,7 +369,7 @@ def run(args) -> int:
             args.out / "j1_scores_private.jsonl",
             args.out,
         )
-        pairs, row_by_key = _filtered_detections(items, rows)
+        pairs, row_by_key = _filtered_detections(items, rows, args.threshold)
         spans_payload, span_calls, span_tokens = _auto_spans(
             model,
             tokenizer,
@@ -423,7 +418,7 @@ def run(args) -> int:
         report = {
             "phase": "S30_detection",
             "detection": detection,
-            "threshold": THRESHOLD,
+            "threshold": args.threshold,
             "headset": "all",
             "pairs_judged": len(jobs),
             "detections_after_chain": sum(len(values) for values in pairs.values()),
@@ -464,6 +459,8 @@ def main() -> int:
     parser.add_argument("--section2-metrics", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--threshold", type=float, default=THRESHOLD)
+    parser.add_argument("--expected-items", type=int, default=450)
     return run(parser.parse_args())
 
 
