@@ -43,6 +43,10 @@ SECTION2_CONDITIONS = {
 CTX: dict[str, Any] = {
     "bias": None,
     "head_bias": None,
+    "sub_links": None,
+    "sub_g": 1.0,
+    "sub_record": None,
+    "probe_links": None,
     "capture_logit_spans": None,
     "logit_store": None,
     "capture": False,
@@ -365,10 +369,16 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
     layer_idx = getattr(module, "layer_idx", CTX["module_layer_ids"].get(id(module)))
     is_target_layer = layer_idx in CTX["full_layers"]
     head_bias = CTX["head_bias"].get(layer_idx) if CTX["head_bias"] is not None and is_target_layer else None
+    sub_links = (
+        CTX["sub_links"]
+        if CTX["sub_links"] is not None and is_target_layer
+        else None
+    )
     need = is_target_layer and (
         CTX["bias"] is not None
         or CTX["capture"]
         or head_bias is not None
+        or sub_links is not None
         or CTX["capture_logit_spans"] is not None
     )
     if not need:
@@ -383,6 +393,62 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
 
     query_len, key_len = query.shape[-2], key.shape[-2]
     mask = _to_float_mask(attention_mask, query_len, key_len, query.device, query.dtype)
+    if sub_links is not None:
+        from scripts.s31_version import version_sub
+
+        repetitions = query.shape[1] // key.shape[1]
+        expanded_key = key.repeat_interleave(repetitions, dim=1)
+        expanded_value = value.repeat_interleave(repetitions, dim=1)
+        scaling = kwargs.get("scaling") or getattr(
+            module, "scaling", 1.0 / math.sqrt(query.shape[-1])
+        )
+        scores = (
+            torch.matmul(
+                query.float()[:, :, -1:, :],
+                expanded_key.float().transpose(-1, -2),
+            )
+            * scaling
+            + mask.float()[:, :, -1:, :]
+        )
+        probabilities = torch.softmax(scores, dim=-1)
+        substituted = version_sub(
+            probabilities,
+            sub_links,
+            r=float("inf"),
+            g=float(CTX["sub_g"]),
+        )
+        if CTX["sub_record"] is not None:
+            record = CTX["sub_record"].setdefault(int(layer_idx), {})
+            for link in sub_links:
+                before_old = probabilities[..., link["old"]].sum(-1).mean().item()
+                before_new = probabilities[..., link["new"]].sum(-1).mean().item()
+                after_old = substituted[..., link["old"]].sum(-1).mean().item()
+                after_new = substituted[..., link["new"]].sum(-1).mean().item()
+                record.setdefault("old_before", []).append(before_old)
+                record.setdefault("new_before", []).append(before_new)
+                record.setdefault("other_before", []).append(
+                    1 - before_old - before_new
+                )
+                record.setdefault("old_after", []).append(after_old)
+                record.setdefault("new_after", []).append(after_new)
+                record.setdefault("other_after", []).append(
+                    1 - after_old - after_new
+                )
+        biased_last = torch.matmul(
+            substituted.to(value.dtype), expanded_value
+        )
+        if query_len > 1:
+            normal = torch.nn.functional.scaled_dot_product_attention(
+                query[:, :, :-1, :],
+                expanded_key,
+                expanded_value,
+                attn_mask=mask[:, :, :-1, :],
+                dropout_p=0.0,
+                scale=scaling,
+                is_causal=False,
+            )
+            biased_last = torch.cat((normal, biased_last), dim=2)
+        return biased_last.transpose(1, 2).contiguous(), None
     if head_bias is not None:
         if (
             head_bias.ndim != 2
@@ -408,6 +474,39 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
             head_bias,
             scaling,
         )
+        if CTX["probe_links"] is not None and CTX["sub_record"] is not None:
+            probe_scores = (
+                torch.matmul(
+                    query[:, :, -1:, :],
+                    expanded_key.transpose(-1, -2),
+                ).float()
+                * scaling
+                + mask.float()[:, :, -1:, :]
+            )
+            before = torch.softmax(probe_scores, dim=-1)
+            after = torch.softmax(
+                probe_scores
+                + head_bias.to(probe_scores.dtype).view(
+                    1, head_bias.shape[0], 1, head_bias.shape[1]
+                ),
+                dim=-1,
+            )
+            record = CTX["sub_record"].setdefault(int(layer_idx), {})
+            for link in CTX["probe_links"]:
+                old_value = before[..., link["old"]].sum(-1).mean().item()
+                new_value = before[..., link["new"]].sum(-1).mean().item()
+                old_after = after[..., link["old"]].sum(-1).mean().item()
+                new_after = after[..., link["new"]].sum(-1).mean().item()
+                record.setdefault("old_before", []).append(old_value)
+                record.setdefault("new_before", []).append(new_value)
+                record.setdefault("other_before", []).append(
+                    1 - old_value - new_value
+                )
+                record.setdefault("old_after", []).append(old_after)
+                record.setdefault("new_after", []).append(new_after)
+                record.setdefault("other_after", []).append(
+                    1 - old_after - new_after
+                )
         return output.transpose(1, 2).contiguous(), None
     if CTX["bias"] is not None:
         bias = CTX["bias"]
@@ -632,6 +731,10 @@ def _reset_ctx():
     CTX.update(
         bias=None,
         head_bias=None,
+        sub_links=None,
+        sub_g=1.0,
+        sub_record=None,
+        probe_links=None,
         capture_logit_spans=None,
         logit_store=None,
         capture=False,

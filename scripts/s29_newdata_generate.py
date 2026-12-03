@@ -52,13 +52,14 @@ def _render(tokenizer, messages: list[dict[str, str]]) -> str:
 def _make_llm(model: str):
     from vllm import LLM
 
+    memory_fraction = float(os.environ.get("SEAHZ_VLLM_MEM", "0.65"))
     kwargs = {
         "model": model,
         "tokenizer": model,
         "dtype": "bfloat16",
         "trust_remote_code": True,
         "max_model_len": 40_960,
-        "gpu_memory_utilization": 0.65,
+        "gpu_memory_utilization": memory_fraction,
         "disable_log_stats": True,
     }
     try:
