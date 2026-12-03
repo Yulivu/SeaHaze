@@ -154,3 +154,7 @@ def main() -> int:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     return run(parser.parse_args())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
