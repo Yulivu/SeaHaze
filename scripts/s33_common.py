@@ -176,6 +176,12 @@ def paired_checks(rows, left: str, right: str, metric: str):
             continue
         if left_row["group"] not in groups:
             continue
+        query_kind = left_row.get("query_kind")
+        if metric in {"target_total", "target_correct"} and query_kind is not None:
+            if not str(query_kind).startswith("target"):
+                continue
+        if metric == "keep" and query_kind is not None and query_kind != "keep":
+            continue
         right_row = rows.get((left_row["item_id"], right))
         if right_row is None:
             continue

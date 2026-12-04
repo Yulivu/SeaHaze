@@ -83,6 +83,7 @@ def test_paired_checks_supports_multi_rule_fields():
             "item_id": "a",
             "base_id": "A",
             "group": "revise",
+            "query_kind": "target-1",
             "checks": {"target_correct": True},
         },
         ("a", "right"): {
@@ -90,6 +91,7 @@ def test_paired_checks_supports_multi_rule_fields():
             "item_id": "a",
             "base_id": "A",
             "group": "revise",
+            "query_kind": "target-1",
             "checks": {"target_correct": False},
         },
     }
