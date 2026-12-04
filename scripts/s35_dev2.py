@@ -115,6 +115,16 @@ def run(args) -> int:
         items, profiles, scores, args.out
     )
     spans = json.loads(args.spans.read_text(encoding="utf-8"))
+    missing_spans = [
+        (item_id, target)
+        for item_id, pairs in detections.items()
+        for target, _update in pairs
+        if str(target) not in spans["spans"].get(item_id, {})
+    ]
+    if missing_spans:
+        raise ValueError(
+            f"auto spans are missing for {len(missing_spans)} detected pairs"
+        )
     none_rows, none_by_item = _none_rows(args.none_rows)
     missing_none = {item["item_id"] for item in items} - none_by_item.keys()
     if missing_none:
