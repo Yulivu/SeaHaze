@@ -198,7 +198,7 @@ def run(args) -> int:
                             "query_kind": query_kind,
                             "condition": condition,
                             "checks": f._checks(
-                                record, prepared_rules, keep, query_kind, reply
+                                record, rules, keep, query_kind, reply
                             ),
                             "output_token_ids_private": ids,
                             "reply_private": reply,
