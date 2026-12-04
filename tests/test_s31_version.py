@@ -81,3 +81,89 @@ def test_changed_rows_have_ratio_and_unit_sum():
     new_share = rows[:, new].sum(-1)
     assert torch.allclose(new_share / old_share, torch.full_like(new_share, ratio), atol=1e-4)
     assert torch.allclose(rows.sum(-1), torch.ones_like(new_share), atol=1e-5)
+
+
+def test_vs_p_matches_vs_when_user_mask_is_empty():
+    _logits, att, old, new = _row(17)
+    link = [{"old": old, "new": new}]
+    vs = s31_version.version_sub(att, link, r=math.inf, g=16)
+    vs_p = s31_version.version_sub_protected(
+        att,
+        link,
+        r=math.inf,
+        g=16,
+        user_mask=torch.zeros(att.shape[-1], dtype=torch.bool),
+    )
+    assert torch.allclose(vs_p, vs, atol=1e-5)
+
+
+def test_vs_p_matches_vs_when_g_is_one():
+    _logits, att, old, new = _row(19)
+    mask = torch.tensor(
+        [True, True, False, False, True, False, False, True,
+         False, False, True, False, True, False, True, False]
+    )
+    link = [{"old": old, "new": new}]
+    vs = s31_version.version_sub(att, link, r=math.exp(4), g=1)
+    vs_p = s31_version.version_sub_protected(
+        att, link, r=math.exp(4), g=1, user_mask=mask
+    )
+    assert torch.allclose(vs_p, vs, atol=1e-5)
+
+
+def test_vs_p_keeps_user_tokens_unchanged_on_changed_rows():
+    _logits, att, old, new = _row(23)
+    mask = torch.tensor(
+        [True, False, True, False, True, True, False, False,
+         False, True, False, False, True, False, True, False]
+    )
+    out = s31_version.version_sub_protected(
+        att,
+        [{"old": old, "new": new}],
+        r=math.inf,
+        g=16,
+        user_mask=mask,
+    )
+    changed = torch.any((out - att).abs() > 1e-7, dim=-1)
+    assert changed.any()
+    fixed = mask.clone()
+    fixed[old] = False
+    fixed[new] = False
+    assert torch.equal(out[..., fixed], att[..., fixed])
+
+
+def test_vs_p_rows_sum_to_one():
+    _logits, att, old, new = _row(29)
+    mask = torch.tensor(
+        [True, False, True, False, False, True, False, False,
+         True, False, False, True, False, True, False, False]
+    )
+    out = s31_version.version_sub_protected(
+        att,
+        [{"old": old, "new": new}],
+        r=math.exp(4),
+        g=16,
+        user_mask=mask,
+    )
+    assert torch.allclose(out.sum(-1), torch.ones_like(out.sum(-1)), atol=1e-5)
+
+
+def test_user_mask_uses_only_user_content_spans():
+    prepared = {
+        "full_ids": list(range(12)),
+        "messages": [
+            {"role": "system", "content": "system"},
+            {"role": "user", "content": "first user"},
+            {"role": "assistant", "content": "reply"},
+            {"role": "user", "content": "last user"},
+        ],
+        "message_token_spans": [(0, 2), (2, 5), (5, 7), (7, 10)],
+    }
+    mask = s31_version.user_mask_for_prepared(prepared)
+    assert torch.equal(
+        mask,
+        torch.tensor(
+            [False, False, True, True, True, False, False, True, True, True,
+             False, False]
+        ),
+    )

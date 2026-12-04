@@ -46,6 +46,8 @@ CTX: dict[str, Any] = {
     "sub_links": None,
     "sub_g": 1.0,
     "sub_record": None,
+    "sub_user_mask": None,
+    "sub_record_user_mask": None,
     "probe_links": None,
     "capture_logit_spans": None,
     "logit_store": None,
@@ -411,11 +413,33 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
             + mask.float()[:, :, -1:, :]
         )
         probabilities = torch.softmax(scores, dim=-1)
+        user_mask = CTX["sub_user_mask"]
+        if user_mask is not None:
+            user_mask = torch.as_tensor(
+                user_mask, dtype=torch.bool, device=query.device
+            )
+            if user_mask.numel() < key_len:
+                user_mask = torch.nn.functional.pad(
+                    user_mask, (0, key_len - user_mask.numel())
+                )
+            user_mask = user_mask[:key_len]
+        record_user_mask = CTX["sub_record_user_mask"]
+        if record_user_mask is not None:
+            record_user_mask = torch.as_tensor(
+                record_user_mask, dtype=torch.bool, device=query.device
+            )
+            if record_user_mask.numel() < key_len:
+                record_user_mask = torch.nn.functional.pad(
+                    record_user_mask,
+                    (0, key_len - record_user_mask.numel()),
+                )
+            record_user_mask = record_user_mask[:key_len]
         substituted = version_sub(
             probabilities,
             sub_links,
             r=float("inf"),
             g=float(CTX["sub_g"]),
+            user_mask=user_mask,
         )
         if CTX["sub_record"] is not None:
             record = CTX["sub_record"].setdefault(int(layer_idx), {})
@@ -434,6 +458,24 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
                 record.setdefault("other_after", []).append(
                     1 - after_old - after_new
                 )
+                if record_user_mask is not None:
+                    user_extra = record_user_mask.clone()
+                    user_extra[link["old"]] = False
+                    user_extra[link["new"]] = False
+                    before_user = (
+                        probabilities[..., user_extra].sum(-1).mean().item()
+                    )
+                    after_user = (
+                        substituted[..., user_extra].sum(-1).mean().item()
+                    )
+                    record.setdefault("user_before", []).append(before_user)
+                    record.setdefault("user_after", []).append(after_user)
+                    record.setdefault("rest_before", []).append(
+                        1 - before_old - before_new - before_user
+                    )
+                    record.setdefault("rest_after", []).append(
+                        1 - after_old - after_new - after_user
+                    )
         biased_last = torch.matmul(
             substituted.to(value.dtype), expanded_value
         )
@@ -734,6 +776,8 @@ def _reset_ctx():
         sub_links=None,
         sub_g=1.0,
         sub_record=None,
+        sub_user_mask=None,
+        sub_record_user_mask=None,
         probe_links=None,
         capture_logit_spans=None,
         logit_store=None,

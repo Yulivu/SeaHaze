@@ -10,9 +10,15 @@ import torch
 from scripts import s16_attention as s16
 
 
-def version_sub(att, links, r, g):
-    """Replace old-value attention mass with new-value mass without changing S."""
+def version_sub(att, links, r, g, user_mask=None):
+    """Replace old-value attention mass, optionally keeping user tokens fixed."""
     out = att.clone()
+    if user_mask is not None:
+        user_mask = torch.as_tensor(user_mask, dtype=torch.bool, device=att.device)
+        if user_mask.ndim != 1 or user_mask.numel() != att.shape[-1]:
+            raise ValueError("user mask must match the attention key length")
+        if not bool(user_mask.any().item()):
+            user_mask = None
     for link in links:
         old = link["old"]
         new = link["new"]
@@ -34,10 +40,22 @@ def version_sub(att, links, r, g):
         else:
             new_share = scaled * ratio / (1 + ratio)
         old_share = scaled - new_share
-        untouched = out * ((1 - scaled) / (1 - total).clamp_min(1e-30))
-        untouched[..., new] = out[..., new] * (
-            new_share / a_new.clamp_min(1e-30)
-        )
+        if user_mask is None:
+            untouched = out * ((1 - scaled) / (1 - total).clamp_min(1e-30))
+            rest_scale = None
+        else:
+            rest = ~user_mask
+            rest[old] = False
+            rest[new] = False
+            a_rest = out[..., rest].sum(-1, keepdim=True)
+            extra = (scaled - total).clamp_min(0)
+            taken = torch.minimum(extra, 0.9 * a_rest)
+            scaled = total + taken
+            rest_scale = (a_rest - taken) / a_rest.clamp_min(1e-30)
+            new_share = scaled * ratio / (1 + ratio)
+            old_share = scaled - new_share
+            untouched = out.clone()
+            untouched[..., rest] = out[..., rest] * rest_scale
         untouched[..., new] = out[..., new] * (
             new_share / a_new.clamp_min(1e-30)
         )
@@ -46,6 +64,29 @@ def version_sub(att, links, r, g):
         )
         out = torch.where(violated, untouched, out)
     return out
+
+
+def version_sub_protected(att, links, r, g, user_mask):
+    """VS-P: take amplification mass only from non-user tokens."""
+    return version_sub(att, links, r, g, user_mask=user_mask)
+
+
+def user_mask_for_prepared(prepared, length=None, *, device="cpu"):
+    """Map rendered user-message content spans to a key-position mask."""
+    total = int(len(prepared["full_ids"]) if length is None else length)
+    mask = torch.zeros(total, dtype=torch.bool, device=device)
+    for message, (start, end) in zip(
+        prepared["messages"],
+        prepared["message_token_spans"],
+        strict=True,
+    ):
+        if message["role"] != "user":
+            continue
+        start, end = int(start), int(end)
+        if not 0 <= start < end <= total:
+            raise ValueError("user token span falls outside the attention keys")
+        mask[start:end] = True
+    return mask
 
 
 def _indices(values):
@@ -140,6 +181,8 @@ def generate_with_version(
     max_new,
     eos,
     record=None,
+    user_mask=None,
+    record_user_mask=None,
 ):
     """Greedy decode with substitution applied at every answer position."""
     import copy
@@ -150,6 +193,10 @@ def generate_with_version(
         sub_links=links,
         sub_g=float(g),
         sub_record=record,
+        sub_user_mask=user_mask,
+        sub_record_user_mask=(
+            user_mask if record_user_mask is None else record_user_mask
+        ),
     )
     with torch.inference_mode():
         try:
@@ -173,7 +220,13 @@ def generate_with_version(
                     use_cache=True,
                 )
         finally:
-            s16.CTX.update(sub_links=None, sub_g=1.0, sub_record=None)
+            s16.CTX.update(
+                sub_links=None,
+                sub_g=1.0,
+                sub_record=None,
+                sub_user_mask=None,
+                sub_record_user_mask=None,
+            )
     return ids, tokenizer.decode(ids, skip_special_tokens=True)
 
 
