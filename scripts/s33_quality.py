@@ -276,6 +276,8 @@ def run(args) -> int:
     if os.environ.get("CUDA_VISIBLE_DEVICES") != "1":
         raise RuntimeError("S33 quality run requires CUDA_VISIBLE_DEVICES=1")
     items = s33_common.load_sealed_items(args.items, args.expected_items)
+    if args.limit:
+        items = items[: args.limit]
     detections = s33_common.load_detections(args.detections)
     freeze = json.loads(args.freeze.read_text(encoding="utf-8"))
     if freeze.get("version") != "method-freeze-v3":
@@ -429,6 +431,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--items", type=Path, required=True)
     parser.add_argument("--expected-items", type=int, default=446)
+    parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--detections", type=Path, required=True)
     parser.add_argument("--freeze", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
