@@ -83,6 +83,8 @@ def user_mask_for_prepared(prepared, length=None, *, device="cpu"):
         if message["role"] != "user":
             continue
         start, end = int(start), int(end)
+        if start == end:
+            continue
         if not 0 <= start < end <= total:
             raise ValueError("user token span falls outside the attention keys")
         mask[start:end] = True

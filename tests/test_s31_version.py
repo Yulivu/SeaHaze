@@ -167,3 +167,21 @@ def test_user_mask_uses_only_user_content_spans():
              False, False]
         ),
     )
+
+
+def test_user_mask_skips_empty_user_content():
+    prepared = {
+        "full_ids": list(range(6)),
+        "messages": [
+            {"role": "system", "content": "system"},
+            {"role": "user", "content": ""},
+            {"role": "assistant", "content": "reply"},
+            {"role": "user", "content": "query"},
+        ],
+        "message_token_spans": [(0, 1), (0, 0), (1, 3), (3, 5)],
+    }
+    mask = s31_version.user_mask_for_prepared(prepared)
+    assert torch.equal(
+        mask,
+        torch.tensor([False, False, False, True, True, False]),
+    )
