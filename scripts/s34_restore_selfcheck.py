@@ -51,6 +51,64 @@ def _stored_rows(path: Path):
     return output
 
 
+def _comparison_rows(rows, stored_none, stored_vsp):
+    stored = {}
+    for (item_id, condition), row in stored_none.items():
+        if condition == "none":
+            stored[(item_id, "none")] = row
+    for (item_id, condition), row in stored_vsp.items():
+        if condition == "VS-P":
+            stored[(item_id, "VS-P")] = row
+    comparison = {}
+    for condition in ("none", "VS-P"):
+        condition_rows = [row for row in rows if row["condition"] == condition]
+        matches = sum(
+            row["checks"] == stored[(row["item_id"], condition)]["checks"]
+            for row in condition_rows
+        )
+        comparison[condition] = {
+            "matched": matches,
+            "total": len(condition_rows),
+            "proportion": matches / len(condition_rows),
+        }
+    return comparison
+
+
+def _report(selected, rows, stored_none, stored_vsp, args, elapsed, structure):
+    comparison = _comparison_rows(rows, stored_none, stored_vsp)
+    total_matches = sum(value["matched"] for value in comparison.values())
+    return {
+        "phase": "S34_restore_selfcheck",
+        "seed": SEED,
+        "per_group": PER_GROUP,
+        "selected_items": len(selected),
+        "rows": len(rows),
+        "group_counts": {
+            group: sum(item["group"] == group for item in selected)
+            for group in GROUPS
+        },
+        "comparison": comparison,
+        "overall": {
+            "matched": total_matches,
+            "total": len(rows),
+            "proportion": total_matches / len(rows),
+        },
+        "metadata": {
+            "code_commit": args.code_commit,
+            "model": str(args.model),
+            "gpu": "GPU1",
+            "batch_size": 1,
+            "greedy": True,
+            "dtype": "bfloat16",
+            "max_new_tokens": MAX_NEW,
+            "elapsed_seconds": elapsed,
+            "structure": structure,
+            "processes": 1,
+            "summarized_existing_rows": bool(args.summarize_only),
+        },
+    }
+
+
 def _plain(model, tokenizer, base, cache, eos):
     ids, reply = s30_final._run_link(
         model, tokenizer, base, cache, eos, None, []
@@ -83,13 +141,35 @@ def run(args) -> int:
         items, profiles, scores, args.out
     )
     spans = json.loads(args.spans.read_text(encoding="utf-8"))
-    stored = _stored_rows(args.stored_rows)
-
-    model, tokenizer, structure = f._load_runtime(args.model)
-    eos = s16._eos_ids(model, tokenizer)
+    stored_none = _stored_rows(args.stored_none)
+    stored_vsp = _stored_rows(args.stored_vsp)
     rows_dir = args.out / "rows"
     rows_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     started = time.monotonic()
+    existing = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(rows_dir.glob("*.json"))
+    ]
+    if args.summarize_only or len(existing) == len(selected) * 2:
+        if len(existing) != len(selected) * 2:
+            raise ValueError(
+                f"expected {len(selected) * 2} existing rows, got {len(existing)}"
+            )
+        report = _report(
+            selected,
+            existing,
+            stored_none,
+            stored_vsp,
+            args,
+            time.monotonic() - started,
+            None,
+        )
+        s33_common.save_json(args.out / "s34_restore_selfcheck.json", report)
+        print(json.dumps(report, indent=2), flush=True)
+        return 0
+
+    model, tokenizer, structure = f._load_runtime(args.model)
+    eos = s16._eos_ids(model, tokenizer)
     try:
         for index, item in enumerate(selected, start=1):
             entries = s31_select._entries(
@@ -160,49 +240,15 @@ def run(args) -> int:
         ]
         if len(rows) != len(selected) * 2:
             raise ValueError(f"expected 40 self-check rows, got {len(rows)}")
-        comparison = {}
-        for condition in ("none", "VS-P"):
-            condition_rows = [row for row in rows if row["condition"] == condition]
-            matches = sum(
-                row["checks"]
-                == stored[(row["item_id"], condition)]["checks"]
-                for row in condition_rows
-            )
-            comparison[condition] = {
-                "matched": matches,
-                "total": len(condition_rows),
-                "proportion": matches / len(condition_rows),
-            }
-        total_matches = sum(value["matched"] for value in comparison.values())
-        report = {
-            "phase": "S34_restore_selfcheck",
-            "seed": SEED,
-            "per_group": PER_GROUP,
-            "selected_items": len(selected),
-            "rows": len(rows),
-            "group_counts": {
-                group: sum(item["group"] == group for item in selected)
-                for group in GROUPS
-            },
-            "comparison": comparison,
-            "overall": {
-                "matched": total_matches,
-                "total": len(rows),
-                "proportion": total_matches / len(rows),
-            },
-            "metadata": {
-                "code_commit": args.code_commit,
-                "model": str(args.model),
-                "gpu": "GPU1",
-                "batch_size": 1,
-                "greedy": True,
-                "dtype": "bfloat16",
-                "max_new_tokens": MAX_NEW,
-                "elapsed_seconds": time.monotonic() - started,
-                "structure": structure,
-                "processes": 1,
-            },
-        }
+        report = _report(
+            selected,
+            rows,
+            stored_none,
+            stored_vsp,
+            args,
+            time.monotonic() - started,
+            structure,
+        )
         s33_common.save_json(args.out / "s34_restore_selfcheck.json", report)
         print(json.dumps(report, indent=2), flush=True)
         return 0
@@ -219,10 +265,12 @@ def main() -> int:
     parser.add_argument("--profiles", type=Path, required=True)
     parser.add_argument("--scores", type=Path, required=True)
     parser.add_argument("--spans", type=Path, required=True)
-    parser.add_argument("--stored-rows", type=Path, required=True)
+    parser.add_argument("--stored-none", type=Path, required=True)
+    parser.add_argument("--stored-vsp", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--code-commit", required=True)
+    parser.add_argument("--summarize-only", action="store_true")
     return run(parser.parse_args())
 
 

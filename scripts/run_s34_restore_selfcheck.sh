@@ -8,7 +8,8 @@ ITEMS=/data/yuli/runs/s29/newdata-sealed-v1/s29_items-v1.jsonl
 PROFILES=/data/yuli/runs/s30/final/profiles
 SCORES=/data/yuli/runs/s30/final/j1_scores_private.jsonl
 SPANS=/data/yuli/runs/s31/selection/auto_spans.json
-STORED_ROWS=/data/yuli/runs/s35/dev2/rows
+STORED_NONE=/data/yuli/runs/s31/selection/rows
+STORED_VSP=/data/yuli/runs/s35/dev2/rows
 OUT=/data/yuli/runs/s34/restore-selfcheck
 CODE_COMMIT=${S34_CODE_COMMIT:-$(git -C "$ROOT" rev-parse HEAD)}
 
@@ -23,7 +24,8 @@ if [[ ! -f "$OUT/s34_restore_selfcheck.json" ]]; then
     --profiles "$PROFILES" \
     --scores "$SCORES" \
     --spans "$SPANS" \
-    --stored-rows "$STORED_ROWS" \
+    --stored-none "$STORED_NONE" \
+    --stored-vsp "$STORED_VSP" \
     --model "$MODEL" \
     --out "$OUT" \
     --code-commit "$CODE_COMMIT"
