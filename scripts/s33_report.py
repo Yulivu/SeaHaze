@@ -58,6 +58,15 @@ def build(args):
     quality_target = s33_common.paired_checks(
         quality_rows, "OURS-auto", "CICM-extended-auto", "target_total"
     )
+    detected_quality_rows = {
+        key: row for key, row in quality_rows.items() if bool(row["detected"])
+    }
+    quality_target_detected = s33_common.paired_checks(
+        detected_quality_rows,
+        "OURS-auto",
+        "CICM-extended-auto",
+        "target_total",
+    )
     def detected(row):
         return bool(row["detected"])
     quality_pairs = {
@@ -211,6 +220,10 @@ def build(args):
     lines.append(
         f"| all | Target total (higher) | {_fmt(quality_target)} |"
     )
+    lines.append(
+        "| detected | Target total (higher) | "
+        f"{_fmt(quality_target_detected)} |"
+    )
     lines.extend(
         [
             "",
@@ -246,7 +259,14 @@ def build(args):
             "- No public-data, new-method, prompt, threshold, or condition-definition change was made.",
         ]
     )
-    payload = {"verdict": verdict, "pairs": quality_pairs}
+    payload = {
+        "verdict": verdict,
+        "pairs": quality_pairs,
+        "target_total": {
+            "all": quality_target,
+            "detected": quality_target_detected,
+        },
+    }
     args.verdict_out.write_text(
         json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
