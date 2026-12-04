@@ -74,7 +74,16 @@ def _comparison_rows(rows, stored_none, stored_vsp):
     return comparison
 
 
-def _report(selected, rows, stored_none, stored_vsp, args, elapsed, structure):
+def _report(
+    selected,
+    rows,
+    stored_none,
+    stored_vsp,
+    args,
+    elapsed,
+    structure,
+    summarized_existing,
+):
     comparison = _comparison_rows(rows, stored_none, stored_vsp)
     total_matches = sum(value["matched"] for value in comparison.values())
     return {
@@ -104,7 +113,7 @@ def _report(selected, rows, stored_none, stored_vsp, args, elapsed, structure):
             "elapsed_seconds": elapsed,
             "structure": structure,
             "processes": 1,
-            "summarized_existing_rows": bool(args.summarize_only),
+            "summarized_existing_rows": bool(summarized_existing),
         },
     }
 
@@ -163,6 +172,7 @@ def run(args) -> int:
             args,
             time.monotonic() - started,
             None,
+            True,
         )
         s33_common.save_json(args.out / "s34_restore_selfcheck.json", report)
         print(json.dumps(report, indent=2), flush=True)
@@ -248,6 +258,7 @@ def run(args) -> int:
             args,
             time.monotonic() - started,
             structure,
+            False,
         )
         s33_common.save_json(args.out / "s34_restore_selfcheck.json", report)
         print(json.dumps(report, indent=2), flush=True)
