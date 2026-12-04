@@ -229,7 +229,9 @@ def build(args):
             "",
             "## Provenance And Deviations",
             "",
-            f"- Evaluation implementation: `{args.code_commit}`.",
+            f"- Section 2 execution: `{multi_metrics['metadata']['code_commit']}`.",
+            f"- Section 1 execution: `{quality_metrics['metadata']['code_commit']}`.",
+            f"- Report implementation: `{args.code_commit}`.",
             f"- Frozen method: `{multi_metrics['metadata']['frozen_commit']}`; "
             "D-1 at -2.0; OURS = VS-e4 with r=e^4 and g=16.",
             "- Model: Qwen3.8-27B on GPU1; batch size 1; greedy; bf16; one process.",
