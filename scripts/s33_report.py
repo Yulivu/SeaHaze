@@ -249,6 +249,13 @@ def build(args):
             "D-1 at -2.0; OURS = VS-e4 with r=e^4 and g=16.",
             "- Model: Qwen3.8-27B on GPU1; batch size 1; greedy; bf16; one process.",
             "- Sections 2 and 1 used separate same-run blocks; no setting was selected or changed.",
+            "- Section 2 `none` attention was collected in a separate GPU1 "
+            "sidecar over the same 201 items; the other attention values came "
+            "from the four-condition run.",
+            "- The first five-item Section 1 smoke hit the shared prefix "
+            "preparer's 64-token minimum for the short yes/no prompt. The "
+            "evaluator used a direct short-prompt prefix path instead; the "
+            "judge text, metrics, conditions, and thresholds were unchanged.",
             "- Neutral NLL uses the last two non-rule dialogue rounds and the "
             "evaluation query after removing rule, update and mention pairs.",
             "- The coherence judge keeps the taskbook instruction verbatim as "
