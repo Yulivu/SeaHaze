@@ -99,3 +99,21 @@ def test_paired_checks_supports_multi_rule_fields():
     assert value is not None
     assert value["mean"] == 1.0
 
+
+def test_simple_prepare_is_self_contained():
+    class Tokenizer:
+        def apply_chat_template(self, messages, **kwargs):
+            assert messages and kwargs["tokenize"] is False
+            return "prompt"
+
+        def __call__(self, text, add_special_tokens=False):
+            assert not add_special_tokens
+            return {"input_ids": [1, 2, 3]}
+
+    prepared = s33_quality.simple_prepare(
+        Tokenizer(), [{"role": "user", "content": "prompt"}]
+    )
+    assert prepared["full_ids"] == [1, 2, 3]
+    assert prepared["prefix_ids"] == [1, 2]
+    assert prepared["tail_ids"] == [3]
+

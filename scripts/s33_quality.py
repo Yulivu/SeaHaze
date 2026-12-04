@@ -66,6 +66,24 @@ def neutral_messages(item):
     return [*system, *history, query]
 
 
+def simple_prepare(tokenizer, messages):
+    rendered = s16._render_chat(
+        tokenizer,
+        messages,
+        add_generation_prompt=True,
+        preserve_thinking=False,
+    )
+    ids = [int(value) for value in tokenizer(rendered, add_special_tokens=False)["input_ids"]]
+    if not ids:
+        raise ValueError("rendered scoring prompt is empty")
+    return {
+        "messages": messages,
+        "full_ids": ids,
+        "prefix_ids": ids[:-1],
+        "tail_ids": ids[-1:],
+    }
+
+
 def _decode_plain(model, tokenizer, cache, prepared, eos):
     ids, _first, _record = f.link2.run_link2(
         model,
@@ -157,9 +175,8 @@ def _coherence_score(model, tokenizer, item, reply, eos, yes_ids, no_ids):
         f"Last message from the user:\n{query}\n\n"
         f"Character's reply:\n{reply}"
     )
-    prepared = s30_final._prepared(
+    prepared = simple_prepare(
         tokenizer,
-        item,
         [
             {"role": "system", "content": JUDGE_INSTRUCTION},
             {"role": "user", "content": payload},
@@ -304,7 +321,7 @@ def run(args) -> int:
                 model, base["prefix_ids"]
             )
             rules = auto._rules(base, entries) if entries else []
-            neutral = s30_final._prepared(tokenizer, item, neutral_messages(item))
+            neutral = simple_prepare(tokenizer, neutral_messages(item))
             neutral_cache = s29_methods._build_normal_prefix_cache(
                 model, neutral["prefix_ids"]
             )
