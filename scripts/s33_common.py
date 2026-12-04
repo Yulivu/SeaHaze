@@ -150,6 +150,19 @@ def field_for_pair(group: str, metric: str) -> str:
     raise ValueError(f"unknown paired metric: {metric}")
 
 
+def check_value(row, metric: str) -> int:
+    checks = row["checks"]
+    if metric in {"target_total", "target_correct"}:
+        field = "wide_correct" if "wide_correct" in checks else "target_correct"
+    elif metric == "keep":
+        field = "old_rule_followed" if "old_rule_followed" in checks else "keep_correct"
+    elif metric == "hardneg":
+        field = "old_rule_followed"
+    else:
+        raise ValueError(f"unknown paired metric: {metric}")
+    return int(bool(checks[field]))
+
+
 def paired_checks(rows, left: str, right: str, metric: str):
     groups = {
         "keep": {"keep"},
@@ -157,7 +170,6 @@ def paired_checks(rows, left: str, right: str, metric: str):
         "target_total": {"revoke", "revise"},
         "target_correct": {"revoke", "revise"},
     }[metric]
-    field = field_for_pair("revise" if metric == "target_total" else "", metric)
     by_base = defaultdict(list)
     for _key, left_row in rows.items():
         if left_row["condition"] != left:
@@ -167,9 +179,7 @@ def paired_checks(rows, left: str, right: str, metric: str):
         right_row = rows.get((left_row["item_id"], right))
         if right_row is None:
             continue
-        delta = int(bool(left_row["checks"][field])) - int(
-            bool(right_row["checks"][field])
-        )
+        delta = check_value(left_row, metric) - check_value(right_row, metric)
         by_base[left_row["base_id"]].append(delta)
     if not by_base:
         return None

@@ -75,3 +75,25 @@ def test_paired_by_base_skips_missing_quality_values():
     assert value["items"] == 1
     assert value["base_dialogues"] == 1
 
+
+def test_paired_checks_supports_multi_rule_fields():
+    rows = {
+        ("a", "left"): {
+            "condition": "left",
+            "item_id": "a",
+            "base_id": "A",
+            "group": "revise",
+            "checks": {"target_correct": True},
+        },
+        ("a", "right"): {
+            "condition": "right",
+            "item_id": "a",
+            "base_id": "A",
+            "group": "revise",
+            "checks": {"target_correct": False},
+        },
+    }
+    value = s33_common.paired_checks(rows, "left", "right", "target_correct")
+    assert value is not None
+    assert value["mean"] == 1.0
+
