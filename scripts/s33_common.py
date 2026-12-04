@@ -165,7 +165,7 @@ def check_value(row, metric: str) -> int:
 
 def paired_checks(rows, left: str, right: str, metric: str):
     groups = {
-        "keep": {"keep"},
+        "keep": set(GROUPS),
         "hardneg": {"hardneg"},
         "target_total": {"revoke", "revise"},
         "target_correct": {"revoke", "revise"},
@@ -180,8 +180,11 @@ def paired_checks(rows, left: str, right: str, metric: str):
         if metric in {"target_total", "target_correct"} and query_kind is not None:
             if not str(query_kind).startswith("target"):
                 continue
-        if metric == "keep" and query_kind is not None and query_kind != "keep":
-            continue
+        if metric == "keep":
+            if query_kind is not None and query_kind != "keep":
+                continue
+            if query_kind is None and left_row["group"] != "keep":
+                continue
         right_row = rows.get((left_row["item_id"], right))
         if right_row is None:
             continue
