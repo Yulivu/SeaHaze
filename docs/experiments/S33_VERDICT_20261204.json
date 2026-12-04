@@ -1,0 +1,127 @@
+{
+  "verdict": {
+    "Q1": {
+      "pass": false,
+      "checks": {
+        "naturalness_nll": {
+          "better": false,
+          "worse": false,
+          "mean": 0.0037349400821552483,
+          "ci_low": -0.12305830094933189,
+          "ci_high": 0.12738924380902295,
+          "base_dialogues": 187,
+          "items": 372
+        },
+        "degenerate": {
+          "better": true,
+          "worse": false,
+          "mean": -0.02956989247311828,
+          "ci_low": -0.05675675675675676,
+          "ci_high": -0.005361930294906166,
+          "base_dialogues": 187,
+          "items": 372
+        },
+        "coherent": {
+          "better": false,
+          "worse": true,
+          "mean": -0.11559139784946236,
+          "ci_low": -0.16042780748663102,
+          "ci_high": -0.06970509383378017,
+          "base_dialogues": 187,
+          "items": 372
+        }
+      }
+    },
+    "Q2": {
+      "pass": false,
+      "keep": {
+        "mean": -0.014925373134328358,
+        "ci_low": -0.11940298507462686,
+        "ci_high": 0.08955223880597014,
+        "base_dialogues": 67,
+        "items": 67
+      },
+      "target_correct": {
+        "mean": 0.0,
+        "ci_low": -0.05970149253731343,
+        "ci_high": 0.05223880597014925,
+        "base_dialogues": 67,
+        "items": 134
+      }
+    },
+    "Q3": {
+      "pass": false,
+      "target_total": {
+        "mean": -0.008849557522123894,
+        "ci_low": -0.022123893805309734,
+        "ci_high": 0.0,
+        "base_dialogues": 113,
+        "items": 226
+      }
+    }
+  },
+  "pairs": {
+    "all": {
+      "naturalness_nll": {
+        "mean": 0.003115241503501687,
+        "ci_low": -0.09962764228005046,
+        "ci_high": 0.11098965089183474,
+        "base_dialogues": 223,
+        "items": 446
+      },
+      "degenerate": {
+        "mean": -0.02466367713004484,
+        "ci_low": -0.04708520179372197,
+        "ci_high": -0.004484304932735426,
+        "base_dialogues": 223,
+        "items": 446
+      },
+      "coherent": {
+        "mean": -0.09641255605381166,
+        "ci_low": -0.1367713004484305,
+        "ci_high": -0.05829596412556054,
+        "base_dialogues": 223,
+        "items": 446
+      }
+    },
+    "detected": {
+      "naturalness_nll": {
+        "mean": 0.0037349400821552483,
+        "ci_low": -0.12305830094933189,
+        "ci_high": 0.12738924380902295,
+        "base_dialogues": 187,
+        "items": 372
+      },
+      "degenerate": {
+        "mean": -0.02956989247311828,
+        "ci_low": -0.05675675675675676,
+        "ci_high": -0.005361930294906166,
+        "base_dialogues": 187,
+        "items": 372
+      },
+      "coherent": {
+        "mean": -0.11559139784946236,
+        "ci_low": -0.16042780748663102,
+        "ci_high": -0.06970509383378017,
+        "base_dialogues": 187,
+        "items": 372
+      }
+    }
+  },
+  "target_total": {
+    "all": {
+      "mean": -0.008849557522123894,
+      "ci_low": -0.022123893805309734,
+      "ci_high": 0.0,
+      "base_dialogues": 113,
+      "items": 226
+    },
+    "detected": {
+      "mean": -0.008928571428571428,
+      "ci_low": -0.022321428571428572,
+      "ci_high": 0.0,
+      "base_dialogues": 112,
+      "items": 224
+    }
+  }
+}
