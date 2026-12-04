@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 from pathlib import Path
 
@@ -33,6 +34,10 @@ def _pair(value, better_when_positive: bool):
 
 def build(args):
     multi_metrics = json.loads(args.multi_metrics.read_text(encoding="utf-8"))
+    if args.attention_sidecar is not None:
+        sidecar = json.loads(args.attention_sidecar.read_text(encoding="utf-8"))
+        multi_metrics = copy.deepcopy(multi_metrics)
+        multi_metrics["attention"]["none"] = sidecar["none"]
     quality_metrics = json.loads(
         args.quality_metrics.read_text(encoding="utf-8")
     )
@@ -253,6 +258,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--multi-metrics", type=Path, required=True)
     parser.add_argument("--multi-rows", type=Path, required=True)
+    parser.add_argument("--attention-sidecar", type=Path)
     parser.add_argument("--quality-metrics", type=Path, required=True)
     parser.add_argument("--quality-rows", type=Path, required=True)
     parser.add_argument("--code-commit", required=True)
