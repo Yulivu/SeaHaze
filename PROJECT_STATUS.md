@@ -1,42 +1,98 @@
 # Project Status
 
-Project: ACL SeaHaze: write-time version arbitration in long conversations
-Phase: batch1-code-ready-waiting-launch
+Project: ACL SeaHaze
 
-## Frozen decisions
+Phase: v4 frozen; recovery packaged; next phase is benchmark construction
 
-- Venue target: ACL 2027 main long paper through ARR.
-- First round answers the four questions in the P0b taskbook.
-- Stop after each failed stage gate; do not spend compute on later stages.
-- Primary model: `Qwen/Qwen3-8B`, thinking disabled.
-- Owner-reproduction model: `Qwen/Qwen3-4B`.
-- Seed: `20261122`.
-- Attention: SDPA unless a later approved run explicitly selects FA2.
-- Hyperparameters are not tuned.
-- Effective-question threshold: 20.
-- Stage A includes the 50-message PIPPA refusal check.
-- The 2026-11-23 supplement removes the 4K/8K/16K context ladder; full context
-  stays capped at 24K tokens.
-- Every code change is committed locally before execution; result notes record
-  the commit.
-- The 2026-11-23 supplement makes recursive no-prior residual writing the main
-  method and adds ritual-rule validity as the first-priority Stage D source.
-- The latest 2026-11-23 supplement limits this round to Batch 1: rituals,
-  PIPPA state, knowledge update, B2/B3/C, and 18 ritual D items only.
+Updated: 2026-12-06
 
-## Current work
+## Current Research State
 
-Local implementation and synthetic tests are passing. The Pro6000 setup is
-complete: code, project environment, datasets, official PatchKV code, and both
-Qwen3 models are installed and manifest-verified.
+- Primary model: Qwen3.8-27B, revision
+  `37561816e66b5b9153b1b64c10968c18c1e6f4a0`.
+- Frozen method: `method-freeze-v4`.
+- Frozen functional commit: `38d034a`.
+- Detection: D-1, first two candidate targets, threshold `-2.0`, consistency
+  filter, latest update after filtering.
+- Automatic action span: attention threshold `0.05`; use the complete
+  Supplement 31 selection file.
+- VS-P: `r = exp(4)`, `g = 16`; amplification from non-user tokens only.
+- Decoding: batch 1, greedy, bf16, one GPU1 process.
+- GPU0 is outside project scope and must never be inspected or modified.
 
-No Stage A-D experiment or model forward run has started. Batch-1 code and
-preflight self-checks are complete. Scheduling policy selects an allowed GPU
-with sufficient shared memory; if only one has headroom, A -> B -> C -> D runs
-serially. The user has not yet authorized the launch after this latest
-revision.
+## Supplementary Results
 
-## Next allowed action
+Supplement 35 is complete:
 
-Wait for explicit experiment approval. Do not run any Stage A-D experiment or
-GPU research task before that approval.
+- P1 multi-rule non-interference: PASS.
+- P2 single-rule non-regression: PASS.
+- Ji R=8 VS-P changed correct: `128/134`.
+- Ji R=8 VS-P keep: `61/67`.
+- Development-set-two VS-P target total: `176/228`.
+- Development-set-two VS-P keep: `114/120`.
+- Development-set-two VS-P hard negative: `93/102`.
+- VS-P minus OURS-v3 target-total paired point estimate: `0.0`, 95% interval
+  `[-0.013158, 0.013158]`.
+
+Supplement 34 recovery packaging is complete:
+
+- Package self-check: `40/40` judgments matched.
+- Manifest entries: `51,399`.
+- Manifest/file mismatches, missing files, extra files, invalid symlinks: zero.
+- Git bundle contains `method-freeze-v1`, `v2`, `v3`, and `v4`.
+- Compressed package size: `175,072,577` bytes, about 167 MiB.
+
+## Recovery Package
+
+The full package is stored in the project owner's Google Drive:
+
+- Folder: `ACL_SeaHaze_recovery_20261204`
+- File: `ACL_SeaHaze_recovery_20261204.tar.gz`
+- Expected bytes: `175,072,577`
+
+The convenience share link created on 2026-12-04 was set to expire after seven
+days. Expiration does not remove the file from the owner's Drive. On a new
+machine, sign in to the same Google account and search Drive for the folder or
+file name above. Do not rely on the expiring share URL.
+
+When the old server still exists, the source copy is:
+
+`/data/yuli/runs/s34/ACL_SeaHaze_recovery_20261204.tar.gz`
+
+Local recovery components and reports are under:
+
+`artifacts/s34_recovery_20261204/`
+
+The local directory does not contain the final archive, but it contains the
+full Git bundle, documentation archives, audit, and reproduction document.
+
+## New-Machine Retrieval
+
+1. Sign in to the project owner's Google Drive account.
+2. Search for `ACL_SeaHaze_recovery_20261204.tar.gz`.
+3. Download it and confirm the size is `175,072,577` bytes.
+4. Extract it and read `复现说明.md`.
+5. Run the manifest check before executing any experiment.
+6. Clone `source/ACL_SeaHaze-all.bundle` and verify all four freeze tags.
+7. Restore the packaged run trees and model/data sources exactly as documented.
+8. Run the packaged recovery self-check before starting new work.
+
+Do not ask for a replacement link until checking the owner's Drive directly.
+
+## Next Phase
+
+The next research phase is expected to begin benchmark construction for the new
+week. It must use the frozen v4 method and must not tune on the new held-out
+data.
+
+Before writing the benchmark taskbook:
+
+1. Recover the package and confirm all four freeze tags.
+2. Read `复现说明.md`, the S35 final report, and the frozen question/data
+   manifests.
+3. Reuse all prior exclusion lists; do not select previously used PIPPA records.
+4. Separate construction, validation, and final evaluation gates.
+5. Keep private rows and generated text private in every aggregate report.
+
+No GPU benchmark evaluation should start until the benchmark construction
+taskbook and held-out evaluation protocol are explicit.
