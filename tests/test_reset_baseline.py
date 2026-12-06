@@ -1,0 +1,48 @@
+from __future__ import annotations
+
+from seahaze.reset.baseline import build_base_rate_jobs, score_base_rate, strip_settings
+
+
+def _item():
+    return {
+        "item_id": "i",
+        "base_id": "b",
+        "reset_type": "T3",
+        "operation": "keep",
+        "messages": [
+            {"role": "system", "content": "base"},
+            {"role": "user", "content": "setting"},
+            {"role": "assistant", "content": "ack"},
+            {"role": "user", "content": "probe"},
+        ],
+        "event_positions": [{"setting_message_index": 1, "update_message_index": None}],
+        "setting": {
+            "setting_id": "s",
+            "reset_type": "T3",
+            "operation": "keep",
+            "ambiguity": "L0",
+            "check_kind": "start",
+            "old_value": "softly",
+        },
+    }
+
+
+def test_strip_settings_removes_event_and_ack():
+    messages = strip_settings(_item())
+    assert [message["content"] for message in messages] == ["base", "probe"]
+
+
+def test_build_base_rate_jobs():
+    jobs = build_base_rate_jobs([_item()], per_cell=30)
+    assert len(jobs) == 1
+    assert jobs[0]["condition"] == "none_without_settings"
+
+
+def test_score_base_rate():
+    jobs = build_base_rate_jobs([_item()])
+    rows = score_base_rate(
+        jobs,
+        [{"item_id": jobs[0]["item_id"], "response_text_private": "softly the room was calm"}],
+    )
+    assert rows[0]["old_match"] is True
+    assert rows[0]["old_match_valid"] is True

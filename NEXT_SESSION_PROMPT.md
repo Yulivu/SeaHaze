@@ -22,6 +22,8 @@ Copy the text below into the new ACL_SeaHaze conversation.
 5. `docs/experiments/S32_FINAL_REPORT_20261204.md`
 6. `docs/experiments/S34_REPRODUCTION_20261204.md`
 7. `docs/experiments/S34_AUDIT_REPORT_20261204.md`
+8. `docs/project/P1_ReSet_第一周总任务书_20261207.md`
+9. `docs/project/P1_RESET_IMPLEMENTATION_20261206.md`
 
 当前状态：
 

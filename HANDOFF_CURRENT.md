@@ -112,16 +112,25 @@ Use Qwen3.8-27B revision
 
 The expected next phase is benchmark construction, not another method search.
 
+The week-one ReSet taskbook is now tracked at:
+
+`docs/project/P1_ReSet_第一周总任务书_20261207.md`
+
+The offline implementation status and tomorrow's execution order are:
+
+`docs/project/P1_RESET_IMPLEMENTATION_20261206.md`
+
 Start CPU-only:
 
 1. Recover the package and confirm the freeze environment.
-2. Read the frozen data manifests and the exclusion lists in the recovered run
+2. Run `scripts/reset_s0_precheck.py` and the full local test suite.
+3. Read the frozen data manifests and the exclusion lists in the recovered run
    trees.
-3. Define the benchmark’s source pool, exclusions, group quotas, trigger
+4. Define the benchmark’s source pool, exclusions, group quotas, trigger
    variants, construction recipe, validation checks, and final evaluation gate.
-4. Separate construction from evaluation. Do not expose held-out final items to
+5. Separate construction from evaluation. Do not expose held-out final items to
    method selection.
-5. Build a CPU inventory and sample report before requesting GPU work.
+6. Build a CPU inventory and sample report before requesting GPU work.
 
 No GPU benchmark evaluation should start until a taskbook gives the exact
 construction recipe, gating rule, and reporting format.

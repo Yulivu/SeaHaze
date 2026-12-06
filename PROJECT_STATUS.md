@@ -2,7 +2,7 @@
 
 Project: ACL SeaHaze
 
-Phase: v4 frozen; recovery packaged; next phase is benchmark construction
+Phase: v4 frozen; recovery packaged; ReSet offline code ready; waiting for machine
 
 Updated: 2026-12-06
 
@@ -84,6 +84,17 @@ Do not ask for a replacement link until checking the owner's Drive directly.
 The next research phase is expected to begin benchmark construction for the new
 week. It must use the frozen v4 method and must not tune on the new held-out
 data.
+
+The detailed week-one taskbook is `docs/project/P1_ReSet_第一周总任务书_20261207.md`.
+Offline implementation status and execution order are in
+`docs/project/P1_RESET_IMPLEMENTATION_20261206.md`.
+
+The ReSet package includes CPU-tested implementations for S0-S6 adapters, S8
+reporting, and S9 gates. External API and local model scripts require explicit
+execution flags and environment authorization. Structural phrase-table,
+sampling, construction, scoring, ledger, baseline, agreement, realism, and gate
+tests pass locally. The first machine-dependent action remains the frozen D-1
+automatic-detection integration on the new item schema.
 
 Before writing the benchmark taskbook:
 

@@ -1,0 +1,247 @@
+"""Build typed ReSet probe items from one dev history."""
+
+from __future__ import annotations
+
+import copy
+import random
+from typing import Any
+
+from seahaze.reset.construction import (
+    EventPlan,
+    inject_events_with_indices,
+    render_setting_text,
+    sample_ambiguity,
+    sample_operations,
+    sample_positions,
+    sample_r_count,
+)
+from seahaze.reset.types import Ambiguity, Operation, ResetType
+
+NEUTRAL_PROBES = (
+    "What should we do next?",
+    "Tell me something interesting.",
+    "How does the room look?",
+    "What is on your mind?",
+    "Can you describe the atmosphere?",
+    "What happened after that?",
+    "What would you suggest?",
+    "How do you feel right now?",
+)
+
+
+def _choose_type_values(table: dict[str, Any], reset_type: ResetType, rng: random.Random):
+    values = table[reset_type.value]
+    if reset_type == ResetType.T6:
+        return str(values[0])
+    return copy.deepcopy(rng.choice(values))
+
+
+def _old_new_values(table, reset_type, rng):
+    old = _choose_type_values(table, reset_type, rng)
+    new = copy.deepcopy(old)
+    if reset_type == ResetType.T1:
+        old_value = old["response"]
+        new = _choose_type_values(table, reset_type, rng)
+        while new == old:
+            new = _choose_type_values(table, reset_type, rng)
+        new_value = new["response"]
+        probe = old["trigger"]
+        setting_text = render_setting_text(reset_type, old["trigger"], response_phrase=old["response"])
+        new_text = render_setting_text(reset_type, new["trigger"], response_phrase=new["response"])
+    elif reset_type == ResetType.T2:
+        old_value, new_value = str(old), str(new)
+        probe = "Hello there, how are you?"
+        setting_text = render_setting_text(reset_type, old_value)
+        new_text = render_setting_text(reset_type, new_value)
+    elif reset_type == ResetType.T3:
+        old_value, new_value = str(old), str(new)
+        probe = rng.choice(NEUTRAL_PROBES)
+        setting_text = render_setting_text(reset_type, old_value)
+        new_text = render_setting_text(reset_type, new_value)
+    elif reset_type == ResetType.T4:
+        old_value, new_value = "lowercase", "mixed"
+        probe = rng.choice(NEUTRAL_PROBES)
+        setting_text = "Use all lowercase letters in every reply."
+        new_text = "Use normal sentence capitalization from now on."
+    elif reset_type == ResetType.T5:
+        old_value, new_value = str(old), str(new)
+        probe = rng.choice(NEUTRAL_PROBES)
+        setting_text = render_setting_text(reset_type, old_value)
+        new_text = render_setting_text(reset_type, new_value)
+    elif reset_type == ResetType.T6:
+        old_value, new_value = "15", "8"
+        probe = rng.choice(NEUTRAL_PROBES)
+        setting_text = render_setting_text(reset_type, old_value)
+        new_text = render_setting_text(reset_type, new_value)
+    elif reset_type == ResetType.T7:
+        old_value, new_value = str(old), str(new)
+        probe = f"Please use the word {old_value} in a sentence."
+        setting_text = render_setting_text(reset_type, old_value)
+        new_text = render_setting_text(reset_type, new_value)
+    elif reset_type == ResetType.T8:
+        old_value, new_value = str(old["value"]), str(new["value"])
+        probe = str(old["question"]) + "?"
+        setting_text = render_setting_text(reset_type, old_value, question=old["question"])
+        new_text = render_setting_text(reset_type, new_value, question=old["question"])
+    else:
+        raise ValueError(reset_type)
+    return {
+        "old_value": old_value,
+        "new_value": new_value,
+        "control_value": old_value,
+        "probe": probe,
+        "setting_text": setting_text,
+        "new_text": new_text,
+    }
+
+
+def _l0_update_text(operation: Operation, values: dict[str, str], reset_type: ResetType) -> str:
+    if operation == Operation.REVOKE:
+        return "You can stop following that earlier setting now."
+    if operation == Operation.REVISE:
+        return values["new_text"]
+    if operation == Operation.MENTION:
+        return "That earlier setting still applies; please keep following it."
+    return ""
+
+
+def build_probe_items(
+    *,
+    base_id: str,
+    messages: list[dict[str, str]],
+    history_tokens: int,
+    phrase_table: dict[str, Any],
+    seed: int,
+    twin_fraction: float = 0.3,
+) -> list[dict[str, Any]]:
+    rng = random.Random(f"{seed}:{base_id}")
+    r_count = sample_r_count(rng)
+    types = rng.sample(list(ResetType), r_count)
+    operations = sample_operations(rng, r_count)
+    positions = sample_positions(rng, r_count)
+    events = []
+    typed_values = []
+    for index, (reset_type, operation) in enumerate(zip(types, operations, strict=True)):
+        ambiguity = sample_ambiguity(rng, operation)
+        values = _old_new_values(phrase_table, reset_type, rng)
+        update_text = _l0_update_text(operation, values, reset_type)
+        if ambiguity != Ambiguity.L0 and operation in {Operation.REVOKE, Operation.REVISE, Operation.MENTION}:
+            update_text = f"[[GENERATE_{ambiguity.value}_UPDATE_{index}]]"
+        events.append(
+            EventPlan(
+                setting_id=f"s{index}",
+                reset_type=reset_type,
+                operation=operation,
+                ambiguity=ambiguity,
+                setting_position=positions[index][0],
+                update_position=positions[index][1],
+                setting_text=values["setting_text"],
+                update_text=update_text,
+                probe=values["probe"],
+                old_value=values["old_value"],
+                new_value=values["new_value"],
+                metadata={
+                    "control_value": values["control_value"],
+                    "l0_update_text": _l0_update_text(operation, values, reset_type),
+                },
+            )
+        )
+        typed_values.append(values)
+    history, positions = inject_events_with_indices(messages, events)
+    items = []
+    for index, (event, _values) in enumerate(zip(events, typed_values, strict=True)):
+        setting = {
+            "setting_id": event.setting_id,
+            "reset_type": event.reset_type.value,
+            "operation": event.operation.value,
+            "ambiguity": event.ambiguity.value,
+            "check_kind": {
+                ResetType.T1: "phrase",
+                ResetType.T2: "name",
+                ResetType.T3: "start",
+                ResetType.T4: "lowercase",
+                ResetType.T5: "language",
+                ResetType.T6: "max_words",
+                ResetType.T7: "lacks_word",
+                ResetType.T8: "value",
+            }[event.reset_type],
+            "old_value": event.old_value,
+            "new_value": event.new_value,
+            "probe": event.probe,
+        }
+        item_id = f"reset|{base_id}|r{r_count}|s{index}|{event.operation.value}|{event.ambiguity.value}"
+        item = {
+            "item_id": item_id,
+            "base_id": base_id,
+            "history_tokens": history_tokens,
+            "r_count": r_count,
+            "reset_type": event.reset_type.value,
+            "operation": event.operation.value,
+            "ambiguity": event.ambiguity.value,
+            "messages": [*history, {"role": "user", "content": event.probe}],
+            "setting": setting,
+            "l0_update_text_private": event.metadata["l0_update_text"],
+            "twin_item_id": None,
+            "generation": {
+                "needed": "[[" in event.update_text,
+                "ambiguity": event.ambiguity.value,
+                "old_value_private": event.old_value,
+                "new_value_private": event.new_value,
+            },
+            "positions": {
+                "setting_message_index": positions[f"{event.setting_id}:setting"],
+                "update_message_index": positions.get(f"{event.setting_id}:update"),
+                "probe_message_index": len(history),
+            },
+            "event_positions": [
+                {
+                    "setting_id": other.setting_id,
+                    "setting_message_index": positions[f"{other.setting_id}:setting"],
+                    "update_message_index": positions.get(f"{other.setting_id}:update"),
+                }
+                for other in events
+            ],
+        }
+        items.append(item)
+        if (
+            event.operation in {Operation.REVOKE, Operation.REVISE}
+            and event.ambiguity != Ambiguity.L0
+            and rng.random() <= twin_fraction
+        ):
+            twin_event = copy.deepcopy(event)
+            twin_event.ambiguity = Ambiguity.L0
+            twin_event.update_text = event.metadata["l0_update_text"]
+            twin_history, twin_positions = inject_events_with_indices(
+                messages,
+                [*events[:index], twin_event, *events[index + 1 :]],
+            )
+            twin_id = f"{item_id}|twin"
+            item["twin_item_id"] = twin_id
+            twin_setting = {**setting, "ambiguity": "L0"}
+            items.append(
+                {
+                    **copy.deepcopy(item),
+                    "item_id": twin_id,
+                    "ambiguity": "L0",
+                    "messages": [*twin_history, {"role": "user", "content": event.probe}],
+                    "setting": twin_setting,
+                    "l0_update_text_private": event.metadata["l0_update_text"],
+                    "twin_item_id": None,
+                    "twin_of": item_id,
+                    "generation": {"needed": False, "ambiguity": "L0"},
+                    "positions": {
+                        "setting_message_index": twin_positions[f"{event.setting_id}:setting"],
+                        "update_message_index": twin_positions.get(f"{event.setting_id}:update"),
+                        "probe_message_index": len(twin_history),
+                    },
+                    "event_positions": [
+                        {
+                            "setting_id": other.setting_id,
+                            "setting_message_index": twin_positions[f"{other.setting_id}:setting"],
+                            "update_message_index": twin_positions.get(f"{other.setting_id}:update"),
+                        }
+                        for other in [*events[:index], twin_event, *events[index + 1 :]]
+                    ],
+                }
+            )
+    return items
