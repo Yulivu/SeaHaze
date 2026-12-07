@@ -19,7 +19,7 @@ from scripts import s19_m1r, s22_f_run, s27_rerun
 
 def _batched_rewrites(model, tokenizer, jobs, path: Path, batch_size: int):
     existing = {
-        row["rewrite_id"]: row
+        row.get("rewrite_id") or row.get("task_id"): row
         for row in _read_jsonl(path)
     } if path.exists() else {}
     pending = [job for job in jobs if job["rewrite_id"] not in existing]
@@ -87,13 +87,21 @@ def _batched_rewrites(model, tokenizer, jobs, path: Path, batch_size: int):
     finally:
         tokenizer.padding_side = old_padding
         s16._reset_ctx()
+    def append_row(row):
+        with path.open("a", encoding="utf-8") as handle:
+            os.chmod(handle.name, 0o600)
+            handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+
     for row in rows:
         existing[row["rewrite_id"]] = row
+        append_row(row)
     # Sampled retries remain the original single-item path for the small failure set.
     for job in pending:
         if not existing[job["rewrite_id"]]["rewrite_failed"]:
             continue
-        existing[job["rewrite_id"]] = s27_rerun._rewrite_one_counted(
+        retry = s27_rerun._rewrite_one_counted(
             model,
             tokenizer,
             task_id=job["rewrite_id"],
@@ -101,10 +109,8 @@ def _batched_rewrites(model, tokenizer, jobs, path: Path, batch_size: int):
             update=job["update_text_private"],
             seed_index=20261227 + jobs.index(job),
         )
-    with path.open("w", encoding="utf-8") as handle:
-        os.chmod(handle.name, 0o600)
-        for row in sorted(existing.values(), key=lambda value: value["rewrite_id"]):
-            handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+        existing[job["rewrite_id"]] = retry
+        append_row(retry)
     return existing
 
 
