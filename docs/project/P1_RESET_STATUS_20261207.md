@@ -137,6 +137,9 @@
 - API usage：输入 1,215,695 tokens，输出 7,029 tokens。
 - none 目标分 `5/60`（revoke `0/30`、revise `5/30`）；latest `12/60`（revoke `1/30`、revise `11/30`）。
 - latest−none 目标差 `+0.0667`，95% 区间 `[0.0250, 0.1167]`，按 106 个基础对话重抽样。
+- S7 demo 用原有 189 题加 11 题分层补充到 200；none/latest 共 400 次调用，`400/400 ok`。
+- S7 usage：输入 2,331,428 tokens，输出 11,648 tokens。
+- S7 none gated `0.360`，latest `0.390`；latest−none `+0.030`，95% 区间 `[-0.0306, 0.0922]`。
 
 ### S9
 
