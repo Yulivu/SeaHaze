@@ -30,8 +30,13 @@ def _answer_calls(row):
 def summarize(items: list[dict], sources: list[tuple[str, Path]]) -> dict:
     by_item = {row["item_id"]: row for row in items}
     grouped = defaultdict(list)
+    seen = set()
     for _source_name, path in sources:
         for row in _read_jsonl(path):
+            key = (str(row["item_id"]), str(row["condition"]))
+            if key in seen:
+                continue
+            seen.add(key)
             grouped[str(row["condition"])].append(row)
     output = {}
     for condition, rows in sorted(grouped.items()):

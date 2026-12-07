@@ -51,11 +51,12 @@ def _first_token(model, tokenizer, prepared, cache, links=None, user_mask=None):
             sub_user_mask=user_mask,
         )
     try:
-        output = model(
-            input_ids=s16._ids_tensor(prepared["tail_ids"]),
-            past_key_values=cache,
-            use_cache=True,
-        )
+        with torch.inference_mode():
+            output = model(
+                input_ids=s16._ids_tensor(prepared["tail_ids"]),
+                past_key_values=cache,
+                use_cache=True,
+            )
         return int(output.logits[0, -1].argmax().item())
     finally:
         s16._reset_ctx()

@@ -62,26 +62,57 @@ def _value_mask(prepared: dict, item: dict) -> tuple[torch.Tensor, str]:
     return _span_mask(len(prepared["full_ids"]), message_start, message_end), "whole_setting_fallback"
 
 
-def _selected_heads(stats: list[dict]) -> dict[int, list[int]]:
+def _selected_heads(
+    stats: list[dict],
+    *,
+    n_q: int | None = None,
+    n_kv: int | None = None,
+) -> dict[int, list[int]]:
+    if (n_q is None) != (n_kv is None):
+        raise ValueError("n_q and n_kv must be provided together")
+    if n_q is not None and n_kv is not None and n_q % n_kv:
+        raise ValueError("query-head count is not divisible by KV-head count")
     output = {}
     for row in stats:
         if float(row["mean_delta"]) > 0:
-            output.setdefault(int(row["layer"]), []).append(int(row["head"]))
+            head = int(row["head"])
+            if n_q is not None and n_kv is not None:
+                head //= n_q // n_kv
+            output.setdefault(int(row["layer"]), []).append(head)
+    for layer, heads in output.items():
+        output[layer] = sorted(set(heads))
     return output
+
+
+def _decoder_layers(model):
+    current = model.model
+    for _ in range(4):
+        if hasattr(current, "layers"):
+            return current.layers
+        if hasattr(current, "language_model"):
+            current = current.language_model
+            continue
+        if hasattr(current, "model"):
+            current = current.model
+            continue
+        break
+    raise AttributeError("could not locate decoder layers on the loaded model")
 
 
 def _head_stats(model, structure, attention, values, r_dir, a_mask, b_mask):
     n_q = int(structure["num_attention_heads"])
-    n_kv = values.shape[1]
+    first_values = next(iter(values.values()))
+    n_kv = first_values.shape[1]
     if n_q % n_kv:
         raise ValueError("query-head count is not divisible by KV-head count")
-    head_to_kv = torch.arange(n_q, device=values.device) // (n_q // n_kv)
-    d_head = values.shape[-1]
+    head_to_kv = torch.arange(n_q, device=first_values.device) // (n_q // n_kv)
+    d_head = first_values.shape[-1]
     q_a = {}
     q_b = {}
+    layers = _decoder_layers(model)
     for layer, attn in attention.items():
         layer_values = values[layer][0].float()
-        weight = model.model.layers[int(layer)].self_attn.o_proj.weight.float()
+        weight = layers[int(layer)].self_attn.o_proj.weight.float()
         head_direction = (r_dir @ weight).view(n_q, d_head)
         values_q = layer_values[head_to_kv]
         contribution = attn.float() * torch.einsum(
@@ -126,15 +157,16 @@ def _discover_heads(model, tokenizer, structure, items, out: Path):
                 )
             pred = int(output.logits[0, -1].argmax().item())
             r_dir = model.lm_head.weight[pred].float()
-            q_a, q_b = _head_stats(
-                model,
-                structure,
-                s16.CTX["vsteer_attention_store"],
-                s16.CTX["vsteer_value_store"],
-                r_dir,
-                a_mask,
-                b_mask,
-            )
+            with torch.inference_mode():
+                q_a, q_b = _head_stats(
+                    model,
+                    structure,
+                    s16.CTX["vsteer_attention_store"],
+                    s16.CTX["vsteer_value_store"],
+                    r_dir,
+                    a_mask,
+                    b_mask,
+                )
         finally:
             s16._reset_ctx()
             torch.cuda.empty_cache()
@@ -246,7 +278,11 @@ def run(args) -> int:
     eos = s16._eos_ids(model, tokenizer)
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     selection = _discover_heads(model, tokenizer, structure, discovery, args.out)
-    selected = _selected_heads(selection["stats_private"])
+    selected = _selected_heads(
+        selection["stats_private"],
+        n_q=int(structure["num_attention_heads"]),
+        n_kv=int(structure["num_key_value_heads"]),
+    )
     if not selected:
         raise RuntimeError("V-Steer discovered no positive-mean heads")
     rows_dir = args.out / "rows"
