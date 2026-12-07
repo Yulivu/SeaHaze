@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from seahaze.reset.baseline import build_base_rate_jobs, score_base_rate, strip_settings
+from seahaze.reset.baseline import (
+    apply_base_rate_screen,
+    build_base_rate_jobs,
+    score_base_rate,
+    strip_settings,
+)
 
 
 def _item():
@@ -46,3 +51,18 @@ def test_score_base_rate():
     )
     assert rows[0]["old_match"] is True
     assert rows[0]["old_match_valid"] is True
+
+
+def test_apply_base_rate_screen_removes_flagged_cells():
+    metrics = {
+        "cells": {
+            "T3:keep": {"retained": True},
+            "T3:revoke": {"retained": False},
+        }
+    }
+    keep = _item()
+    revoke = {**keep, "item_id": "r", "operation": "revoke"}
+    retained, removed = apply_base_rate_screen([keep, revoke], metrics)
+    assert [row["item_id"] for row in retained] == ["i"]
+    assert retained[0]["base_rate_retained"] is True
+    assert removed == {"T3:revoke": 1}

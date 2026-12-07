@@ -30,6 +30,7 @@ def run(args) -> int:
             tokenizer_path=str(args.tokenizer) if args.tokenizer else None,
             max_model_len=args.max_model_len,
             gpu_memory_utilization=args.gpu_memory_utilization,
+            chat_template_kwargs={"enable_thinking": False} if args.disable_thinking else None,
         )
     )
     results = provider.generate(jobs, max_new_tokens=64)
@@ -72,6 +73,7 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=20261207)
     parser.add_argument("--max-model-len", type=int)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.88)
+    parser.add_argument("--disable-thinking", action="store_true")
     parser.add_argument("--execute", action="store_true")
     return run(parser.parse_args())
 

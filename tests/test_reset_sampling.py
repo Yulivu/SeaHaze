@@ -7,6 +7,7 @@ from seahaze.reset.sampling import (
     eligible_dialogue,
     make_s1_jobs,
     s1_token_estimate,
+    select_balanced_by_operation,
     select_demo,
     split_dev_sealed,
     stable_bucket,
@@ -101,3 +102,23 @@ def test_select_demo_balances_type_operation_cells():
     ]
     selected = select_demo(items, total=8, seed=4)
     assert len(selected) == 8
+
+
+def test_select_balanced_by_operation_round_robins_types():
+    items = [
+        {
+            "item_id": f"{operation}|{reset_type}|{index}",
+            "operation": operation,
+            "reset_type": reset_type,
+        }
+        for operation in ("keep", "revoke")
+        for reset_type in ("T1", "T3", "T6")
+        for index in range(5)
+    ]
+    selected = select_balanced_by_operation(
+        items,
+        quotas={"keep": 4, "revoke": 5},
+        seed=7,
+    )
+    assert len(selected) == 9
+    assert {row["reset_type"] for row in selected if row["operation"] == "keep"} == {"T1", "T3", "T6"}

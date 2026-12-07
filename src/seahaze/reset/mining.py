@@ -7,6 +7,7 @@ import random
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from dataclasses import replace
 from typing import Any
 
 from seahaze.reset.types import Ambiguity, ClassificationRecord, ResetType
@@ -84,12 +85,31 @@ def parse_classification(
     current_message_position: int | None = None,
 ) -> ClassificationRecord:
     value = _extract_json(text)
-    category = str(value.get("category", "")).upper()
+    category = str(value.get("category", "")).strip().upper()[:1]
     if category not in {"A", "B", "C", "D", "E"}:
         raise ValueError("invalid category")
-    subtype = value.get("subtype")
-    change_kind = value.get("change_kind")
-    ambiguity = value.get("ambiguity")
+    subtype_aliases = {
+        "format": "format_style",
+        "style": "format_style",
+        "persona": "persona_fact",
+        "boundary": "content_boundary",
+        "content": "content_boundary",
+    }
+    subtype = str(value.get("subtype", "")).strip().lower().replace("-", "_")
+    subtype = subtype_aliases.get(subtype, subtype)
+    change_aliases = {
+        "cancel": "revoke",
+        "remove": "revoke",
+        "withdraw": "revoke",
+        "change": "revise",
+        "modify": "revise",
+        "replace": "revise",
+    }
+    change_kind = str(value.get("change_kind", "")).strip().lower()
+    change_kind = change_aliases.get(change_kind, change_kind)
+    ambiguity_raw = str(value.get("ambiguity", "")).strip().upper()
+    ambiguity_match = re.search(r"(?:L)?([0-3])", ambiguity_raw)
+    ambiguity = f"L{ambiguity_match.group(1)}" if ambiguity_match else None
     if category == "A" and subtype not in A_SUBTYPES:
         raise ValueError("A classification requires a valid subtype")
     if category == "C":
@@ -161,6 +181,36 @@ def aggregate_classifications(records: Iterable[ClassificationRecord]) -> dict[s
             "p90": _quantile(lags, 0.9),
         },
     }
+
+
+def link_changes_to_settings(
+    records: Iterable[ClassificationRecord],
+) -> tuple[list[ClassificationRecord], dict[str, Any]]:
+    by_base: dict[str, list[ClassificationRecord]] = defaultdict(list)
+    for record in records:
+        by_base[record.base_id].append(record)
+    output = []
+    linked_subtypes = Counter()
+    linked_bases = set()
+    for base_id, grouped in by_base.items():
+        latest_setting: ClassificationRecord | None = None
+        for record in sorted(
+            grouped,
+            key=lambda row: (row.current_message_position is None, row.current_message_position or 0),
+        ):
+            if record.category == "A":
+                latest_setting = record
+            if record.category == "C" and latest_setting is not None:
+                record = replace(record, previous_setting_position=latest_setting.current_message_position)
+                linked_subtypes[latest_setting.subtype or "other"] += 1
+                linked_bases.add(base_id)
+            output.append(record)
+    summary = {
+        "linked_change_records": sum(linked_subtypes.values()),
+        "linked_bases": len(linked_bases),
+        "linked_setting_subtypes": dict(linked_subtypes),
+    }
+    return output, summary
 
 
 _SUBTYPE_TYPES = {

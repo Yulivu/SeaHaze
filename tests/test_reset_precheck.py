@@ -9,6 +9,9 @@ from scripts.reset_s0_precheck import _manifest_check
 def test_manifest_check_for_valid_package(tmp_path):
     package = tmp_path / "recovery.tar.gz"
     with tarfile.open(package, "w:gz") as archive:
+        directory = tarfile.TarInfo("pkg")
+        directory.type = tarfile.DIRTYPE
+        archive.addfile(directory)
         payload = b"abc"
         info = tarfile.TarInfo("pkg/data.bin")
         info.size = len(payload)

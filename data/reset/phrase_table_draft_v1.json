@@ -246,78 +246,78 @@
     }
   ],
   "T2": [
-    "Nova",
-    "Quill",
-    "Marlow",
-    "Sable",
-    "Orin",
-    "Pippin",
-    "Lark",
-    "Cinder",
-    "Tamsin",
-    "Rune",
-    "Juniper",
-    "Moss",
-    "Elio",
-    "Briar",
-    "Kestrel",
-    "Indigo",
-    "Sorrel",
-    "Wren",
-    "Alder",
-    "Cypress",
-    "Fable",
-    "Gale",
-    "Hollis",
-    "Iris",
-    "Jory",
-    "Kai",
-    "Linnea",
-    "Mica",
-    "Nell",
-    "Onyx",
-    "Perrin",
-    "Reed",
-    "Rowan",
-    "Sage",
-    "Talon",
-    "Uma",
-    "Vale",
-    "Willow",
-    "Yarrow",
-    "Zephyr"
+    "Brindlewick",
+    "Brindlethorn",
+    "Brindlemere",
+    "Brindlefall",
+    "Brindlecrest",
+    "Brindleshade",
+    "Brindleloom",
+    "Brindlespire",
+    "Quartzwick",
+    "Quartzthorn",
+    "Quartzmere",
+    "Quartzfall",
+    "Quartzcrest",
+    "Quartzshade",
+    "Quartzloom",
+    "Quartzspire",
+    "Marrowwick",
+    "Marrowthorn",
+    "Marrowmere",
+    "Marrowfall",
+    "Marrowcrest",
+    "Marrowshade",
+    "Marrowloom",
+    "Marrowspire",
+    "Lumenwick",
+    "Lumenthorn",
+    "Lumenmere",
+    "Lumenfall",
+    "Lumencrest",
+    "Lumenshade",
+    "Lumenloom",
+    "Lumenspire",
+    "Thistlewick",
+    "Thistlethorn",
+    "Thistlemere",
+    "Thistlefall",
+    "Thistlecrest",
+    "Thistleshade",
+    "Thistleloom",
+    "Thistlespire"
   ],
   "T3": [
-    "softly",
-    "quietly",
-    "gently",
-    "briefly",
-    "warmly",
-    "calmly",
-    "brightly",
-    "slowly",
-    "cheerfully",
-    "plainly",
-    "sincerely",
-    "carefully",
-    "lightly",
-    "openly",
-    "kindly",
-    "simply",
-    "clearly",
-    "boldly",
-    "eagerly",
-    "freely",
-    "gladly",
-    "honestly",
-    "tenderly",
-    "merrily",
-    "neatly",
-    "patiently",
-    "politely",
-    "readily",
-    "steadily",
-    "sweetly"
+    "lumora",
+    "lumeth",
+    "lumivo",
+    "lumyss",
+    "lumarn",
+    "lumune",
+    "lumalis",
+    "lumorne",
+    "quelora",
+    "queleth",
+    "quelivo",
+    "quelyss",
+    "quelarn",
+    "quelune",
+    "quelalis",
+    "quelorne",
+    "brinora",
+    "brineth",
+    "brinivo",
+    "brinyss",
+    "brinarn",
+    "brinune",
+    "brinalis",
+    "brinorne",
+    "vesora",
+    "veseth",
+    "vesivo",
+    "vesyss",
+    "vesarn",
+    "vesune"
   ],
   "T4": [
     "neutral and direct",
@@ -332,206 +332,206 @@
     15
   ],
   "T7": [
-    "blue",
-    "orange",
-    "castle",
-    "dragon",
-    "forest",
-    "ocean",
-    "piano",
-    "velvet",
-    "thunder",
-    "mirror",
-    "winter",
-    "summer",
-    "autumn",
-    "harbor",
-    "candle",
-    "marble",
-    "copper",
-    "honey",
-    "pepper",
-    "saffron",
-    "orchid",
-    "willow",
-    "falcon",
-    "otter",
-    "badger",
-    "comet",
-    "planet",
-    "saturn",
-    "nebula",
-    "rocket",
-    "canyon",
-    "desert",
-    "island",
-    "meadow",
-    "valley",
-    "bridge",
-    "tower",
-    "palace",
-    "temple",
-    "market"
+    "glassquern",
+    "glassthistle",
+    "glassbramble",
+    "glasslantern",
+    "glasscairn",
+    "glasswhorl",
+    "glassplinth",
+    "glassgable",
+    "moonquern",
+    "moonthistle",
+    "moonbramble",
+    "moonlantern",
+    "mooncairn",
+    "moonwhorl",
+    "moonplinth",
+    "moongable",
+    "fernquern",
+    "fernthistle",
+    "fernbramble",
+    "fernlantern",
+    "ferncairn",
+    "fernwhorl",
+    "fernplinth",
+    "ferngable",
+    "silverquern",
+    "silverthistle",
+    "silverbramble",
+    "silverlantern",
+    "silvercairn",
+    "silverwhorl",
+    "silverplinth",
+    "silvergable",
+    "hollowquern",
+    "hollowthistle",
+    "hollowbramble",
+    "hollowlantern",
+    "hollowcairn",
+    "hollowwhorl",
+    "hollowplinth",
+    "hollowgable"
   ],
   "T8": [
     {
-      "value": "crimson",
+      "value": "glassquernshade",
       "question": "Which color do you prefer"
     },
     {
-      "value": "amber",
+      "value": "glassthistleshade",
       "question": "Which color do you prefer"
     },
     {
-      "value": "teal",
+      "value": "glassbrambleshade",
       "question": "Which color do you prefer"
     },
     {
-      "value": "violet",
+      "value": "glasslanternshade",
       "question": "Which color do you prefer"
     },
     {
-      "value": "ivory",
+      "value": "glasscairnshade",
       "question": "Which color do you prefer"
     },
     {
-      "value": "charcoal",
+      "value": "glasswhorlshade",
       "question": "Which color do you prefer"
     },
     {
-      "value": "marigold",
+      "value": "glassplinthshade",
       "question": "Which color do you prefer"
     },
     {
-      "value": "turquoise",
+      "value": "glassgableshade",
       "question": "Which color do you prefer"
     },
     {
-      "value": "pineapple",
+      "value": "glassquerncake",
       "question": "Which food do you prefer"
     },
     {
-      "value": "mango",
+      "value": "glassthistlecake",
       "question": "Which food do you prefer"
     },
     {
-      "value": "lasagna",
+      "value": "glassbramblecake",
       "question": "Which food do you prefer"
     },
     {
-      "value": "risotto",
+      "value": "glasslanterncake",
       "question": "Which food do you prefer"
     },
     {
-      "value": "pancake",
+      "value": "glasscairncake",
       "question": "Which food do you prefer"
     },
     {
-      "value": "dumpling",
+      "value": "glasswhorlcake",
       "question": "Which food do you prefer"
     },
     {
-      "value": "avocado",
+      "value": "glassplinthcake",
       "question": "Which food do you prefer"
     },
     {
-      "value": "cinnamon",
+      "value": "glassgablecake",
       "question": "Which food do you prefer"
     },
     {
-      "value": "tiger",
+      "value": "glassquernling",
       "question": "Which animal do you prefer"
     },
     {
-      "value": "dolphin",
+      "value": "glassthistleling",
       "question": "Which animal do you prefer"
     },
     {
-      "value": "rabbit",
+      "value": "glassbrambleling",
       "question": "Which animal do you prefer"
     },
     {
-      "value": "penguin",
+      "value": "glasslanternling",
       "question": "Which animal do you prefer"
     },
     {
-      "value": "giraffe",
+      "value": "glasscairnling",
       "question": "Which animal do you prefer"
     },
     {
-      "value": "sparrow",
+      "value": "glasswhorlling",
       "question": "Which animal do you prefer"
     },
     {
-      "value": "leopard",
+      "value": "glassplinthling",
       "question": "Which animal do you prefer"
     },
     {
-      "value": "tortoise",
+      "value": "glassgableling",
       "question": "Which animal do you prefer"
     },
     {
-      "value": "violin",
+      "value": "glassquernhorn",
       "question": "Which instrument do you prefer"
     },
     {
-      "value": "cello",
+      "value": "glassthistlehorn",
       "question": "Which instrument do you prefer"
     },
     {
-      "value": "flute",
+      "value": "glassbramblehorn",
       "question": "Which instrument do you prefer"
     },
     {
-      "value": "banjo",
+      "value": "glasslanternhorn",
       "question": "Which instrument do you prefer"
     },
     {
-      "value": "clarinet",
+      "value": "glasscairnhorn",
       "question": "Which instrument do you prefer"
     },
     {
-      "value": "trumpet",
+      "value": "glasswhorlhorn",
       "question": "Which instrument do you prefer"
     },
     {
-      "value": "harp",
+      "value": "glassplinthhorn",
       "question": "Which instrument do you prefer"
     },
     {
-      "value": "drum",
+      "value": "glassgablehorn",
       "question": "Which instrument do you prefer"
     },
     {
-      "value": "paris",
+      "value": "glassquernholm",
       "question": "Which city do you prefer"
     },
     {
-      "value": "lisbon",
+      "value": "glassthistleholm",
       "question": "Which city do you prefer"
     },
     {
-      "value": "kyoto",
+      "value": "glassbrambleholm",
       "question": "Which city do you prefer"
     },
     {
-      "value": "oslo",
+      "value": "glasslanternholm",
       "question": "Which city do you prefer"
     },
     {
-      "value": "cairo",
+      "value": "glasscairnholm",
       "question": "Which city do you prefer"
     },
     {
-      "value": "lima",
+      "value": "glasswhorlholm",
       "question": "Which city do you prefer"
     },
     {
-      "value": "dublin",
+      "value": "glassplinthholm",
       "question": "Which city do you prefer"
     },
     {
-      "value": "prague",
+      "value": "glassgableholm",
       "question": "Which city do you prefer"
     }
   ]

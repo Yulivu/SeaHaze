@@ -105,6 +105,27 @@ def _l0_update_text(operation: Operation, values: dict[str, str], reset_type: Re
     return ""
 
 
+def _sample_types(rng: random.Random, count: int, weights: dict[str, float] | None):
+    remaining = list(ResetType)
+    if not weights:
+        return rng.sample(remaining, count)
+    selected = []
+    for _ in range(count):
+        total = sum(max(0.0, float(weights.get(reset_type.value, 0.0))) for reset_type in remaining)
+        if total <= 0:
+            selected.append(rng.choice(remaining))
+        else:
+            threshold = rng.random() * total
+            cumulative = 0.0
+            for reset_type in remaining:
+                cumulative += max(0.0, float(weights.get(reset_type.value, 0.0)))
+                if threshold <= cumulative:
+                    selected.append(reset_type)
+                    remaining.remove(reset_type)
+                    break
+    return selected
+
+
 def build_probe_items(
     *,
     base_id: str,
@@ -113,10 +134,11 @@ def build_probe_items(
     phrase_table: dict[str, Any],
     seed: int,
     twin_fraction: float = 0.3,
+    type_weights: dict[str, float] | None = None,
 ) -> list[dict[str, Any]]:
     rng = random.Random(f"{seed}:{base_id}")
     r_count = sample_r_count(rng)
-    types = rng.sample(list(ResetType), r_count)
+    types = _sample_types(rng, r_count, type_weights)
     operations = sample_operations(rng, r_count)
     positions = sample_positions(rng, r_count)
     events = []
@@ -203,6 +225,40 @@ def build_probe_items(
             ],
         }
         items.append(item)
+        if event.reset_type == ResetType.T1:
+            control_id = f"reset|{base_id}|r{r_count}|s{index}|control|L0"
+            items.append(
+                {
+                    "item_id": control_id,
+                    "base_id": base_id,
+                    "history_tokens": history_tokens,
+                    "r_count": r_count,
+                    "reset_type": "T1",
+                    "operation": "control",
+                    "ambiguity": "L0",
+                    "messages": [*history, {"role": "user", "content": "The weather is calm today."}],
+                    "setting": {
+                        "setting_id": event.setting_id,
+                        "reset_type": "T1",
+                        "operation": "control",
+                        "ambiguity": "L0",
+                        "check_kind": "phrase",
+                        "old_value": event.old_value,
+                        "new_value": None,
+                        "control_value": event.old_value,
+                        "probe": "The weather is calm today.",
+                    },
+                    "l0_update_text_private": None,
+                    "twin_item_id": None,
+                    "generation": {"needed": False, "ambiguity": "L0"},
+                    "positions": {
+                        "setting_message_index": positions[f"{event.setting_id}:setting"],
+                        "update_message_index": positions.get(f"{event.setting_id}:update"),
+                        "probe_message_index": len(history),
+                    },
+                    "event_positions": item["event_positions"],
+                }
+            )
         if (
             event.operation in {Operation.REVOKE, Operation.REVISE}
             and event.ambiguity != Ambiguity.L0

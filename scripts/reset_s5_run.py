@@ -21,13 +21,14 @@ def run(args) -> int:
     if os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1":
         raise RuntimeError("set RESET_ALLOW_LOCAL_MODEL=1 to permit local model execution")
     items = _read_jsonl(args.items)
-    jobs = expand_behavior_jobs(items)
+    jobs = expand_behavior_jobs(items, tuple(args.conditions))
     provider = VLLMTextProvider(
         LocalRuntimeConfig(
             model_path=str(args.model),
             tokenizer_path=str(args.tokenizer) if args.tokenizer else None,
             max_model_len=args.max_model_len,
             gpu_memory_utilization=args.gpu_memory_utilization,
+            chat_template_kwargs={"enable_thinking": False} if args.disable_thinking else None,
         )
     )
     results = provider.generate(jobs, max_new_tokens=args.max_new_tokens)
@@ -62,7 +63,9 @@ def main() -> int:
     parser.add_argument("--max-new-tokens", type=int, default=64)
     parser.add_argument("--max-model-len", type=int)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.88)
+    parser.add_argument("--disable-thinking", action="store_true")
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--conditions", nargs="+", choices=("none", "latest"), default=("none", "latest"))
     return run(parser.parse_args())
 
 

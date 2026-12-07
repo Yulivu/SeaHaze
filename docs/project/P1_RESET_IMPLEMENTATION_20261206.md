@@ -6,6 +6,14 @@ Taskbook:
 
 `docs/project/P1_ReSet_第一周总任务书_20261207.md`
 
+Live execution record:
+
+`docs/project/P1_RESET_STATUS_20261207.md`
+
+Aggregate S8 report:
+
+`docs/project/P1_RESET_S8_20261207.md`
+
 This note records what is code-ready before the GPU machine is available.
 Nothing here authorizes an external API call or a GPU run.
 

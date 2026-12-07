@@ -42,6 +42,7 @@ def run(args) -> int:
                     tokenizer_path=str(args.tokenizer) if args.tokenizer else None,
                     max_model_len=args.max_model_len,
                     gpu_memory_utilization=args.gpu_memory_utilization,
+                    chat_template_kwargs={"enable_thinking": False},
                 )
             )
         jobs = [

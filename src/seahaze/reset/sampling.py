@@ -144,3 +144,37 @@ def select_demo(
     if len(selected) > total:
         selected = rng.sample(selected, total)
     return sorted(selected, key=lambda row: str(row["item_id"]))
+
+
+def select_balanced_by_operation(
+    items: Iterable[dict[str, Any]],
+    *,
+    quotas: dict[str, int],
+    seed: int,
+) -> list[dict[str, Any]]:
+    grouped: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+    for item in items:
+        grouped[str(item["operation"])][str(item["reset_type"])].append(item)
+    rng = random.Random(seed)
+    selected = []
+    for operation, quota in quotas.items():
+        by_type = grouped.get(operation, {})
+        for rows in by_type.values():
+            rng.shuffle(rows)
+        types = sorted(by_type)
+        picked = []
+        offset = 0
+        while len(picked) < quota:
+            added = False
+            for reset_type in types:
+                rows = by_type[reset_type]
+                if offset < len(rows) and len(picked) < quota:
+                    picked.append(rows[offset])
+                    added = True
+            if not added:
+                break
+            offset += 1
+        if len(picked) < quota:
+            raise ValueError(f"operation {operation} needs {quota} items, found {len(picked)}")
+        selected.extend(picked)
+    return sorted(selected, key=lambda row: str(row["item_id"]))

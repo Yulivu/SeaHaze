@@ -44,6 +44,9 @@ def run(args) -> int:
 
     tokenizer = AutoTokenizer.from_pretrained(str(args.tokenizer), local_files_only=True)
     table = load_phrase_table(args.table)
+    type_weights = None
+    if args.weights_json:
+        type_weights = json.loads(args.weights_json.read_text(encoding="utf-8")).get("type_weights")
     rows = _read_jsonl(args.dev)
     items = []
     for index, row in enumerate(rows, start=1):
@@ -65,6 +68,7 @@ def run(args) -> int:
                 phrase_table=table,
                 seed=args.seed,
                 twin_fraction=args.twin_fraction,
+                type_weights=type_weights,
             )
         )
         if index % args.progress_every == 0 or index == len(rows):
@@ -99,6 +103,7 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=20261207)
     parser.add_argument("--twin-fraction", type=float, default=0.3)
     parser.add_argument("--progress-every", type=int, default=10)
+    parser.add_argument("--weights-json", type=Path)
     return run(parser.parse_args())
 
 

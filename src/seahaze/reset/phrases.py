@@ -132,6 +132,8 @@ def leakage_issues(
 ) -> list[PhraseIssue]:
     issues: list[PhraseIssue] = []
     for reset_type in MINIMUM_COUNTS:
+        if reset_type in {ResetType.T5, ResetType.T6}:
+            continue
         counts = pippa_occurrences(messages, _entries(table, reset_type))
         for phrase, count in counts.items():
             if count > maximum:

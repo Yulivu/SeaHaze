@@ -25,7 +25,8 @@ def _git_tags(root: Path) -> set[str]:
 
 def _manifest_check(package: Path) -> dict:
     with tarfile.open(package, "r:gz") as archive:
-        names = set(archive.getnames())
+        members = archive.getmembers()
+        names = {member.name for member in members}
         prefix = next((name.split("/", 1)[0] for name in names if "/" in name), None)
         if prefix is None:
             raise ValueError("package has no top-level directory")
@@ -38,11 +39,9 @@ def _manifest_check(package: Path) -> dict:
             relative, size = line.rsplit("\t", 1)
             manifest[relative] = int(size)
         actual = {
-            name[len(prefix) + 1 :]: member.size
-            for name in names
-            if name.startswith(prefix + "/") and not name.endswith("/")
-            for member in [archive.getmember(name)]
-            if name != manifest_name
+            member.name[len(prefix) + 1 :]: member.size
+            for member in members
+            if member.isfile() and member.name.startswith(prefix + "/") and member.name != manifest_name
         }
         missing = sorted(set(manifest) - set(actual))
         extra = sorted(set(actual) - set(manifest))

@@ -17,6 +17,7 @@ class LocalRuntimeConfig:
     max_model_len: int | None = None
     gpu_memory_utilization: float = 0.88
     tensor_parallel_size: int = 1
+    chat_template_kwargs: dict[str, Any] | None = None
 
 
 class VLLMTextProvider:
@@ -43,11 +44,13 @@ class VLLMTextProvider:
     def prompts(self, jobs: Iterable[dict[str, Any]]) -> list[str]:
         output = []
         for job in jobs:
+            kwargs = dict(self.config.chat_template_kwargs or {})
             output.append(
                 self.tokenizer.apply_chat_template(
                     job["messages"],
                     tokenize=False,
                     add_generation_prompt=True,
+                    **kwargs,
                 )
             )
         return output
@@ -84,6 +87,47 @@ class VLLMTextProvider:
             [{"item_id": "single", "messages": messages}],
             max_new_tokens=max_new_tokens,
         )[0]
+
+    def first_token_choice_scores(
+        self,
+        jobs: list[dict[str, Any]],
+        *,
+        positive_ids: set[int],
+        negative_ids: set[int],
+    ) -> list[dict[str, Any]]:
+        if not positive_ids or not negative_ids or positive_ids & negative_ids:
+            raise ValueError("positive and negative token classes must be non-empty and disjoint")
+        params = self.SamplingParams(
+            max_tokens=1,
+            temperature=0,
+            logprob_token_ids=sorted(positive_ids | negative_ids),
+        )
+        outputs = self.llm.generate(self.prompts(jobs), params)
+        rows = []
+        for job, output in zip(jobs, outputs, strict=True):
+            completion = output.outputs[0]
+            token_id = int(completion.token_ids[0])
+            logprobs = completion.logprobs[0] if completion.logprobs else {}
+            values = {}
+            for candidate_id, candidate in logprobs.items():
+                values[int(candidate_id)] = float(
+                    candidate.logprob if hasattr(candidate, "logprob") else candidate
+                )
+            if not positive_ids & values.keys() or not negative_ids & values.keys():
+                raise RuntimeError("the first-token logprobs do not include both yes and no classes")
+            positive = max(values[value] for value in positive_ids if value in values)
+            negative = max(values[value] for value in negative_ids if value in values)
+            rows.append(
+                {
+                    "item_id": job["item_id"],
+                    "base_id": job.get("base_id"),
+                    "operation": job.get("operation"),
+                    "score": positive - negative,
+                    "label": "yes" if positive > negative else "no",
+                    "generated_token_id": token_id,
+                }
+            )
+        return rows
 
 
 def result_row(job: dict[str, Any], result: APIResult) -> dict[str, Any]:

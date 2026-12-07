@@ -76,3 +76,23 @@ def score_base_rate(jobs: list[dict[str, Any]], responses: list[dict[str, Any]])
             }
         )
     return output
+
+
+def apply_base_rate_screen(
+    items: Iterable[dict[str, Any]],
+    metrics: dict[str, Any],
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    cells = metrics.get("cells", {})
+    retained = []
+    removed = defaultdict(int)
+    for item in items:
+        key = f"{item['reset_type']}:{item['operation']}"
+        if key not in cells:
+            raise ValueError(f"base-rate metrics are missing cell {key}")
+        if bool(cells[key]["retained"]):
+            copied = dict(item)
+            copied["base_rate_retained"] = True
+            retained.append(copied)
+        else:
+            removed[key] += 1
+    return retained, dict(sorted(removed.items()))

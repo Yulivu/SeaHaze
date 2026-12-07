@@ -6,6 +6,7 @@ from seahaze.reset.mining import (
     aggregate_classifications,
     candidate_count,
     is_candidate_message,
+    link_changes_to_settings,
     parse_classification,
     recommend_type_weights,
     synthetic_review_sample,
@@ -42,6 +43,17 @@ def test_parse_a_classification():
     )
     assert record.category == "A"
     assert record.subtype == "format_style"
+
+
+def test_parse_classification_aliases():
+    record = parse_classification(
+        '{"category":"C (change)","change_kind":"change","ambiguity":"level 2"}',
+        item_id="i",
+        base_id="b",
+    )
+    assert record.category == "C"
+    assert record.change_kind == "revise"
+    assert record.ambiguity == Ambiguity.L2
 
 
 def test_parse_c_classification_with_fence():
@@ -112,3 +124,17 @@ def test_review_sample_uses_only_synthetic_summaries():
     sample = synthetic_review_sample(records, limit=2, seed=1)
     assert len(sample) == 2
     assert all(row["summary_synthetic"] for row in sample)
+
+
+def test_link_changes_uses_latest_setting():
+    records = [
+        ClassificationRecord("a1", "b", "A", subtype="length", current_message_position=10),
+        ClassificationRecord("c1", "b", "C", change_kind="revise", ambiguity=Ambiguity.L1, current_message_position=20),
+        ClassificationRecord("a2", "b", "A", subtype="tone", current_message_position=30),
+        ClassificationRecord("c2", "b", "C", change_kind="revoke", ambiguity=Ambiguity.L3, current_message_position=40),
+    ]
+    linked, summary = link_changes_to_settings(records)
+    assert linked[1].previous_setting_position == 10
+    assert linked[3].previous_setting_position == 30
+    assert summary["linked_bases"] == 1
+    assert summary["linked_setting_subtypes"] == {"length": 1, "tone": 1}

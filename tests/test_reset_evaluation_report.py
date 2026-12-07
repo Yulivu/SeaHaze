@@ -37,9 +37,20 @@ def test_score_responses_applies_validity_gate():
 
 def test_render_json_metric_excludes_private_fields(tmp_path):
     path = tmp_path / "metrics.json"
-    path.write_text(json.dumps({"items": 3, "score": 0.5, "messages": ["secret"]}), encoding="utf-8")
+    path.write_text(
+        json.dumps(
+            {
+                "items": 3,
+                "score": 0.5,
+                "messages": ["secret"],
+                "nested": {"correct": 2, "response_text": "secret"},
+            }
+        ),
+        encoding="utf-8",
+    )
     text = render_json_metric(path, "Metrics")
     assert "| items | 3 |" in text
+    assert "| nested.correct | 2 |" in text
     assert "secret" not in text
 
 

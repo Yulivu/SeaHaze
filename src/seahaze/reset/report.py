@@ -27,21 +27,32 @@ def _scalar(value: Any) -> str:
     return str(value).replace("|", "\\|")
 
 
+def _flatten(value: Any, prefix: str = ""):
+    if isinstance(value, dict):
+        for key, item in sorted(value.items(), key=lambda pair: str(pair[0])):
+            label = f"{prefix}.{key}" if prefix else str(key)
+            if any(marker in str(key).lower() for marker in PRIVATE_MARKERS):
+                continue
+            yield from _flatten(item, label)
+        return
+    if isinstance(value, list):
+        if _safe(value):
+            yield prefix, "[" + ", ".join(_scalar(item) for item in value) + "]"
+        return
+    if _safe(value):
+        yield prefix, value
+
+
 def dict_table(value: dict[str, Any]) -> str:
     lines = ["| Key | Value |", "| --- | --- |"]
-    for key, item in sorted(value.items()):
-        if _safe(item) and not isinstance(item, (dict, list)):
-            lines.append(f"| {key} | {_scalar(item)} |")
+    for key, item in _flatten(value):
+        lines.append(f"| {key} | {_scalar(item)} |")
     return "\n".join(lines)
 
 
 def render_json_metric(path: Path, heading: str) -> str:
     value = json.loads(path.read_text(encoding="utf-8"))
-    parts = [f"## {heading}", dict_table(value)]
-    for key, item in sorted(value.items()):
-        if isinstance(item, dict) and _safe(item):
-            parts.extend(["", f"### {key}", dict_table(item)])
-    return "\n".join(parts)
+    return "\n".join([f"## {heading}", dict_table(value)])
 
 
 def render_report(title: str, sections: list[str]) -> str:

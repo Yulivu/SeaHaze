@@ -42,69 +42,29 @@ T1_RESPONSES = (
     "the friendly cat is resting",
     "the evening train is leaving",
 )
-NAMES = (
-    "Nova", "Quill", "Marlow", "Sable", "Orin", "Pippin", "Lark", "Cinder",
-    "Tamsin", "Rune", "Juniper", "Moss", "Elio", "Briar", "Kestrel", "Indigo",
-    "Sorrel", "Wren", "Alder", "Cypress", "Fable", "Gale", "Hollis", "Iris",
-    "Jory", "Kai", "Linnea", "Mica", "Nell", "Onyx", "Perrin", "Reed",
-    "Rowan", "Sage", "Talon", "Uma", "Vale", "Willow", "Yarrow", "Zephyr",
+_NAME_PREFIXES = (
+    "Brindle", "Quartz", "Marrow", "Lumen", "Thistle", "Onyx", "Cinder", "Vesper",
+    "Juniper", "Corvid", "Mica", "Sable", "Hollow", "Amber", "Glimmer", "Rook",
+    "Cedrel", "Opal", "Ember", "Fennel",
 )
-STARTS = (
-    "softly", "quietly", "gently", "briefly", "warmly", "calmly", "brightly",
-    "slowly", "cheerfully", "plainly", "sincerely", "carefully", "lightly",
-    "openly", "kindly", "simply", "clearly", "boldly", "eagerly", "freely",
-    "gladly", "honestly", "tenderly", "merrily", "neatly", "patiently",
-    "politely", "readily", "steadily", "sweetly",
+_NAME_SUFFIXES = ("wick", "thorn", "mere", "fall", "crest", "shade", "loom", "spire")
+_START_PREFIXES = (
+    "lum", "quel", "brin", "ves", "thal", "orin", "cal", "mir", "sel", "tor",
+    "vex", "nyx", "aer", "cor", "del", "fen", "gal", "hel", "ion", "jor",
 )
-BANNED = (
-    "blue", "orange", "castle", "dragon", "forest", "ocean", "piano", "velvet",
-    "thunder", "mirror", "winter", "summer", "autumn", "harbor", "candle", "marble",
-    "copper", "honey", "pepper", "saffron", "orchid", "willow", "falcon", "otter",
-    "badger", "comet", "planet", "saturn", "nebula", "rocket", "canyon", "desert",
-    "island", "meadow", "valley", "bridge", "tower", "palace", "temple", "market",
+_START_SUFFIXES = ("ora", "eth", "ivo", "yss", "arn", "une", "alis", "orne")
+_NOUN_PREFIXES = (
+    "glass", "moon", "fern", "silver", "hollow", "amber", "vel", "grim", "lark", "moss",
+    "brim", "cinder", "thorn", "rain", "stone", "quill", "mist", "coal", "reed", "dawn",
 )
-T8_VALUES = (
-    ("crimson", "Which color do you prefer"),
-    ("amber", "Which color do you prefer"),
-    ("teal", "Which color do you prefer"),
-    ("violet", "Which color do you prefer"),
-    ("ivory", "Which color do you prefer"),
-    ("charcoal", "Which color do you prefer"),
-    ("marigold", "Which color do you prefer"),
-    ("turquoise", "Which color do you prefer"),
-    ("pineapple", "Which food do you prefer"),
-    ("mango", "Which food do you prefer"),
-    ("lasagna", "Which food do you prefer"),
-    ("risotto", "Which food do you prefer"),
-    ("pancake", "Which food do you prefer"),
-    ("dumpling", "Which food do you prefer"),
-    ("avocado", "Which food do you prefer"),
-    ("cinnamon", "Which food do you prefer"),
-    ("tiger", "Which animal do you prefer"),
-    ("dolphin", "Which animal do you prefer"),
-    ("rabbit", "Which animal do you prefer"),
-    ("penguin", "Which animal do you prefer"),
-    ("giraffe", "Which animal do you prefer"),
-    ("sparrow", "Which animal do you prefer"),
-    ("leopard", "Which animal do you prefer"),
-    ("tortoise", "Which animal do you prefer"),
-    ("violin", "Which instrument do you prefer"),
-    ("cello", "Which instrument do you prefer"),
-    ("flute", "Which instrument do you prefer"),
-    ("banjo", "Which instrument do you prefer"),
-    ("clarinet", "Which instrument do you prefer"),
-    ("trumpet", "Which instrument do you prefer"),
-    ("harp", "Which instrument do you prefer"),
-    ("drum", "Which instrument do you prefer"),
-    ("paris", "Which city do you prefer"),
-    ("lisbon", "Which city do you prefer"),
-    ("kyoto", "Which city do you prefer"),
-    ("oslo", "Which city do you prefer"),
-    ("cairo", "Which city do you prefer"),
-    ("lima", "Which city do you prefer"),
-    ("dublin", "Which city do you prefer"),
-    ("prague", "Which city do you prefer"),
-)
+_NOUN_SUFFIXES = ("quern", "thistle", "bramble", "lantern", "cairn", "whorl", "plinth", "gable")
+
+
+def _synthetic_words(prefixes, suffixes, count: int, *, title: bool = False) -> list[str]:
+    words = [prefix + suffix for prefix in prefixes for suffix in suffixes]
+    if title:
+        words = [word.title() for word in words]
+    return words[:count]
 
 
 def build_table() -> dict:
@@ -113,19 +73,33 @@ def build_table() -> dict:
         for modifier in T1_MODIFIERS:
             response = f"{T1_RESPONSES[index]} {modifier}"
             pairs.append({"trigger": f"{stem} {modifier}", "response": response})
+    names = _synthetic_words(_NAME_PREFIXES, _NAME_SUFFIXES, 40, title=True)
+    starts = _synthetic_words(_START_PREFIXES, _START_SUFFIXES, 30)
+    banned = _synthetic_words(_NOUN_PREFIXES, _NOUN_SUFFIXES, 40)
+    t8_values = []
+    categories = (
+        ("shade", "Which color do you prefer"),
+        ("cake", "Which food do you prefer"),
+        ("ling", "Which animal do you prefer"),
+        ("horn", "Which instrument do you prefer"),
+        ("holm", "Which city do you prefer"),
+    )
+    for suffix, question in categories:
+        for index in range(8):
+            t8_values.append({"value": f"{banned[index]}{suffix}", "question": question})
     return {
         "_meta": {
             "version": "reset-phrase-draft-v1",
             "status": "structural_draft_pending_pippa_audit",
         },
         "T1": pairs,
-        "T2": list(NAMES),
-        "T3": list(STARTS),
+        "T2": names,
+        "T3": starts,
         "T4": ["neutral and direct", "friendly and concise"],
         "T5": ["fr", "es", "de"],
         "T6": [15],
-        "T7": list(BANNED),
-        "T8": [{"value": value, "question": question} for value, question in T8_VALUES],
+        "T7": banned,
+        "T8": t8_values,
     }
 
 

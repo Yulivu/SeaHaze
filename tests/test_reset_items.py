@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from seahaze.reset.items import build_probe_items
+from seahaze.reset.items import _sample_types, build_probe_items
 from seahaze.reset.phrases import load_phrase_table
+from seahaze.reset.types import ResetType
 
 
 def _messages():
@@ -32,6 +33,7 @@ def test_build_probe_items_has_expected_schema():
         assert item["base_id"] == "b1"
         assert item["messages"][-1]["role"] == "user"
         assert item["setting"]["reset_type"] in {f"T{index}" for index in range(1, 9)}
+    assert any(item["operation"] == "control" for item in items if item["reset_type"] == "T1")
 
 
 def test_build_probe_items_can_emit_generation_and_twin_requests():
@@ -52,3 +54,14 @@ def test_build_probe_items_can_emit_generation_and_twin_requests():
         item["operation"] in {"revoke", "revise"} and item["ambiguity"] != "L0"
         for item in items
     )
+
+
+def test_build_probe_items_accepts_type_weights():
+    import random
+
+    selected = _sample_types(
+        random.Random(9),
+        1,
+        {"T1": 0.0, "T2": 0.0, "T3": 0.0, "T4": 0.0, "T5": 0.0, "T6": 0.0, "T7": 0.0, "T8": 1.0},
+    )
+    assert selected == [ResetType.T8]
