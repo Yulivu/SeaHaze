@@ -45,6 +45,7 @@ def run(args) -> int:
         "smoke_one_item": args.smoke_one_item,
         "temperature": config.temperature,
         "max_tokens_field": config.max_tokens_field,
+        "reasoning_effort": config.reasoning_effort,
         "status_counts": {},
         "input_tokens": sum(row["input_tokens"] for row in rows),
         "output_tokens": sum(row["output_tokens"] for row in rows),

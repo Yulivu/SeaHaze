@@ -129,6 +129,7 @@ def test_luna_request_body_omits_temperature_and_uses_completion_tokens():
         api_key="secret",
         temperature=None,
         max_tokens_field="max_completion_tokens",
+        reasoning_effort="none",
     )
     body = OpenAICompatibleProvider(config).request_body(
         [{"role": "user", "content": "Hello"}],
@@ -136,6 +137,7 @@ def test_luna_request_body_omits_temperature_and_uses_completion_tokens():
     )
     assert "temperature" not in body
     assert body["max_completion_tokens"] == 64
+    assert body["reasoning_effort"] == "none"
     assert "max_tokens" not in body
     assert "secret" not in repr(config)
     assert "example.invalid" not in repr(config)
@@ -173,3 +175,4 @@ def test_provider_config_from_cc_switch(tmp_path):
     assert config.model == "gpt-6-luna"
     assert config.temperature is None
     assert config.max_tokens_field == "max_completion_tokens"
+    assert config.reasoning_effort == "none"

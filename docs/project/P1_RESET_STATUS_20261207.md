@@ -133,7 +133,10 @@
 
 - `ProviderConfig.from_cc_switch` 已能按 `app_type=codex,name=OpenAI API` 只读读取 provider，不打印或落盘 key/base URL。
 - Luna Chat Completions 请求已改为省略 temperature、使用 `max_completion_tokens=64`，并保留 prompt/completion usage 与空回复、过滤、拒答、错误状态。
-- 仍然没有发送任何正式 API 请求；按用户要求等待明确口令，之后先跑 1 题 × 2 条件。
+- 用户已明确授权正式调用。单题 smoke 后完成 120 题 × 2 条件，共 240 次调用；修正后的正式运行 `240/240 ok`，无 empty/filter/refusal/error。
+- API usage：输入 1,215,695 tokens，输出 7,029 tokens。
+- none 目标分 `5/60`（revoke `0/30`、revise `5/30`）；latest `12/60`（revoke `1/30`、revise `11/30`）。
+- latest−none 目标差 `+0.0667`，95% 区间 `[0.0250, 0.1167]`，按 106 个基础对话重抽样。
 
 ### S9
 
@@ -154,6 +157,7 @@
 9. Ledger 原先逐条串行实际速度过慢，改为跨题按历史步骤批处理；每题内仍严格按消息顺序更新。解析失败 36 条，保留旧清单继续。
 10. 原 ledger 插入第二个 system 消息会被 Qwen 模板拒绝；改为把清单合并进首个 system 消息，协议内容和历史原文不变。
 11. S6b 的 rewrite-auto 与 CICM 两个条件本次尚未运行，主表明确留空，不伪造。
+12. Luna 默认调用会把 64 个 completion tokens 全用作 reasoning tokens，导致可见内容为空；经单题诊断改用 provider 支持的 `reasoning_effort=none`，随后以统一配置重跑全部 240 条。
 
 ## 下一步
 

@@ -32,6 +32,7 @@ class ProviderConfig:
     timeout_seconds: int = 180
     temperature: float | None = 0
     max_tokens_field: str = "max_tokens"
+    reasoning_effort: str | None = None
 
     @classmethod
     def from_env(cls):
@@ -60,6 +61,7 @@ class ProviderConfig:
                 "RESET_API_MAX_TOKENS_FIELD",
                 "max_tokens",
             ),
+            reasoning_effort=os.environ.get("RESET_API_REASONING_EFFORT") or None,
         )
 
     @classmethod
@@ -109,6 +111,7 @@ class ProviderConfig:
             timeout_seconds=timeout_seconds,
             temperature=None,
             max_tokens_field="max_completion_tokens",
+            reasoning_effort="none",
         )
 
 
@@ -140,6 +143,8 @@ class OpenAICompatibleProvider:
         }
         if self.config.temperature is not None:
             body["temperature"] = self.config.temperature
+        if self.config.reasoning_effort is not None:
+            body["reasoning_effort"] = self.config.reasoning_effort
         return body
 
     def complete_body(self, body: dict[str, Any]) -> APIResult:
