@@ -14,7 +14,98 @@ import torch
 
 from scripts import s16_attention as s16
 from scripts import s17_target_interventions as s17
-from scripts import s22_f_run, s27_rerun
+from scripts import s19_m1r, s22_f_run, s27_rerun
+
+
+def _batched_rewrites(model, tokenizer, jobs, path: Path, batch_size: int):
+    existing = {
+        row["rewrite_id"]: row
+        for row in _read_jsonl(path)
+    } if path.exists() else {}
+    pending = [job for job in jobs if job["rewrite_id"] not in existing]
+    prompts = [
+        s16._render_chat(
+            tokenizer,
+            [
+                {
+                    "role": "user",
+                    "content": s19_m1r.REWRITE_PROMPT.format(
+                        target=job["target_text_private"],
+                        update=job["update_text_private"],
+                    ),
+                }
+            ],
+            add_generation_prompt=True,
+            preserve_thinking=False,
+        )
+        for job in pending
+    ]
+    old_padding = tokenizer.padding_side
+    tokenizer.padding_side = "left"
+    eos = list(s16._eos_ids(model, tokenizer))
+    rows = []
+    try:
+        for start in range(0, len(pending), batch_size):
+            batch_jobs = pending[start : start + batch_size]
+            batch_prompts = prompts[start : start + batch_size]
+            encoded = tokenizer(
+                batch_prompts,
+                padding=True,
+                return_tensors="pt",
+                add_special_tokens=False,
+            )
+            input_len = encoded["input_ids"].shape[1]
+            encoded = {key: value.to("cuda:0") for key, value in encoded.items()}
+            s16._reset_ctx()
+            with torch.inference_mode():
+                generated = model.generate(
+                    **encoded,
+                    max_new_tokens=64,
+                    do_sample=False,
+                    use_cache=True,
+                    eos_token_id=eos,
+                )
+            for job, token_ids in zip(batch_jobs, generated[:, input_len:], strict=True):
+                text = tokenizer.decode(token_ids.tolist(), skip_special_tokens=True).strip()
+                rows.append(
+                    {
+                        **job,
+                        "task_id": job["rewrite_id"],
+                        "rewritten_update_private": (
+                            text if s19_m1r._rewrite_valid(text) else job["update_text_private"]
+                        ),
+                        "rewrite_failed": not s19_m1r._rewrite_valid(text),
+                        "attempts_private": [
+                            {
+                                "text_private": text,
+                                "mode": "batched_greedy",
+                                "valid": s19_m1r._rewrite_valid(text),
+                            }
+                        ],
+                    }
+                )
+    finally:
+        tokenizer.padding_side = old_padding
+        s16._reset_ctx()
+    for row in rows:
+        existing[row["rewrite_id"]] = row
+    # Sampled retries remain the original single-item path for the small failure set.
+    for job in pending:
+        if not existing[job["rewrite_id"]]["rewrite_failed"]:
+            continue
+        existing[job["rewrite_id"]] = s27_rerun._rewrite_one_counted(
+            model,
+            tokenizer,
+            task_id=job["rewrite_id"],
+            target=job["target_text_private"],
+            update=job["update_text_private"],
+            seed_index=20261227 + jobs.index(job),
+        )
+    with path.open("w", encoding="utf-8") as handle:
+        os.chmod(handle.name, 0o600)
+        for row in sorted(existing.values(), key=lambda value: value["rewrite_id"]):
+            handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+    return existing
 
 
 def _read_jsonl(path: Path):
@@ -91,11 +182,12 @@ def run(args) -> int:
                     "update_text_private": str(item["messages"][update]["content"]),
                 }
             )
-    rewrites = s27_rerun._rewrites(
+    rewrites = _batched_rewrites(
         model,
         tokenizer,
         rewrite_jobs,
         args.out / "rewrites_private.jsonl",
+        args.batch_size,
     )
     started = time.monotonic()
     try:
@@ -213,6 +305,7 @@ def main() -> int:
     parser.add_argument("--detections", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--execute", action="store_true")
     return run(parser.parse_args())
 

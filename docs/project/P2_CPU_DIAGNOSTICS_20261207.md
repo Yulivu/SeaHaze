@@ -149,3 +149,17 @@ message-count, rendered-token and adult-marker checks have not yet been run.
 P2 section 2 supplies the LVA definition. LVA is computed as valid and correct
 on revoke+revise items and is included in the C1 tables; latest−none is not
 used as a substitute.
+
+## GPU queue snapshot
+
+- Q2 setting-index construction completed: 489 dev items, 25,883 user-message
+  calls, 417 parse failures. Correct-pair recall `0.028`, pair precision `0.017`;
+  mention false-mark rate `0.768`, keep false-mark rate `0.723`.
+- Q2b assistant-history diagnostic completed: T3 keep `0.292 -> 0.875`;
+  T4 keep `0.100 -> 1.000`; T6 keep `0.500 -> 1.000`. Revoke recurrence moved
+  the other way for T3 `0.313 -> 0.875` and T4 `0.192 -> 0.423`; T6 revoke was
+  `1.000 -> 1.000` (only 3 items).
+- Q4 CICM completed: none `0.4167`, CICM-original `0.4300`, CICM-extended
+  `0.4300` under the new gate.
+- Q4 rewrite-auto is still running; its progress is reported by the queue, not
+  by this CPU document.
