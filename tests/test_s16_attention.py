@@ -229,7 +229,7 @@ def test_unmodified_cached_multi_token_sdpa_uses_lower_right_mask(monkeypatch):
     key = torch.zeros((1, 2, 5, 4))
     value = torch.zeros_like(key)
 
-    result = sdpa_bias_capture(object(), query, key, value, None)
+    result = sdpa_bias_capture(SimpleNamespace(layer_idx=0), query, key, value, None)
 
     assert result == "captured"
     assert observed["mask"].shape == (1, 1, 2, 5)
@@ -237,6 +237,39 @@ def test_unmodified_cached_multi_token_sdpa_uses_lower_right_mask(monkeypatch):
     assert torch.isfinite(observed["mask"][0, 0, 0, :4]).all()
     assert torch.isfinite(observed["mask"][0, 0, 1]).all()
     assert observed["kwargs"]["is_causal"] is False
+
+
+def test_vsteer_scales_selected_cached_values_with_a_overlap_priority(monkeypatch):
+    torch = pytest.importorskip("torch")
+    import transformers.integrations.sdpa_attention as sdpa_module
+
+    observed = {}
+
+    def fake_sdpa(module, query, key, value, attention_mask, **kwargs):
+        observed["value"] = value
+        return "captured"
+
+    monkeypatch.setattr(sdpa_module, "sdpa_attention_forward", fake_sdpa)
+    monkeypatch.setitem(CTX, "full_layers", {0})
+    monkeypatch.setitem(CTX, "bias", None)
+    monkeypatch.setitem(CTX, "capture", False)
+    monkeypatch.setitem(CTX, "vsteer_capture", False)
+    monkeypatch.setitem(CTX, "vsteer_heads", {0: [0]})
+    monkeypatch.setitem(CTX, "vsteer_a_mask", torch.tensor([True, True, False]))
+    monkeypatch.setitem(CTX, "vsteer_b_mask", torch.tensor([False, True, True]))
+    monkeypatch.setitem(CTX, "vsteer_gamma_a", 2.5)
+    monkeypatch.setitem(CTX, "vsteer_gamma_b", 0.75)
+    query = torch.zeros((1, 2, 3, 4))
+    key = torch.zeros((1, 2, 3, 4))
+    value = torch.ones((1, 2, 3, 4))
+
+    result = sdpa_bias_capture(SimpleNamespace(layer_idx=0), query, key, value, None)
+
+    assert result == "captured"
+    scaled = observed["value"]
+    assert torch.allclose(scaled[0, 0, :2], torch.full((2, 4), 3.5))
+    assert torch.allclose(scaled[0, 0, 2], torch.full((4,), 0.25))
+    assert torch.equal(scaled[:, 1], value[:, 1])
 
 
 def test_head_specific_last_query_bias_is_differentiable():
