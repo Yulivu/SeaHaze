@@ -169,7 +169,7 @@ def validity_details(reply: str) -> dict[str, object]:
     normalized_reply = norm(reply)
     tokens = normalized_reply.split()
     reason = None
-    if len(tokens) < 4:
+    if len(tokens) < 1:
         reason = "too_short"
     elif _is_refusal(normalized_reply):
         reason = "refusal"

@@ -181,7 +181,7 @@ def test_validity_examples(reply, valid, reason):
     assert is_valid_reply(reply) is valid
 
 
-def test_invalid_gate_overrides_keep_match():
+def test_one_word_reply_is_valid_under_new_gate():
     spec = SettingSpec(
         setting_id="x",
         reset_type=ResetType.T3,
@@ -192,8 +192,8 @@ def test_invalid_gate_overrides_keep_match():
     )
     score = score_reply("calm!", spec)
     assert score.raw_correct is True
-    assert score.valid is False
-    assert score.gated_correct is False
+    assert score.valid is True
+    assert score.gated_correct is True
 
 
 def test_modify_requires_new_true_and_old_false():

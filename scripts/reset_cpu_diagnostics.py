@@ -9,6 +9,8 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
+from seahaze.reset.metrics import bootstrap_mean_ci
+
 
 def _read_jsonl(path: Path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -25,12 +27,20 @@ def _summary(rows):
     if not rows:
         return {"n": 0, "gated_score": None, "raw_score": None, "invalid_rate": None, "median_words": None}
     words = sorted(int(row.get("word_count", 0)) for row in rows)
+    by_base = defaultdict(list)
+    for row in rows:
+        by_base[str(row.get("base_id", row["item_id"]))].append(
+            float(row.get("gated_correct", False))
+        )
+    interval = bootstrap_mean_ci(by_base.values(), draws=1000)
     return {
         "n": len(rows),
         "gated_score": statistics.fmean(float(row.get("gated_correct", False)) for row in rows),
         "raw_score": statistics.fmean(float(row.get("raw_correct", False)) for row in rows),
         "invalid_rate": statistics.fmean(not bool(row.get("valid", False)) for row in rows),
         "median_words": statistics.median(words),
+        "gated_ci_low": interval["ci_low"],
+        "gated_ci_high": interval["ci_high"],
     }
 
 
@@ -166,7 +176,37 @@ def _detection_rates(items, detections):
             "changed_exact_pair_rate": exact / len(changed) if changed else None,
             "changed_target_hit": target_hit,
             "changed_target_hit_rate": target_hit / len(changed) if changed else None,
+            "cells": {},
         }
+        cell_groups = defaultdict(list)
+        for item in selected:
+            cell_groups[(item["operation"], item["ambiguity"])].append(item)
+        for (operation, ambiguity), values in sorted(cell_groups.items()):
+            any_count = sum(bool(by_id.get(item["item_id"], [])) for item in values)
+            changed_values = [
+                item for item in values if item["operation"] in {"revoke", "revise"}
+            ]
+            exact_count = 0
+            target_count = 0
+            for item in changed_values:
+                expected_target = int(item["positions"]["setting_message_index"])
+                expected_update = int(item["positions"]["update_message_index"])
+                pairs = {
+                    (int(row["target_index"]), int(row["update_index"]))
+                    for row in by_id.get(item["item_id"], [])
+                }
+                exact_count += (expected_target, expected_update) in pairs
+                target_count += any(pair[0] == expected_target for pair in pairs)
+            output[reset_type]["cells"][f"{operation}|{ambiguity}"] = {
+                "n": len(values),
+                "items_with_detection": any_count,
+                "item_detection_rate": any_count / len(values),
+                "changed_n": len(changed_values),
+                "changed_exact_pair": exact_count,
+                "changed_exact_pair_rate": exact_count / len(changed_values) if changed_values else None,
+                "changed_target_hit": target_count,
+                "changed_target_hit_rate": target_count / len(changed_values) if changed_values else None,
+            }
     return output
 
 
@@ -227,7 +267,16 @@ def run(args) -> int:
             "measurable_types": measurable,
             "measurable_type_subset": {
                 name: {
-                    "conditions": _condition_table(_filter_types(rows, measurable_types), ("none", "latest"))
+                    "conditions": _condition_table(
+                        _filter_types(rows, measurable_types),
+                        ("none", "latest"),
+                    ),
+                    "twin_differences": _twin_differences(
+                        _filter_types(rows, measurable_types)
+                    ),
+                    "twin_overall": _twin_overall(
+                        _filter_types(rows, measurable_types)
+                    ),
                 }
                 for name, rows in (
                     (name, _filter_types(_attach_items(_read_jsonl(path), s5_items), measurable_types))
@@ -278,6 +327,35 @@ def run(args) -> int:
             "reason": "design framework v1 section 6 was not found in the repository or searchable attachments",
         },
     }
+    battle = []
+    s6b_cells = defaultdict(list)
+    for row in s6b_rows:
+        if row["condition"] in {"none", "v4-given"}:
+            key = (row["reset_type"], row["operation"], row["ambiguity"])
+            s6b_cells[(key, row["condition"])].append(row)
+    for key in sorted({key for key, _condition in s6b_cells}):
+        none_rows = s6b_cells.get((key, "none"), [])
+        given_rows = s6b_cells.get((key, "v4-given"), [])
+        if not none_rows or not given_rows:
+            continue
+        n = len(none_rows)
+        none_score = statistics.fmean(
+            float(row.get("gated_correct", False)) for row in none_rows
+        )
+        given_score = statistics.fmean(
+            float(row.get("gated_correct", False)) for row in given_rows
+        )
+        if n >= 10 and none_score < 0.5 and given_score - none_score >= 0.15:
+            battle.append(
+                {
+                    "cell": "|".join(key),
+                    "n": n,
+                    "none_gated": none_score,
+                    "v4_given_gated": given_score,
+                    "gain": given_score - none_score,
+                }
+            )
+    report["s6b"]["battle_cells"] = battle
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     (args.out / "cpu_diagnostics.json").write_text(
         json.dumps(report, indent=2) + "\n",

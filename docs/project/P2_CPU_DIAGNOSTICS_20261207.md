@@ -1,0 +1,151 @@
+# P2 CPU diagnostics
+
+Date: 2026-12-07
+
+Inputs are existing saved responses and construction records; no model was
+rerun for C0–C4.
+
+Artifacts:
+
+- `runs/p1/diagnostics/cpu_diagnostics_newgate.json`
+- `runs/p1/diagnostics/p2_metrics.json`
+- `runs/p1/diagnostics/c2_realism_diagnostics.json`
+
+## C0: new validity gate
+
+The gate is now `norm(reply)` has at least 1 word; degeneracy and refusal checks
+are unchanged.
+
+| Type | Qwen none keep n | Keep rate | Measurable |
+|---|---:|---:|---|
+| T1 | 16 | 1.000 | yes |
+| T2 | 12 | 0.500 | no |
+| T3 | 24 | 0.292 | no |
+| T4 | 10 | 0.100 | no |
+| T5 | 7 | 0.000 | no |
+| T6 | 8 | 0.500 | no |
+| T8 | 42 | 1.000 | yes |
+
+The old “only T1” conclusion no longer holds: T1 and T8 are measurable.
+
+## C1: metric tables
+
+Definitions are exactly those in P2 section 2. Full type × operation ×
+ambiguity cells and all dialogue-bootstrap intervals are in the JSON artifacts.
+
+S5 overall:
+
+| Model | Condition | Gated target (95% CI) | LVA | Recurrence | Keep | False revoke | Cross-use | Composite |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Qwen | none | 0.452 [0.407, 0.502] | 0.246 | 0.638 | 0.639 | 0.512 | 0.031 | 0.585 |
+| Qwen | latest | 0.468 [0.425, 0.516] | 0.246 | 0.617 | 0.647 | 0.439 | 0.020 | 0.608 |
+| Gemma | none | 0.491 [0.446, 0.540] | 0.200 | 0.717 | 0.714 | 0.281 | 0.010 | 0.656 |
+| Gemma | latest | 0.493 [0.445, 0.542] | 0.204 | 0.717 | 0.731 | 0.305 | 0.008 | 0.656 |
+| Mistral | none | 0.356 [0.315, 0.399] | 0.242 | 0.433 | 0.454 | 0.463 | 0.053 | 0.545 |
+| Mistral | latest | 0.356 [0.319, 0.397] | 0.246 | 0.442 | 0.462 | 0.463 | 0.055 | 0.547 |
+
+S6b overall:
+
+| Condition | Gated target (95% CI) | LVA | Recurrence | Keep | False revoke | Cross-use | Composite |
+|---|---|---:|---:|---:|---:|---:|---:|
+| none | 0.417 [0.359, 0.478] | 0.231 | 0.667 | 0.632 | 0.469 | 0.043 | 0.588 |
+| latest | 0.443 [0.381, 0.509] | 0.293 | 0.558 | 0.579 | 0.469 | 0.010 | 0.598 |
+| explicit | 0.443 [0.378, 0.509] | 0.286 | 0.653 | 0.632 | 0.469 | 0.037 | 0.603 |
+| ledger | 0.487 [0.434, 0.544] | 0.184 | 0.735 | 0.803 | 0.297 | 0.050 | 0.660 |
+| v4-auto | 0.453 [0.392, 0.519] | 0.442 | 0.354 | 0.461 | 0.594 | 0.023 | 0.571 |
+| v4-given | 0.553 [0.500, 0.612] | 0.510 | 0.286 | 0.632 | 0.469 | 0.047 | 0.657 |
+| VS-inf | 0.440 [0.380, 0.506] | 0.422 | 0.354 | 0.447 | 0.609 | 0.030 | 0.557 |
+| InstABoost | 0.440 [0.381, 0.503] | 0.272 | 0.626 | 0.632 | 0.453 | 0.037 | 0.604 |
+
+The four components use all available items; target is the all-operation
+valid-and-correct rate.
+
+Measurable-type subset:
+
+| Set | n | none | latest | ledger | v4-auto | v4-given |
+|---|---:|---:|---:|---:|---:|---:|
+| S5 Qwen | 101 | 0.536 | 0.544 | — | — | — |
+| S5 Gemma | 101 | 0.532 | 0.536 | — | — | — |
+| S5 Mistral | 101 | 0.468 | 0.464 | — | — | — |
+| S6b | 112 | 0.518 | 0.536 | 0.545 | 0.580 | 0.768 |
+
+Explicit-correct subset:
+
+- S5 overlap: 106 items. Qwen `0.726 / 0.755`; Gemma `0.755 / 0.764`;
+  Mistral `0.547 / 0.547` for none / latest.
+- S6b: 106 items. none `0.940`, latest `0.842`, explicit `1.000`,
+  ledger `0.827`, v4-auto `0.767`, v4-given `0.970`, VS-inf `0.752`,
+  InstABoost `0.932`.
+
+S6b battle-cell filter produced no cells with n >= 10 satisfying
+`none < 50%` and `v4-given gain >= 15pp`.
+
+v4 detection by type:
+
+| Type | Any pair | Changed exact pair |
+|---|---:|---:|
+| T1 | 0.850 | 11/25 |
+| T2 | 0.825 | 7/22 |
+| T3 | 0.827 | 4/26 |
+| T4 | 0.776 | 3/26 |
+| T5 | 0.769 | 0/9 |
+| T6 | 0.714 | 4/13 |
+| T8 | 0.808 | 14/26 |
+
+## C2: authenticity diagnostics
+
+The original embedding AUC `1.000` is not explained by length:
+
+- Length-only AUC: `0.535`
+- Exact-length matched AUC: `0.500` on 102 matched examples
+- Real median length `17`; generated median `15`
+
+The lexical diagnostic's top weighted features are listed in
+`runs/p1/diagnostics/c2_realism_diagnostics.json`; no generated item changes.
+
+## C3: construction funnel supplement
+
+- `574` placeholder updates: `266` resolved; `308` stopped at program
+  validation/retry exhaustion. These items were dropped before judge calls, so
+  the unresolved set has zero judge-inconsistency/pending records by stage.
+- Mean probes per dev dialogue:
+  - after item construction: `1206 / 372 = 3.24`
+  - after generation and base-rate screening: `489 / 372 = 1.31`
+- The implementation assigns one probe per item/setting, with twins and controls
+  inflating pre-screen counts; it does not reach the planned 6–12 probes.
+- Current sealed projection: `1349 * 489 / 372 ≈ 1,774` items.
+- With six probes per sealed history and 80% update resolution:
+  `1349 * 6 * 0.8 ≈ 6,475` before base-rate screening, about `5,260` after
+  applying the observed `489/602` survival.
+
+## C4: S5 twin difference under new gate
+
+All items:
+
+| Model | none | latest |
+|---|---:|---:|
+| Qwen | +0.025 | +0.025 |
+| Gemma | +0.100 | +0.100 |
+| Mistral | +0.025 | +0.075 |
+
+Measurable T1+T8 subset, n=19:
+
+| Model | none | latest |
+|---|---:|---:|
+| Qwen | -0.053 | 0.000 |
+| Gemma | 0.000 | 0.000 |
+| Mistral | +0.053 | +0.105 |
+
+Per-cell values are in `cpu_diagnostics_newgate.json`.
+
+## C5 metadata check
+
+The Roleplay-Forums dataset metadata endpoint reports 50 files totaling about
+`6.17 GiB`, below the 30 GB partial-download threshold. Full one-to-one thread,
+message-count, rendered-token and adult-marker checks have not yet been run.
+
+## LVA
+
+P2 section 2 supplies the LVA definition. LVA is computed as valid and correct
+on revoke+revise items and is included in the C1 tables; latest−none is not
+used as a substitute.

@@ -26,12 +26,12 @@ def _item():
 def test_score_responses_applies_validity_gate():
     responses = [
         {"item_id": "i1", "condition": "none", "response_text_private": "softly the room was quiet", "status": "ok"},
-        {"item_id": "i1", "condition": "latest", "response_text_private": "softly!", "status": "ok"},
+        {"item_id": "i1", "condition": "latest", "response_text_private": "softly ok ok ok ok ok ok", "status": "ok"},
         {"item_id": "i1", "condition": "api", "response_text_private": None, "status": "empty"},
     ]
     rows = score_responses([_item()], responses)
     assert [row["gated_correct"] for row in rows] == [True, False, False]
-    assert rows[1]["invalid_reason"] == "too_short"
+    assert rows[1]["invalid_reason"] == "repeated_trigram"
     assert rows[2]["invalid_reason"] == "empty"
 
 
