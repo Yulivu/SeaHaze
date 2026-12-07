@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import json
+import sqlite3
+
 import pytest
 
 from seahaze.reset.api import (
     LATEST_PREFIX,
     APIResult,
     FakeProvider,
+    OpenAICompatibleProvider,
+    ProviderConfig,
     add_latest_instruction,
     classify_response,
     estimated_input_tokens,
@@ -115,3 +120,56 @@ def test_fake_provider_returns_configured_usage():
     result = _StaticProvider().complete([{"role": "user", "content": "x"}], max_new_tokens=1)
     assert isinstance(result, APIResult)
     assert result.input_tokens == 7
+
+
+def test_luna_request_body_omits_temperature_and_uses_completion_tokens():
+    config = ProviderConfig(
+        model="gpt-6-luna",
+        base_url="https://example.invalid",
+        api_key="secret",
+        temperature=None,
+        max_tokens_field="max_completion_tokens",
+    )
+    body = OpenAICompatibleProvider(config).request_body(
+        [{"role": "user", "content": "Hello"}],
+        max_new_tokens=64,
+    )
+    assert "temperature" not in body
+    assert body["max_completion_tokens"] == 64
+    assert "max_tokens" not in body
+    assert "secret" not in repr(config)
+    assert "example.invalid" not in repr(config)
+
+
+def test_provider_config_from_cc_switch(tmp_path):
+    database = tmp_path / "cc-switch.db"
+    with sqlite3.connect(database) as connection:
+        connection.execute("CREATE TABLE providers (app_type TEXT, name TEXT, settings_config TEXT)")
+        connection.execute(
+            "INSERT INTO providers VALUES (?, ?, ?)",
+            (
+                "codex",
+                "OpenAI API",
+                json.dumps(
+                    {
+                        "auth": {"OPENAI_API_KEY": "test-key"},
+                        "config": (
+                            '[model_providers.custom]\n'
+                            'base_url = "https://example.invalid/v1"\n'
+                            'wire_api = "responses"\n'
+                        ),
+                    }
+                ),
+            ),
+        )
+        connection.execute(
+            "INSERT INTO providers VALUES (?, ?, ?)",
+            ("codex", "DeepSeek", "{}"),
+        )
+    config = ProviderConfig.from_cc_switch(
+        model="gpt-6-luna",
+        database=database,
+    )
+    assert config.model == "gpt-6-luna"
+    assert config.temperature is None
+    assert config.max_tokens_field == "max_completion_tokens"

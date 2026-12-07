@@ -148,6 +148,33 @@ def test_vs_p_rows_sum_to_one():
     assert torch.allclose(out.sum(-1), torch.ones_like(out.sum(-1)), atol=1e-5)
 
 
+def test_aggregate_version_sub_preserves_user_tokens_and_sums_to_one():
+    _logits, att, old, new = _row(31)
+    second_old = torch.tensor([4, 5], dtype=torch.long)
+    second_new = torch.tensor([11, 12], dtype=torch.long)
+    mask = torch.tensor(
+        [True, False, True, False, True, True, False, False,
+         True, False, False, True, False, True, False, True]
+    )
+    links = [
+        {"old": old, "new": new},
+        {"old": second_old, "new": second_new},
+    ]
+    out = s31_version.version_sub_aggregate(
+        att,
+        links,
+        r=math.exp(4),
+        g=16,
+        user_mask=mask,
+    )
+    fixed = mask.clone()
+    for link in links:
+        fixed[link["old"]] = False
+        fixed[link["new"]] = False
+    assert torch.equal(out[..., fixed], att[..., fixed])
+    assert torch.allclose(out.sum(-1), torch.ones_like(out.sum(-1)), atol=1e-5)
+
+
 def test_user_mask_uses_only_user_content_spans():
     prepared = {
         "full_ids": list(range(12)),

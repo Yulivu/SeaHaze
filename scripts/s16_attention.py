@@ -48,6 +48,7 @@ CTX: dict[str, Any] = {
     "sub_record": None,
     "sub_user_mask": None,
     "sub_record_user_mask": None,
+    "sub_aggregate": False,
     "probe_links": None,
     "capture_logit_spans": None,
     "logit_store": None,
@@ -396,7 +397,7 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
     query_len, key_len = query.shape[-2], key.shape[-2]
     mask = _to_float_mask(attention_mask, query_len, key_len, query.device, query.dtype)
     if sub_links is not None:
-        from scripts.s31_version import version_sub
+        from scripts.s31_version import version_sub, version_sub_aggregate
 
         repetitions = query.shape[1] // key.shape[1]
         expanded_key = key.repeat_interleave(repetitions, dim=1)
@@ -434,7 +435,8 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
                     (0, key_len - record_user_mask.numel()),
                 )
             record_user_mask = record_user_mask[:key_len]
-        substituted = version_sub(
+        substitute = version_sub_aggregate if CTX["sub_aggregate"] else version_sub
+        substituted = substitute(
             probabilities,
             sub_links,
             r=float("inf"),
@@ -778,6 +780,7 @@ def _reset_ctx():
         sub_record=None,
         sub_user_mask=None,
         sub_record_user_mask=None,
+        sub_aggregate=False,
         probe_links=None,
         capture_logit_spans=None,
         logit_store=None,

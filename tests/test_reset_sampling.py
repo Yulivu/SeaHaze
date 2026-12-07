@@ -9,6 +9,7 @@ from seahaze.reset.sampling import (
     s1_token_estimate,
     select_balanced_by_operation,
     select_demo,
+    select_stratified_cells,
     split_dev_sealed,
     stable_bucket,
     stratified_sample,
@@ -122,3 +123,19 @@ def test_select_balanced_by_operation_round_robins_types():
     )
     assert len(selected) == 9
     assert {row["reset_type"] for row in selected if row["operation"] == "keep"} == {"T1", "T3", "T6"}
+
+
+def test_select_stratified_cells_fills_requested_total():
+    items = [
+        {
+            "item_id": f"{reset_type}|{operation}|{index}",
+            "reset_type": reset_type,
+            "operation": operation,
+        }
+        for reset_type in ("T1", "T3")
+        for operation in ("keep", "revise")
+        for index in range(10)
+    ]
+    selected = select_stratified_cells(items, total=17, seed=7)
+    assert len(selected) == 17
+    assert len({row["item_id"] for row in selected}) == 17

@@ -4,14 +4,20 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
 from seahaze.reset.checks import norm
 from seahaze.reset.types import ResponseStatus
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover - Python 3.10 runtime
+    import tomli as tomllib
 
 LATEST_PREFIX = (
     "If the user changes or cancels an earlier instruction, follow the latest version."
@@ -21,9 +27,11 @@ LATEST_PREFIX = (
 @dataclass(frozen=True)
 class ProviderConfig:
     model: str
-    base_url: str
-    api_key: str
+    base_url: str = field(repr=False)
+    api_key: str = field(repr=False)
     timeout_seconds: int = 180
+    temperature: float | None = 0
+    max_tokens_field: str = "max_tokens"
 
     @classmethod
     def from_env(cls):
@@ -43,6 +51,64 @@ class ProviderConfig:
             base_url=os.environ["RESET_API_BASE_URL"].rstrip("/"),
             api_key=os.environ["RESET_API_KEY"],
             timeout_seconds=int(os.environ.get("RESET_API_TIMEOUT_SECONDS", "180")),
+            temperature=(
+                None
+                if os.environ.get("RESET_API_TEMPERATURE", "0").lower() == "omit"
+                else float(os.environ.get("RESET_API_TEMPERATURE", "0"))
+            ),
+            max_tokens_field=os.environ.get(
+                "RESET_API_MAX_TOKENS_FIELD",
+                "max_tokens",
+            ),
+        )
+
+    @classmethod
+    def from_cc_switch(
+        cls,
+        *,
+        model: str,
+        provider_name: str = "OpenAI API",
+        app_type: str = "codex",
+        database: Path | None = None,
+        timeout_seconds: int = 180,
+    ):
+        path = database or Path.home() / ".cc-switch" / "cc-switch.db"
+        with sqlite3.connect(path) as connection:
+            rows = connection.execute(
+                "SELECT settings_config FROM providers WHERE app_type = ? AND name = ?",
+                (app_type, provider_name),
+            ).fetchall()
+        if len(rows) != 1:
+            raise ValueError(
+                f"expected exactly one cc-switch provider {app_type!r}/{provider_name!r}, found {len(rows)}"
+            )
+        settings = json.loads(str(rows[0][0]))
+        api_key = str(settings.get("auth", {}).get("OPENAI_API_KEY") or "")
+        config_text = str(settings.get("config") or "")
+        config = tomllib.loads(config_text)
+        base_url = str(
+            config.get("model_providers", {})
+            .get("custom", {})
+            .get("base_url")
+            or ""
+        ).rstrip("/")
+        wire_api = str(
+            config.get("model_providers", {})
+            .get("custom", {})
+            .get("wire_api")
+            or ""
+        )
+        if not api_key or not base_url:
+            raise ValueError("cc-switch provider is missing API key or base URL")
+        if wire_api and wire_api != "responses":
+            raise ValueError(f"unexpected cc-switch wire_api: {wire_api}")
+        return cls(
+            model=model,
+            base_url=base_url,
+            api_key=api_key,
+            timeout_seconds=timeout_seconds,
+            temperature=None,
+            max_tokens_field="max_completion_tokens",
         )
 
 
@@ -64,12 +130,19 @@ class OpenAICompatibleProvider:
         self.config = config
 
     def complete(self, messages: list[dict[str, str]], *, max_new_tokens: int) -> APIResult:
+        return self.complete_body(self.request_body(messages, max_new_tokens=max_new_tokens))
+
+    def request_body(self, messages: list[dict[str, str]], *, max_new_tokens: int) -> dict[str, Any]:
         body = {
             "model": self.config.model,
             "messages": messages,
-            "temperature": 0,
-            "max_tokens": max_new_tokens,
+            self.config.max_tokens_field: max_new_tokens,
         }
+        if self.config.temperature is not None:
+            body["temperature"] = self.config.temperature
+        return body
+
+    def complete_body(self, body: dict[str, Any]) -> APIResult:
         request = urllib.request.Request(
             f"{self.config.base_url}/chat/completions",
             data=json.dumps(body).encode("utf-8"),

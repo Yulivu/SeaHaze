@@ -17,7 +17,22 @@ def run(args) -> int:
     if os.environ.get("RESET_API_ALLOW_EXTERNAL") != "1":
         raise RuntimeError("set RESET_API_ALLOW_EXTERNAL=1 to permit external API calls")
     jobs = read_jobs(args.jobs)
-    provider = OpenAICompatibleProvider(ProviderConfig.from_env())
+    if args.smoke_one_item:
+        if not jobs:
+            raise ValueError("jobs file is empty")
+        base_id = jobs[0]["base_id"]
+        jobs = [job for job in jobs if job["base_id"] == base_id]
+        if {job["condition"] for job in jobs} != {"none", "latest"}:
+            raise ValueError("smoke run requires one item with none and latest")
+    if args.cc_switch_provider:
+        config = ProviderConfig.from_cc_switch(
+            model=args.model,
+            provider_name=args.cc_switch_provider,
+            database=args.cc_switch_db,
+        )
+    else:
+        config = ProviderConfig.from_env()
+    provider = OpenAICompatibleProvider(config)
     rows = run_jobs(provider, jobs, max_new_tokens=64)
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     path = args.out / "s1_api_rows_private.jsonl"
@@ -27,6 +42,9 @@ def run(args) -> int:
             handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
     summary = {
         "jobs": len(rows),
+        "smoke_one_item": args.smoke_one_item,
+        "temperature": config.temperature,
+        "max_tokens_field": config.max_tokens_field,
         "status_counts": {},
         "input_tokens": sum(row["input_tokens"] for row in rows),
         "output_tokens": sum(row["output_tokens"] for row in rows),
@@ -43,6 +61,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--jobs", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--smoke-one-item", action="store_true")
+    parser.add_argument("--cc-switch-provider")
+    parser.add_argument("--cc-switch-db", type=Path)
+    parser.add_argument("--model", default="gpt-6-luna")
     parser.add_argument("--execute", action="store_true")
     return run(parser.parse_args())
 

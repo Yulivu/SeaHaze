@@ -99,6 +99,48 @@
 - v4-given 相对 none 明显改善，但修改题仍弱。
 - 自动 v4（冻结 D-1 在新 schema 上）尚未接通；given-position 不能冒充 auto。保持/提及也没有强行套用只对“旧设定→更新”定义的给定位置推送。
 
+### S6a 完成版
+
+- 冻结 D-1 已接到新 schema：前 2 名、`s > -2.0`、consistency filter、自动行为段。
+- S6a 60 题扫描 `3,162` 条历史用户消息，生成 `6,144` 个 J1 对。
+- 变更题精确配对命中 `9/40`、目标设定命中 `14/40`；保持 `9/10`、提及 `9/10` 有检出。
+- 60 题同次 HF 运行完成：none `18/60`、v4-auto `20/60`、v4-given `31/60`，有效门后分别为 `0.300 / 0.333 / 0.517`。
+- 判定：v4-auto 仅提升 `3.3` 个百分点，v4-given 提升 `21.7` 个百分点，脚本判为 `detection_gap`，按冻结规则进入完整 S6b。
+
+### S6b
+
+- 300 题分层子集：mention `64`、keep `76`、revoke `69`、revise `78`、control `13`。
+- 冻结 D-1：扫描 `15,771` 条用户消息，生成 `30,642` 个 J1 对；变更题精确配对命中 `43/147`。
+- 同次 HF 运行已完成 `none / explicit / v4-auto / v4-given / VS-inf / InstABoost-auto` 六条件。
+- vLLM 同次运行完成 `none / latest`；batched ledger 完成 300 题，15,771 次清单调用，36 条 JSON 解析失败按预案保留旧清单继续。
+- 有效门后总体：
+
+| 条件 | 题数 | Gated | Invalid | 中位词数 |
+|---|---:|---:|---:|---:|
+| none | 300 | 0.327 | 21.0% | 8 |
+| latest | 300 | 0.333 | 22.0% | 7 |
+| explicit | 300 | 0.353 | 20.3% | 8 |
+| ledger | 300 | 0.397 | 19.3% | 8 |
+| v4-auto | 300 | 0.350 | 18.3% | 11 |
+| v4-given | 300 | 0.460 | 16.3% | 9 |
+| VS-inf | 300 | 0.343 | 16.0% | 11 |
+| InstABoost-auto | 300 | 0.343 | 21.3% | 8 |
+
+- 配对差相对 none：ledger `+0.070 [0.026, 0.113]`，v4-given `+0.133 [0.093, 0.176]`；v4-auto `+0.023 [-0.025, 0.076]`，区间跨 0。
+- 尚未接通的 S6b 条件：rewrite-auto、CICM-original-auto、CICM-extended-auto。没有把未运行条件写进主表。
+
+### S7 API 适配
+
+- `ProviderConfig.from_cc_switch` 已能按 `app_type=codex,name=OpenAI API` 只读读取 provider，不打印或落盘 key/base URL。
+- Luna Chat Completions 请求已改为省略 temperature、使用 `max_completion_tokens=64`，并保留 prompt/completion usage 与空回复、过滤、拒答、错误状态。
+- 仍然没有发送任何正式 API 请求；按用户要求等待明确口令，之后先跑 1 题 × 2 条件。
+
+### S9
+
+- v4.1 聚合注意力实现和单元测试已完成。
+- Ji R=8 的 `none / VS-inf / v4 / v4.1` 同次运行已启动；截至记录时完成 20/201 题、80/804 行，GPU1 正常。
+- dev2 的 v4/v4.1 对照尚未开始，等 R=8 先完成。
+
 ## 偏离记录
 
 1. PIPPA dev 的 8K/16K/32K 桶未强行平衡，实际分布严重偏向 8K。
@@ -109,14 +151,17 @@
 6. 判官首 token 读取使用 vLLM `logprob_token_ids` 精确请求 yes/no 类，而不是 top-k logprob；这是接口实现选择，不改变分数定义。
 7. 所有 GPU 命令只设置 `CUDA_VISIBLE_DEVICES=1`；没有检查或干预 GPU0。
 8. S4 基础率筛选和 S5 判官 accepted 掩码均保留全量结果，另存掩码子集，不覆盖原始分数。
+9. Ledger 原先逐条串行实际速度过慢，改为跨题按历史步骤批处理；每题内仍严格按消息顺序更新。解析失败 36 条，保留旧清单继续。
+10. 原 ledger 插入第二个 system 消息会被 Qwen 模板拒绝；改为把清单合并进首个 system 消息，协议内容和历史原文不变。
+11. S6b 的 rewrite-auto 与 CICM 两个条件本次尚未运行，主表明确留空，不伪造。
 
 ## 下一步
 
-1. 将冻结 D-1 检测器接到新 item schema，并在 S6a 的 60 题上跑真正的 v4-auto。
-2. 给 S6a 保持/提及补充 none 条件，并决定是否对无更新位置按任务书记为不适用。
-3. 跑 S6b 的 explicit、ledger、rewrite、v4、v4-given 等条件；需要 HF 的 v4 先关闭 vLLM。
-4. 生成 S8 汇总；S7 外部 API 在用户明确说“开始跑 API”前保持未运行。
-5. 已完成本记录对应的代码提交并同步远端 checkout。
+1. 等 S9 R=8 完成并读四条通过线；通过则跑 dev2 v4/v4.1。
+2. 补 rewrite-auto、CICM-original-auto、CICM-extended-auto。
+3. 生成 S6b/S8 最终聚合报告。
+4. 用户明确说“开始跑 API”后，先跑 Luna 1 题 × none/latest。
+5. 完成本轮代码提交并同步远端 checkout。
 
 ## 数据纪律
 
