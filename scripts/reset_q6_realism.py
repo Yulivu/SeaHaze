@@ -116,7 +116,7 @@ def _generate(args: argparse.Namespace) -> int:
     items = _candidate_items(_read_jsonl(args.items))
     real = _real_rows(_read_jsonl(args.candidates), _read_jsonl(args.classified))
     train_ids, test_ids = _split_base_ids(
-        {row["base_id"] for row in real},
+        {row["base_id"] for row in real} | {item["base_id"] for item in items},
         args.test_fraction,
         args.seed,
     )
@@ -177,6 +177,8 @@ def _generate(args: argparse.Namespace) -> int:
     examples_payload = {
         "train_base_dialogues": len(train_ids),
         "test_base_dialogues": len(test_ids),
+        "train_base_ids_private": sorted(train_ids),
+        "test_base_ids_private": sorted(test_ids),
         "examples_private": examples,
     }
     (args.out / "q6_examples_private.json").write_text(
@@ -261,16 +263,11 @@ def _score(args: argparse.Namespace) -> int:
 
     generated = _read_jsonl(args.generated)
     real = _real_rows(_read_jsonl(args.candidates), _read_jsonl(args.classified))
-    real_train_ids, real_test_ids = _split_base_ids(
-        {row["base_id"] for row in real},
-        args.test_fraction,
-        args.seed,
-    )
-    gen_train_ids, gen_test_ids = _split_base_ids(
-        {row["base_id"] for row in generated},
-        args.test_fraction,
-        args.seed + 1,
-    )
+    split_path = args.generated.parent / "q6_examples_private.json"
+    split = json.loads(split_path.read_text(encoding="utf-8"))
+    real_train_ids = set(split["train_base_ids_private"])
+    real_test_ids = set(split["test_base_ids_private"])
+    gen_train_ids, gen_test_ids = real_train_ids, real_test_ids
     rng = random.Random(args.seed + 2)
 
     def equal_split(rows, train_ids, test_ids):
@@ -331,7 +328,7 @@ def _score(args: argparse.Namespace) -> int:
             "real_test": _length_summary(real_test_text),
             "generated_test": _length_summary(generated_test_text),
         },
-        "split": "base dialogue IDs are disjoint across train and test within each class",
+        "split": "base dialogue IDs are disjoint across the combined real/generated train and test sets",
     }
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     (args.out / "q6_realism_metrics.json").write_text(

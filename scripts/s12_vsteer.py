@@ -181,6 +181,9 @@ def _vsteer_generate(
         vsteer_b_mask=b_mask,
         vsteer_gamma_a=GAMMA_A,
         vsteer_gamma_b=GAMMA_B,
+        vsteer_capture=True,
+        vsteer_attention_store={},
+        vsteer_value_store={},
     )
     ids = []
     try:
@@ -190,6 +193,8 @@ def _vsteer_generate(
                 use_cache=True,
             )
             cache = output.past_key_values
+            for layer, scaled_value in s16.CTX["vsteer_value_store"].items():
+                cache.layers[int(layer)].values = scaled_value
             for step in range(max_new):
                 token = int(output.logits[0, -1].argmax().item())
                 s16._reset_ctx()

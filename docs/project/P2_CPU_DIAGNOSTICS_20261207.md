@@ -69,6 +69,9 @@ S6b overall:
 | v4-given | 0.553 [0.500, 0.612] | 0.510 | 0.286 | 0.632 | 0.469 | 0.047 | 0.657 |
 | VS-inf | 0.440 [0.380, 0.506] | 0.422 | 0.354 | 0.447 | 0.609 | 0.030 | 0.557 |
 | InstABoost | 0.440 [0.381, 0.503] | 0.272 | 0.626 | 0.632 | 0.453 | 0.037 | 0.604 |
+| rewrite-auto | 0.417 [0.363, 0.478] | — | — | — | — | — | — |
+| CICM-original | 0.430 [0.376, 0.490] | — | — | — | — | — | — |
+| CICM-extended | 0.430 [0.370, 0.493] | — | — | — | — | — | — |
 
 The four components use all available items; target is the all-operation
 valid-and-correct rate.
@@ -202,5 +205,7 @@ used as a substitute.
   `1.000 -> 1.000` (only 3 items).
 - Q4 CICM completed: none `0.4167`, CICM-original `0.4300`, CICM-extended
   `0.4300` under the new gate.
-- Q4 rewrite-auto is still running; its progress is reported by the queue, not
-  by this CPU document.
+- Q4 rewrite-auto completed: `0.4167` under the new gate, a paired difference
+  of `0.0000` [−0.0449, 0.0488] versus none. There were 88 accepted-fallback
+  rewrite failures among 1,539 update rewrites; failed rewrites retain the
+  original update text.

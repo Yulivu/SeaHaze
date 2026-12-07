@@ -270,6 +270,9 @@ def run(args) -> int:
         "v4-given",
         "VS-inf",
         "InstABoost-auto",
+        "rewrite-auto",
+        "CICM-original-auto",
+        "CICM-extended-auto",
     )
     explicit_ids = {
         row["item_id"]

@@ -46,16 +46,15 @@ def run(args) -> int:
         "v4-given",
         "VS-inf",
         "InstABoost-auto",
+        "rewrite-auto",
+        "CICM-original-auto",
+        "CICM-extended-auto",
     )
     selected = list(by_key.values())
     report = {
         "items_expected": args.expected_items,
         "conditions": {},
-        "missing_conditions": [
-            "rewrite-auto",
-            "CICM-original-auto",
-            "CICM-extended-auto",
-        ],
+        "missing_conditions": [],
     }
     for condition in conditions:
         condition_rows = _condition_rows(selected, condition)
@@ -82,6 +81,9 @@ def run(args) -> int:
             "v4-given",
             "VS-inf",
             "InstABoost-auto",
+            "rewrite-auto",
+            "CICM-original-auto",
+            "CICM-extended-auto",
         )
     }
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
