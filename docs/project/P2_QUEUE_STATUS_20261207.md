@@ -15,14 +15,14 @@ recall is `0.028` and pair precision is `0.017`.
 | Q3 index conditions | `SKIPPED_INDEX_UNRELIABLE` |
 | Q4 CICM | complete |
 | Q4 rewrite-auto | complete |
-| Q5 D-1 on remaining 189 | running |
-| Q5 explicit + ledger | running |
-| Q5 v4-auto + v4-given | queued after detection |
-| Q6 | queued |
+| Q5 D-1 on remaining 189 | complete |
+| Q5 explicit + ledger | complete |
+| Q5 v4-auto + v4-given | complete |
+| Q6 | complete |
 | Q7 | `NOT_TRIGGERED` by the frozen C1 condition |
-| Q8 | queued |
-| S11 | queued |
-| S12 | queued |
+| Q8 | complete |
+| S11 | complete |
+| S12 | complete |
 
 Q7 trigger check:
 
