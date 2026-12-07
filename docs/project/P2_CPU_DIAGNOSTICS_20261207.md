@@ -10,6 +10,7 @@ Artifacts:
 - `runs/p1/diagnostics/cpu_diagnostics_newgate.json`
 - `runs/p1/diagnostics/p2_metrics.json`
 - `runs/p1/diagnostics/c2_realism_diagnostics.json`
+- `runs/p1/diagnostics/q2_ordinal_diagnostics.json`
 
 ## C0: new validity gate
 
@@ -27,6 +28,18 @@ are unchanged.
 | T8 | 42 | 1.000 | yes |
 
 The old “only T1” conclusion no longer holds: T1 and T8 are measurable.
+
+Layered `type × R × history` cells (only cells with keep n >= 8):
+
+| Type | R | History | n | Keep rate | Measurable |
+|---|---:|---:|---:|---:|---|
+| T3 | 8 | 8K | 8 | 0.375 | no |
+| T8 | 1 | 8K | 22 | 1.000 | yes |
+| T8 | 4 | 8K | 15 | 1.000 | yes |
+
+Thus, at the required cell level with the n >= 8 rule, only T8/R1/8K and
+T8/R4/8K are directly measurable; T1 is measurable only in the pooled type
+view, not in an individual R/history cell.
 
 ## C1: metric tables
 
@@ -76,6 +89,9 @@ Explicit-correct subset:
 - S6b: 106 items. none `0.940`, latest `0.842`, explicit `1.000`,
   ledger `0.827`, v4-auto `0.767`, v4-given `0.970`, VS-inf `0.752`,
   InstABoost `0.932`.
+- S6b explicit-incorrect complement, n=167: none `0.000`, latest `0.126`,
+  explicit `0.000`, ledger `0.216`, v4-auto `0.204`, v4-given `0.222`,
+  VS-inf `0.192`, InstABoost `0.048`.
 
 S6b battle-cell filter produced no cells with n >= 10 satisfying
 `none < 50%` and `v4-given gain >= 15pp`.
@@ -102,6 +118,31 @@ The original embedding AUC `1.000` is not explained by length:
 
 The lexical diagnostic's top weighted features are listed in
 `runs/p1/diagnostics/c2_realism_diagnostics.json`; no generated item changes.
+
+## Q2 update-index and numbering diagnostic
+
+The low strict-pair recall is not caused by mixing full-message indices with
+user-message ordinals.
+
+- All `1,713` truth pairs and all `2,094` Q2 pairs point from a user message to
+  a user message, with zero out-of-range indices.
+- Q2 truth fields equal the construction event positions for all `489` items.
+- Exact-pair matching is highest at offset zero (`35` matches, versus at most
+  one at any nonzero offset).
+- Reinterpreting Q2 indices as zero-based or one-based user-message ordinals
+  recovers only `3` and `0` exact pairs, respectively.
+- Ignoring the old-setting endpoint and checking only the update message
+  raises pair-level recall from `0.028` to `0.160`; item-level update recall is
+  `0.396`. The remaining error is mainly selecting the wrong old-setting
+  endpoint: `70` changed items have a correct update index but no strict pair.
+- By operation, update-only pair recall is `0.206` for revoke and `0.110` for
+  revise.
+- D-1 has strict-pair recall `0.078`, update-only pair recall `0.291`, and
+  update-only item recall `0.329`.
+
+Because setting-index quality remains unsuitable for downstream position
+methods, all Q3 and Q5 index-dependent conditions are marked
+`SKIPPED_INDEX_UNRELIABLE`.
 
 ## C3: construction funnel supplement
 

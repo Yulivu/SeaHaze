@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 
+from seahaze.reset.conditions import explicit_messages
 from seahaze.reset.ledger import build_ledgers_batched, ledger_messages
 from seahaze.reset.runner import LocalRuntimeConfig, VLLMTextProvider, result_row
 
@@ -47,6 +48,7 @@ def run(args) -> int:
             tokenizer_path=str(args.tokenizer) if args.tokenizer else None,
             max_model_len=args.max_model_len,
             gpu_memory_utilization=args.gpu_memory_utilization,
+            max_num_seqs=args.max_num_seqs,
             chat_template_kwargs={"enable_thinking": False} if args.disable_thinking else None,
         )
     )
@@ -79,14 +81,41 @@ def run(args) -> int:
                     "ledger_output_tokens": result["output_tokens"],
                     "ledger_failures": result["failures"],
                 }
+            elif condition == "explicit":
+                if item["operation"] not in {"revoke", "revise"}:
+                    continue
+                messages = explicit_messages(item)
             else:
                 raise ValueError(f"unsupported vLLM condition: {condition}")
             jobs.append(_base_row(item, condition, messages))
-    results = provider.generate(jobs, max_new_tokens=48)
+    results = provider.generate(jobs, max_new_tokens=args.max_new_tokens)
     rows = [result_row(job, result) for job, result in zip(jobs, results, strict=True)]
     for row in rows:
         if row["condition"] == "ledger":
             row.update(ledger_metadata[row["item_id"]])
+    if "explicit" in args.conditions:
+        if args.none_rows is None:
+            raise ValueError("--none-rows is required when explicit copies non-applicable items")
+        none_by_id = {
+            row["item_id"]: row
+            for row in _read_jsonl(args.none_rows)
+            if row.get("condition") == "none"
+        }
+        for item in items:
+            if item["operation"] in {"revoke", "revise"}:
+                continue
+            source = none_by_id.get(item["item_id"])
+            if source is None:
+                raise ValueError(f"missing source none row for {item['item_id']}")
+            rows.append(
+                {
+                    **source,
+                    "condition": "explicit",
+                    "copied_from": "none_s5_different_run",
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                }
+            )
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (args.out / "behavior_rows_private.jsonl").open("w", encoding="utf-8") as handle:
         os.chmod(handle.name, 0o600)
@@ -98,6 +127,8 @@ def run(args) -> int:
     summary = {
         "items": len(items),
         "jobs": len(rows),
+        "generated_jobs": len(jobs),
+        "copied_jobs": len(rows) - len(jobs),
         "conditions": list(args.conditions),
         "status_counts": status_counts,
         "ledger": {
@@ -122,9 +153,17 @@ def main() -> int:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--tokenizer", type=Path)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--conditions", nargs="+", choices=("none", "latest", "ledger"), required=True)
+    parser.add_argument("--none-rows", type=Path)
+    parser.add_argument(
+        "--conditions",
+        nargs="+",
+        choices=("none", "latest", "explicit", "ledger"),
+        required=True,
+    )
     parser.add_argument("--max-model-len", type=int)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.55)
+    parser.add_argument("--max-num-seqs", type=int)
+    parser.add_argument("--max-new-tokens", type=int, default=48)
     parser.add_argument("--disable-thinking", action="store_true")
     parser.add_argument("--execute", action="store_true")
     return run(parser.parse_args())

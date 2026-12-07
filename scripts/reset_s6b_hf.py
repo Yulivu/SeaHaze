@@ -99,6 +99,15 @@ def run(args) -> int:
         row["item_id"]: row.get("detections_private", [])
         for row in _read_jsonl(args.detections)
     }
+    none_by_id = (
+        {
+            row["item_id"]: row
+            for row in _read_jsonl(args.none_rows)
+            if row.get("condition") == "none"
+        }
+        if args.none_rows
+        else {}
+    )
     model, tokenizer, structure = s22_f_run._load_runtime(args.model)
     eos = s16._eos_ids(model, tokenizer)
     rows_dir = args.out / "rows"
@@ -111,7 +120,9 @@ def run(args) -> int:
             cache = s22_f_run.s21_core.read_prefix(model, base["prefix_ids"])
             try:
                 none_path = rows_dir / f"{item_index:03d}_none.json"
-                if none_path.exists():
+                if item["item_id"] in none_by_id:
+                    none_row = none_by_id[item["item_id"]]
+                elif none_path.exists():
                     none_row = json.loads(none_path.read_text(encoding="utf-8"))
                 else:
                     ids, reply = _run_link(model, tokenizer, base, cache, eos, [], args.max_new_tokens)
@@ -258,6 +269,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--items", type=Path, required=True)
     parser.add_argument("--detections", type=Path, required=True)
+    parser.add_argument("--none-rows", type=Path)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument(

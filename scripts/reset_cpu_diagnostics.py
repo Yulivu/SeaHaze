@@ -138,6 +138,21 @@ def _measurable_types(rows):
     return output
 
 
+def _measurable_cells(rows):
+    grouped = defaultdict(list)
+    for row in rows:
+        if row["operation"] == "keep":
+            grouped[(row["reset_type"], str(row["r_count"]), str(row["history_tokens"]))].append(row)
+    output = {}
+    for key, values in sorted(grouped.items()):
+        if len(values) < 8:
+            continue
+        value = _summary(values)
+        value["measurable"] = bool(value["gated_score"] is not None and value["gated_score"] >= 0.8)
+        output["|".join(key)] = value
+    return output
+
+
 def _filter_types(rows, types):
     return [row for row in rows if row["reset_type"] in types]
 
@@ -237,6 +252,7 @@ def run(args) -> int:
         all_s5.extend(rows)
     measurable = _measurable_types(qwen_none_rows)
     measurable_types = {key for key, value in measurable.items() if value["measurable"]}
+    measurable_cells = _measurable_cells(qwen_none_rows)
 
     s6b_rows = []
     for path in args.s6b_scored:
@@ -265,6 +281,7 @@ def run(args) -> int:
         "s5": {
             "models": s5_models,
             "measurable_types": measurable,
+            "measurable_cells": measurable_cells,
             "measurable_type_subset": {
                 name: {
                     "conditions": _condition_table(
