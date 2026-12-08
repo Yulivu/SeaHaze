@@ -62,11 +62,17 @@ def apply_ledger_update(update: LedgerUpdate) -> list[str]:
     return ledger
 
 
-def build_ledger(provider: TextProvider, messages: list[dict[str, str]]) -> dict[str, Any]:
+def build_ledger(
+    provider: TextProvider,
+    messages: list[dict[str, str]],
+    *,
+    tolerate_errors: bool = False,
+) -> dict[str, Any]:
     ledger: list[str] = []
     calls = 0
     input_tokens = 0
     output_tokens = 0
+    failures = 0
     for message in messages:
         if message.get("role") != "user":
             continue
@@ -77,13 +83,84 @@ def build_ledger(provider: TextProvider, messages: list[dict[str, str]]) -> dict
         calls += 1
         input_tokens += result.input_tokens
         output_tokens += result.output_tokens
-        update = parse_ledger_update(result.text)
+        try:
+            update = parse_ledger_update(result.text)
+        except (ValueError, TypeError, json.JSONDecodeError):
+            if not tolerate_errors:
+                raise
+            failures += 1
+            continue
         ledger = apply_ledger_update(update)
     return {
         "ledger": ledger,
         "calls": calls,
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
+        "failures": failures,
+    }
+
+
+def build_ledgers_batched(
+    provider: Any,
+    histories: dict[str, list[dict[str, str]]],
+    *,
+    max_new_tokens: int = 192,
+) -> dict[str, dict[str, Any]]:
+    """Build independent ledgers in parallel while preserving per-item order."""
+    states = {}
+    for item_id, messages in histories.items():
+        user_messages = [
+            str(message.get("content", ""))
+            for message in messages
+            if message.get("role") == "user"
+        ]
+        states[item_id] = {
+            "messages": user_messages,
+            "index": 0,
+            "ledger": [],
+            "calls": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "failures": 0,
+        }
+    while True:
+        active = [
+            (item_id, state)
+            for item_id, state in sorted(states.items())
+            if state["index"] < len(state["messages"])
+        ]
+        if not active:
+            break
+        jobs = [
+            {
+                "item_id": item_id,
+                "messages": ledger_prompt(
+                    state["ledger"],
+                    state["messages"][state["index"]],
+                ),
+            }
+            for item_id, state in active
+        ]
+        results = provider.generate(jobs, max_new_tokens=max_new_tokens)
+        for (_item_id, state), result in zip(active, results, strict=True):
+            state["calls"] += 1
+            state["input_tokens"] += result.input_tokens
+            state["output_tokens"] += result.output_tokens
+            try:
+                update = parse_ledger_update(result.text)
+                state["ledger"] = apply_ledger_update(update)
+            except (ValueError, TypeError, json.JSONDecodeError):
+                state["failures"] += 1
+            state["index"] += 1
+    return {
+        item_id: {
+            "ledger": state["ledger"],
+            "calls": state["calls"],
+            "input_tokens": state["input_tokens"],
+            "output_tokens": state["output_tokens"],
+            "failures": state["failures"],
+        }
+        for item_id, state in states.items()
     }
 
 
@@ -92,8 +169,7 @@ def ledger_messages(messages: list[dict[str, str]], ledger: list[str]) -> list[d
         f"- {item}" for item in ledger
     )
     copied = [dict(message) for message in messages]
-    for index, message in enumerate(copied):
-        if message.get("role") == "system":
-            copied.insert(index + 1, {"role": "system", "content": content})
-            return copied
+    if copied and copied[0].get("role") == "system":
+        copied[0]["content"] = f"{content}\n\n{copied[0].get('content', '')}".strip()
+        return copied
     return [{"role": "system", "content": content}, *copied]

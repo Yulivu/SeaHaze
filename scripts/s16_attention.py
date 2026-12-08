@@ -48,6 +48,15 @@ CTX: dict[str, Any] = {
     "sub_record": None,
     "sub_user_mask": None,
     "sub_record_user_mask": None,
+    "sub_aggregate": False,
+    "vsteer_capture": False,
+    "vsteer_attention_store": None,
+    "vsteer_value_store": None,
+    "vsteer_heads": None,
+    "vsteer_a_mask": None,
+    "vsteer_b_mask": None,
+    "vsteer_gamma_a": 0.0,
+    "vsteer_gamma_b": 0.0,
     "probe_links": None,
     "capture_logit_spans": None,
     "logit_store": None,
@@ -382,6 +391,8 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
         or head_bias is not None
         or sub_links is not None
         or CTX["capture_logit_spans"] is not None
+        or CTX["vsteer_capture"]
+        or CTX["vsteer_heads"] is not None
     )
     if not need:
         query_len, key_len = query.shape[-2], key.shape[-2]
@@ -395,8 +406,38 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
 
     query_len, key_len = query.shape[-2], key.shape[-2]
     mask = _to_float_mask(attention_mask, query_len, key_len, query.device, query.dtype)
+    if CTX["vsteer_heads"] is not None:
+        heads = CTX["vsteer_heads"]
+        selected = heads.get(int(layer_idx), []) if is_target_layer else []
+        if selected:
+            a_mask = CTX["vsteer_a_mask"]
+            b_mask = CTX["vsteer_b_mask"]
+            if a_mask is None or b_mask is None:
+                raise ValueError("V-Steer requires both A and B masks")
+            a_mask = torch.as_tensor(a_mask, dtype=torch.bool, device=value.device)
+            b_mask = torch.as_tensor(b_mask, dtype=torch.bool, device=value.device)
+            if a_mask.numel() != value.shape[-2] or b_mask.numel() != value.shape[-2]:
+                raise ValueError("V-Steer masks must match the uncached value length")
+            overlap = a_mask & b_mask
+            b_mask = b_mask & ~overlap
+            multiplier = torch.ones_like(value)
+            for head in selected:
+                multiplier[:, int(head), a_mask, :] *= 1.0 + float(CTX["vsteer_gamma_a"])
+                multiplier[:, int(head), b_mask, :] *= 1.0 - float(CTX["vsteer_gamma_b"])
+            value = value * multiplier
+    if CTX["vsteer_capture"] and is_target_layer:
+        repetitions = query.shape[1] // key.shape[1]
+        expanded_key = key.repeat_interleave(repetitions, dim=1)
+        scaling = kwargs.get("scaling") or getattr(
+            module, "scaling", 1.0 / math.sqrt(query.shape[-1])
+        )
+        scores = _last_query_scores(query, expanded_key, mask, scaling)
+        CTX["vsteer_attention_store"][int(layer_idx)] = torch.softmax(
+            scores, dim=-1
+        )
+        CTX["vsteer_value_store"][int(layer_idx)] = value.detach().clone()
     if sub_links is not None:
-        from scripts.s31_version import version_sub
+        from scripts.s31_version import version_sub, version_sub_aggregate
 
         repetitions = query.shape[1] // key.shape[1]
         expanded_key = key.repeat_interleave(repetitions, dim=1)
@@ -434,7 +475,8 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
                     (0, key_len - record_user_mask.numel()),
                 )
             record_user_mask = record_user_mask[:key_len]
-        substituted = version_sub(
+        substitute = version_sub_aggregate if CTX["sub_aggregate"] else version_sub
+        substituted = substitute(
             probabilities,
             sub_links,
             r=float("inf"),
@@ -778,6 +820,15 @@ def _reset_ctx():
         sub_record=None,
         sub_user_mask=None,
         sub_record_user_mask=None,
+        sub_aggregate=False,
+        vsteer_capture=False,
+        vsteer_attention_store=None,
+        vsteer_value_store=None,
+        vsteer_heads=None,
+        vsteer_a_mask=None,
+        vsteer_b_mask=None,
+        vsteer_gamma_a=0.0,
+        vsteer_gamma_b=0.0,
         probe_links=None,
         capture_logit_spans=None,
         logit_store=None,

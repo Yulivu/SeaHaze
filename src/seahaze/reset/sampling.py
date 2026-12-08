@@ -178,3 +178,33 @@ def select_balanced_by_operation(
             raise ValueError(f"operation {operation} needs {quota} items, found {len(picked)}")
         selected.extend(picked)
     return sorted(selected, key=lambda row: str(row["item_id"]))
+
+
+def select_stratified_cells(
+    items: Iterable[dict[str, Any]],
+    *,
+    total: int,
+    seed: int,
+) -> list[dict[str, Any]]:
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for item in items:
+        grouped[(str(item["reset_type"]), str(item["operation"]))].append(item)
+    rng = random.Random(seed)
+    cells = sorted(grouped)
+    for cell in cells:
+        rng.shuffle(grouped[cell])
+    selected = []
+    offset = 0
+    while len(selected) < total:
+        added = False
+        for cell in cells:
+            rows = grouped[cell]
+            if offset < len(rows) and len(selected) < total:
+                selected.append(rows[offset])
+                added = True
+        if not added:
+            break
+        offset += 1
+    if len(selected) != total:
+        raise ValueError(f"needed {total} items, found {len(selected)}")
+    return sorted(selected, key=lambda row: str(row["item_id"]))

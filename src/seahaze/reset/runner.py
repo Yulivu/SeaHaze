@@ -17,6 +17,7 @@ class LocalRuntimeConfig:
     max_model_len: int | None = None
     gpu_memory_utilization: float = 0.88
     tensor_parallel_size: int = 1
+    max_num_seqs: int | None = None
     chat_template_kwargs: dict[str, Any] | None = None
 
 
@@ -38,6 +39,8 @@ class VLLMTextProvider:
         }
         if config.max_model_len is not None:
             kwargs["max_model_len"] = config.max_model_len
+        if config.max_num_seqs is not None:
+            kwargs["max_num_seqs"] = config.max_num_seqs
         self.llm = LLM(**kwargs)
         self.SamplingParams = SamplingParams
 
