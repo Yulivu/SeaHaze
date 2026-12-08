@@ -1,6 +1,6 @@
 # P4 status
 
-Updated: 2026-12-09, ninth timed checkpoint
+Updated: 2026-12-09, tenth timed checkpoint
 
 - Done: B3 and Q8 CPU supplement.
 - Done: final same-run runner smoke: 1 item, 19 conditions, 54.6 seconds.
@@ -21,7 +21,7 @@ Updated: 2026-12-09, ninth timed checkpoint
   use v2 rewriting.
 - Done: F2b Qwen none/latest, 20,000 generated jobs. Status counts are
   19,940 ok, 51 empty and 9 refusal; scoring is complete.
-- Running: stable F2b queue on GPU1. Gemma has completed about 4,710/20,000
+- Running: stable F2b queue on GPU1. Gemma has completed about 7,558/20,000
   generated jobs; Mistral follows.
 - Model settings: each model runs none/latest with batch size 1, greedy
   decoding and up to 64 generated tokens.
@@ -31,9 +31,10 @@ Updated: 2026-12-09, ninth timed checkpoint
 - Done: built the F4 invariance set: 100 items from 200 source dialogues and
   75 distinct base dialogues, balanced to 12-13 items per type.
 - Queued: F4 starts after F3.
-- Running in parallel on CPU: downloading the 19.6 GiB Roleplay-Forums corpus,
-  then computing the expanded C5 statistics. The download was at 12 GiB and
-  98/152 files in the latest check.
+- Done: downloaded all 152 Roleplay-Forums parquet files (19.6 GiB).
+- Running in parallel on CPU: expanded C5 statistics. The first counting pass
+  is processing the 152 files; the first mixed-schema failure was fixed in
+  commit `52914ae` and the run was restarted without deleting data.
 - Next: F2b/F3/F4 completion tables and C5.
 - GPU1: 100% utilization; 166,896/275,040 MiB.
 - Disk `/data`: 12% used.
