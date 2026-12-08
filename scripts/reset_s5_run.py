@@ -28,6 +28,7 @@ def run(args) -> int:
             tokenizer_path=str(args.tokenizer) if args.tokenizer else None,
             max_model_len=args.max_model_len,
             gpu_memory_utilization=args.gpu_memory_utilization,
+            max_num_seqs=args.max_num_seqs,
             chat_template_kwargs={"enable_thinking": False} if args.disable_thinking else None,
         )
     )
@@ -63,6 +64,7 @@ def main() -> int:
     parser.add_argument("--max-new-tokens", type=int, default=64)
     parser.add_argument("--max-model-len", type=int)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.88)
+    parser.add_argument("--max-num-seqs", type=int, default=64)
     parser.add_argument("--disable-thinking", action="store_true")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--conditions", nargs="+", choices=("none", "latest"), default=("none", "latest"))
