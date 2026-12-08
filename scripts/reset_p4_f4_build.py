@@ -13,6 +13,7 @@ from pathlib import Path
 from scripts.reset_s4_build_items import TARGET_TOKENS, _truncate
 from seahaze.data import _pippa_turns
 from seahaze.prompts import pippa_persona
+from seahaze.reset.history_v2 import build_dev_v2
 from seahaze.reset.items import build_probe_items
 from seahaze.reset.phrases import load_phrase_table
 
@@ -95,7 +96,8 @@ def run(args: argparse.Namespace) -> int:
         if item_id not in seen:
             seen.add(item_id)
             unique.append(item)
-    selected = select_even(unique, args.target_items, args.seed + 1)
+    v2_items, v2_report = build_dev_v2(unique)
+    selected = select_even(v2_items, args.target_items, args.seed + 1)
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (args.out / "f4_items_private.jsonl").open("w", encoding="utf-8") as handle:
         os.chmod(handle.name, 0o600)
@@ -108,6 +110,7 @@ def run(args: argparse.Namespace) -> int:
         "base_dialogues": len({row["base_id"] for row in selected}),
         "by_type": dict(sorted(Counter(row["reset_type"] for row in selected).items())),
         "by_operation": dict(sorted(Counter(row["operation"] for row in selected).items())),
+        "v2": v2_report,
         "seed": args.seed,
     }
     (args.out / "f4_build_metrics.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

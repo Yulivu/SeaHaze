@@ -2,8 +2,8 @@
 set -uo pipefail
 
 root=/data/yuli/code/ACL_SeaHaze
-items=/data/yuli/runs/p4/f4/items/f4_items_private.jsonl
-run_root=/data/yuli/runs/p4/f4/runs
+items=/data/yuli/runs/p4/f4_v2/items/f4_items_private.jsonl
+run_root=/data/yuli/runs/p4/f4_v2/runs
 
 run_model() {
   local name=$1
