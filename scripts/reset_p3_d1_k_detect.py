@@ -123,6 +123,9 @@ def run(args: argparse.Namespace) -> int:
     if os.environ.get("CUDA_VISIBLE_DEVICES") != "1":
         raise RuntimeError("P3 K scan requires CUDA_VISIBLE_DEVICES=1")
     items = _read_jsonl(args.items)
+    if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
+        raise ValueError("invalid shard index/count")
+    items = items[args.shard_index :: args.shard_count]
     model, tokenizer, structure = s16._load_runtime(str(args.model))
     all_heads = [
         (layer, head)
@@ -187,6 +190,8 @@ def main() -> int:
     parser.add_argument("--k-values", type=int, nargs="+", default=(4, 8))
     parser.add_argument("--threshold", type=float, default=-2.0)
     parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--shard-index", type=int, default=0)
+    parser.add_argument("--shard-count", type=int, default=1)
     parser.add_argument("--execute", action="store_true")
     return run(parser.parse_args())
 
