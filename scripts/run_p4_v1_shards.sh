@@ -17,7 +17,7 @@ for shard in 0 1 2; do
     exec env CUDA_VISIBLE_DEVICES=1 \
       RESET_ALLOW_LOCAL_MODEL=1 \
       PYTHONPATH="$root:$root/src" \
-      /usr/bin/python3 scripts/reset_p4_main.py \
+      /data/yuli/envs/vllm/bin/python scripts/reset_p4_main.py \
         --items "$items" \
         --detections "$detections" \
         --ledger-rows \
