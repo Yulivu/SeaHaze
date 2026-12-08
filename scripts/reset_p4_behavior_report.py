@@ -51,7 +51,8 @@ def _markdown(report: dict) -> str:
                 "|---|---:|---:|---:|---:|---:|",
             ]
         )
-        for condition, row in values["conditions"].items():
+        for condition, value in values["conditions"].items():
+            row = value["overall"]
             lines.append(
                 f"| {condition} | {row['n']} | {row['raw_score']:.4f} | "
                 f"{row['gated_score']:.4f} | {row['invalid_rate']:.4f} | "
