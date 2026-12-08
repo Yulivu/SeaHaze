@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from scripts.s12_vsteer import _decoder_layers, _selected_heads
+from scripts.s12_vsteer import _decoder_layers, _selected_heads, _value_mask
 
 
 def test_selected_heads_keeps_only_positive_mean_delta():
@@ -33,3 +33,26 @@ def test_decoder_layers_handles_nested_language_model():
     )
 
     assert _decoder_layers(model) is layers
+
+
+def test_whole_rule_span_uses_entire_setting_message():
+    prepared = {
+        "full_ids": list(range(10)),
+        "messages": [
+            {"role": "user", "content": "system"},
+            {"role": "user", "content": "rule"},
+            {"role": "user", "content": "probe"},
+        ],
+        "message_token_spans": [(0, 2), (3, 7), (8, 10)],
+        "message_char_spans": [(0, 2), (3, 4), (5, 6)],
+        "offsets": [(index, index + 1) for index in range(10)],
+    }
+    item = {
+        "positions": {"setting_message_index": 1},
+        "setting": {"old_value": "rule"},
+    }
+
+    mask, source = _value_mask(prepared, item, span_mode="whole_rule")
+
+    assert source == "whole_rule_span"
+    assert mask.tolist() == [False, False, False, True, True, True, True, False, False, False]

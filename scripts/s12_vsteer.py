@@ -38,9 +38,18 @@ def _span_mask(total: int, start: int, end: int) -> torch.Tensor:
     return mask
 
 
-def _value_mask(prepared: dict, item: dict) -> tuple[torch.Tensor, str]:
+def _value_mask(
+    prepared: dict,
+    item: dict,
+    *,
+    span_mode: str = "value",
+) -> tuple[torch.Tensor, str]:
     target = int(item["positions"]["setting_message_index"])
     message_start, message_end = prepared["message_token_spans"][target]
+    if span_mode == "whole_rule":
+        return _span_mask(len(prepared["full_ids"]), message_start, message_end), "whole_rule_span"
+    if span_mode != "value":
+        raise ValueError(f"unknown B span mode: {span_mode}")
     message_char_start, _message_char_end = prepared["message_char_spans"][target]
     content = str(prepared["messages"][target]["content"]).strip()
     value = str(item["setting"].get("old_value") or "")
@@ -125,7 +134,7 @@ def _head_stats(model, structure, attention, values, r_dir, a_mask, b_mask):
     return q_a, q_b
 
 
-def _discover_heads(model, tokenizer, structure, items, out: Path):
+def _discover_heads(model, tokenizer, structure, items, out: Path, span_mode: str):
     path = out / "head_selection.json"
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
@@ -141,7 +150,7 @@ def _discover_heads(model, tokenizer, structure, items, out: Path):
         update = int(item["positions"]["update_message_index"])
         update_start, update_end = prepared["message_token_spans"][update]
         a_mask = _span_mask(len(prepared["full_ids"]), update_start, update_end)
-        b_mask, _source = _value_mask(prepared, item)
+        b_mask, _source = _value_mask(prepared, item, span_mode=span_mode)
         s16._reset_ctx()
         s16.CTX.update(
             vsteer_capture=True,
@@ -277,7 +286,14 @@ def run(args) -> int:
     model, tokenizer, structure = s22_f_run._load_runtime(args.model)
     eos = s16._eos_ids(model, tokenizer)
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
-    selection = _discover_heads(model, tokenizer, structure, discovery, args.out)
+    selection = _discover_heads(
+        model,
+        tokenizer,
+        structure,
+        discovery,
+        args.out,
+        args.b_span_mode,
+    )
     selected = _selected_heads(
         selection["stats_private"],
         n_q=int(structure["num_attention_heads"]),
@@ -358,12 +374,15 @@ def run(args) -> int:
                             record_user_mask=mask,
                         )
                     else:
-                        a_mask, _source = _value_mask(base, item)
                         a_mask = _span_mask(
                             len(base["full_ids"]),
                             *base["message_token_spans"][update],
                         )
-                        b_mask, source = _value_mask(base, item)
+                        b_mask, source = _value_mask(
+                            base,
+                            item,
+                            span_mode=args.b_span_mode,
+                        )
                         fallback[source] += 1
                         ids, reply = _vsteer_generate(
                             model,
@@ -436,6 +455,7 @@ def main() -> int:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--max-new-tokens", type=int, default=48)
+    parser.add_argument("--b-span-mode", choices=("value", "whole_rule"), default="value")
     parser.add_argument("--execute", action="store_true")
     return run(parser.parse_args())
 
