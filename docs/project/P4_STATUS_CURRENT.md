@@ -1,6 +1,6 @@
 # P4 status
 
-Updated: 2026-12-09, seventh timed checkpoint
+Updated: 2026-12-09, eighth timed checkpoint
 
 - Done: B3 and Q8 CPU supplement.
 - Done: final same-run runner smoke: 1 item, 19 conditions, 54.6 seconds.
@@ -19,15 +19,17 @@ Updated: 2026-12-09, seventh timed checkpoint
 - Done: finalized a 10,000-item ReSet-core v2 from 1,015 base dialogues and
   1,706 history units. T2 and T5 are 300 items each; all T3/T4/T6 histories
   use v2 rewriting.
-- Running: stable F2b queue on GPU1, model order Qwen, Gemma, Mistral; each
-  model runs none/latest with batch size 1, greedy decoding and up to 64
-  generated tokens.
+- Done: F2b Qwen none/latest, 20,000 generated jobs. Status counts are
+  19,940 ok, 51 empty and 9 refusal; scoring is complete.
+- Running: stable F2b queue on GPU1. Gemma has completed about 2,456/20,000
+  generated jobs; Mistral follows.
+- Model settings: each model runs none/latest with batch size 1, greedy
+  decoding and up to 64 generated tokens.
 - Queued: F3 starts automatically when F2b exits. It reuses the saved Qwen
   ledger messages and runs none, explicit and ledger with Gemma and Mistral on
   the 300-item S6b subset.
 - Next: F2b/F3 completion tables, then F4 and C5.
-- GPU1: F2b Qwen is warming up; the previous idle baseline was
-  58,698/275,040 MiB from shared use.
+- GPU1: five consecutive samples at 100% utilization; 166,896/275,040 MiB.
 - Disk `/data`: 12% used.
 - Freeze: 2026-12-09 20:00 Sydney; report complete prefix if unfinished.
 - API: no calls.
