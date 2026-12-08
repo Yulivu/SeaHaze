@@ -54,7 +54,11 @@ def adult_marker(path: Path, title: object) -> bool:
 def _read_columns(path: Path, desired: list[str]) -> pd.DataFrame:
     available = set(pq.ParquetFile(path).schema_arrow.names)
     columns = [column for column in desired if column in available]
+    if "message" in desired and "message" not in available and "message_body" in available:
+        columns.append("message_body")
     frame = pd.read_parquet(path, columns=columns).reset_index(drop=True)
+    if "message" not in frame and "message_body" in frame:
+        frame = frame.rename(columns={"message_body": "message"})
     if "thread_href" in frame:
         thread_ids = frame["thread_href"].fillna("").astype(str)
     elif "message_href" in frame:
