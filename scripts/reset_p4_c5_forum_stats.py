@@ -11,6 +11,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 ADULT_SECTION_RE = re.compile(
     r"\b(?:erotic|erotica|sexual|taboo|fetish|noncon|non-con|nsfw|extreme|adult|smut|porn|vore|bondage|bdsm)\b",
@@ -50,14 +51,40 @@ def adult_marker(path: Path, title: object) -> bool:
     )
 
 
+def _read_columns(path: Path, desired: list[str]) -> pd.DataFrame:
+    available = set(pq.ParquetFile(path).schema_arrow.names)
+    columns = [column for column in desired if column in available]
+    frame = pd.read_parquet(path, columns=columns).reset_index(drop=True)
+    if "thread_href" in frame:
+        thread_ids = frame["thread_href"].fillna("").astype(str)
+    elif "message_href" in frame:
+        thread_ids = (
+            frame["message_href"]
+            .fillna("")
+            .astype(str)
+            .str.split("#", regex=False)
+            .str[0]
+            .str.split("?", regex=False)
+            .str[0]
+            .str.replace(r"/posts?/[^/]+/?$", "", regex=True)
+            .str.replace(r"/post-[^/]+/?$", "", regex=True)
+        )
+    elif "thread_title" in frame:
+        thread_ids = path.stem + "|" + frame["thread_title"].fillna("").astype(str)
+    else:
+        raise ValueError(f"cannot identify threads in {path.name}")
+    frame["thread_key"] = thread_ids
+    return frame
+
+
 def _thread_stats(paths: list[Path]) -> dict[str, dict]:
     stats: dict[str, dict] = {}
     for index, path in enumerate(paths, start=1):
-        frame = pd.read_parquet(
+        frame = _read_columns(
             path,
-            columns=["thread_href", "thread_title", "message_username"],
+            ["thread_href", "thread_title", "message_username", "message_href"],
         )
-        for thread, selected in frame.groupby("thread_href", sort=False):
+        for thread, selected in frame.groupby("thread_key", sort=False):
             users = {str(value) for value in selected["message_username"].dropna() if str(value)}
             record = stats.setdefault(
                 str(thread),
@@ -80,20 +107,16 @@ def _thread_stats(paths: list[Path]) -> dict[str, dict]:
 
 def _eligible_texts(paths: list[Path], eligible: set[str]):
     for path in paths:
-        frame = pd.read_parquet(
+        frame = _read_columns(
             path,
-            columns=[
-                "thread_href",
-                "thread_title",
-                "message",
-                "__index_level_0__",
-            ],
+            ["thread_href", "thread_title", "message", "message_href"],
         )
-        selected = frame[frame["thread_href"].astype(str).isin(eligible)]
+        selected = frame[frame["thread_key"].astype(str).isin(eligible)].copy()
         if selected.empty:
             continue
-        selected = selected.sort_values(["thread_href", "__index_level_0__"], kind="stable")
-        for thread, rows in selected.groupby("thread_href", sort=False):
+        selected["row_order"] = range(len(selected))
+        selected = selected.sort_values(["thread_key", "row_order"], kind="stable")
+        for thread, rows in selected.groupby("thread_key", sort=False):
             title = next((str(value) for value in rows["thread_title"].dropna()), "")
             text = "\n".join(value for value in (clean_html(item) for item in rows["message"]) if value)
             yield str(thread), title, text
