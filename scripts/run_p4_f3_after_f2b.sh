@@ -4,6 +4,8 @@ set -euo pipefail
 f2b_pid_file=/data/yuli/runs/p4/f2b/queue.pid
 f2b_log=/data/yuli/runs/p4/f2b/queue.log
 root=/data/yuli/code/ACL_SeaHaze
+mkdir -p /data/yuli/runs/p4/f3
+printf '%s\n' "$$" > /data/yuli/runs/p4/f3/queue.pid
 
 while [[ -f "$f2b_pid_file" ]]; do
   pid=$(cat "$f2b_pid_file")
