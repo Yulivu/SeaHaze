@@ -1,6 +1,6 @@
 # P4 status
 
-Updated: 2026-12-09, tenth timed checkpoint
+Updated: 2026-12-09, eleventh timed checkpoint
 
 - Done: B3 and Q8 CPU supplement.
 - Done: final same-run runner smoke: 1 item, 19 conditions, 54.6 seconds.
@@ -19,24 +19,23 @@ Updated: 2026-12-09, tenth timed checkpoint
 - Done: finalized a 10,000-item ReSet-core v2 from 1,015 base dialogues and
   1,706 history units. T2 and T5 are 300 items each; all T3/T4/T6 histories
   use v2 rewriting.
-- Done: F2b Qwen none/latest, 20,000 generated jobs. Status counts are
-  19,940 ok, 51 empty and 9 refusal; scoring is complete.
-- Running: stable F2b queue on GPU1. Gemma has completed about 7,558/20,000
-  generated jobs; Mistral follows.
-- Model settings: each model runs none/latest with batch size 1, greedy
-  decoding and up to 64 generated tokens.
-- Queued: F3 starts automatically when F2b exits. It reuses the saved Qwen
-  ledger messages and runs none, explicit and ledger with Gemma and Mistral on
-  the 300-item S6b subset.
+- Done: F2b Qwen, Gemma and Mistral, each with 10,000 none and 10,000 latest
+  jobs. Qwen statuses were 19,940 ok, 51 empty and 9 refusal; Gemma was all
+  20,000 ok; Mistral was 19,978 ok and 22 empty.
+- Done: F2b aggregate table:
+  `docs/project/P4_F2B_20261209.md`.
+- Running: F3 Gemma explicit/ledger transfer on GPU1. Gemma is followed by
+  Mistral automatically; F4 is queued after F3.
 - Done: built the F4 invariance set: 100 items from 200 source dialogues and
   75 distinct base dialogues, balanced to 12-13 items per type.
 - Queued: F4 starts after F3.
 - Done: downloaded all 152 Roleplay-Forums parquet files (19.6 GiB).
-- Running in parallel on CPU: expanded C5 statistics. The first counting pass
-  is processing the 152 files; the first mixed-schema failure was fixed in
-  commit `52914ae` and the run was restarted without deleting data.
+- Running in parallel on CPU: expanded C5 statistics. The first pass over all
+  152 files has completed; token-length counting is in progress. Mixed-schema
+  failures were fixed in commits `52914ae` and `ad1413f`, and the reruns
+  preserved all downloaded data.
 - Next: F2b/F3/F4 completion tables and C5.
-- GPU1: 100% utilization; 166,896/275,040 MiB.
+- GPU1: 100% utilization; 161,806/275,040 MiB.
 - Disk `/data`: 12% used.
 - Freeze: 2026-12-09 20:00 Sydney; report complete prefix if unfinished.
 - API: no calls.
