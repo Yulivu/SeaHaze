@@ -24,6 +24,10 @@ def _read_jsonl(path: Path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def _generation_key(item: dict) -> str:
+    return str(item.get("history_id") or item["base_id"])
+
+
 def run(args) -> int:
     if not args.execute:
         raise RuntimeError("refusing model execution without --execute")
@@ -34,7 +38,7 @@ def run(args) -> int:
     for item in items:
         for message in item.get("messages", []):
             for placeholder in PLACEHOLDER_RE.findall(str(message.get("content", ""))):
-                representatives.setdefault((item["base_id"], placeholder), item)
+                representatives.setdefault((_generation_key(item), placeholder), item)
     resolved = {}
     failures = Counter()
     failure_reasons = Counter()
@@ -62,14 +66,15 @@ def run(args) -> int:
                 prompt = retry_update_prompt(prompt, last_reason[key])
             jobs.append(
                 {
-                    "base_id": key[0],
+                    "base_id": representatives[key]["base_id"],
+                    "generation_key": key[0],
                     "placeholder": key[1],
                     "messages": prompt,
                 }
             )
         results = provider.generate(jobs, max_new_tokens=80, seed=args.seed + round_index)
         for job, result in zip(jobs, results, strict=True):
-            key = (job["base_id"], job["placeholder"])
+            key = (job["generation_key"], job["placeholder"])
             validation = validate_update(representatives[key], result.text.strip())
             if validation["valid"]:
                 resolved[key] = result.text.strip()
@@ -91,7 +96,7 @@ def run(args) -> int:
                 for placeholder in PLACEHOLDER_RE.findall(str(message.get("content", "")))
             }
         ):
-            text = resolved.get((item["base_id"], placeholder))
+            text = resolved.get((_generation_key(item), placeholder))
             if text is None:
                 missing = True
                 break

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from scripts.reset_p4_f2_core import _select_core, _type_quotas, augment_history_items
+from scripts.reset_s4_generate_updates import _generation_key
 
 
 def _item(identifier: str, reset_type: str = "T1") -> dict:
@@ -60,3 +61,12 @@ def test_select_core_is_deterministic_and_respects_special_quotas() -> None:
     assert len(left) == 1_000
     assert sum(row["reset_type"] == "T2" for row in left) == 30
     assert sum(row["reset_type"] == "T5" for row in left) == 30
+
+
+def test_generation_key_separates_multiple_histories_for_one_base() -> None:
+    first = {"base_id": "base", "history_id": "base|h0"}
+    second = {"base_id": "base", "history_id": "base|h1"}
+    fallback = {"base_id": "base"}
+    assert _generation_key(first) == "base|h0"
+    assert _generation_key(second) == "base|h1"
+    assert _generation_key(fallback) == "base"
