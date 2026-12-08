@@ -63,6 +63,34 @@ def validate_update(item: dict, text: str) -> dict[str, object]:
     return {"valid": all(checks.values()), "checks": checks}
 
 
+def update_failure_reason(validation: dict[str, object]) -> str:
+    checks = validation["checks"]
+    if not checks["nonempty"]:
+        return "empty"
+    if not checks["old_absent"]:
+        return "old_present"
+    if not checks["new_present"]:
+        return "new_missing"
+    if not checks["max_40_words"]:
+        return "over_40_words"
+    return "unknown"
+
+
+def retry_update_prompt(messages: list[dict[str, str]], reason: str) -> list[dict[str, str]]:
+    suffix = {
+        "old_present": (
+            "Do not reuse any distinctive word from Old value. "
+            "Paraphrase the change without quoting it."
+        ),
+        "new_missing": "For a replacement, include the New value string verbatim exactly once.",
+        "over_40_words": "Use at most 25 words.",
+        "empty": "You must output one non-empty user message.",
+    }.get(reason, "Follow every validation constraint exactly.")
+    copied = [dict(message) for message in messages]
+    copied[-1]["content"] = f"{copied[-1]['content']}\nAdditional constraint: {suffix}"
+    return copied
+
+
 def replace_placeholder(messages: Iterable[dict[str, str]], placeholder: str, text: str):
     output = []
     replaced = False

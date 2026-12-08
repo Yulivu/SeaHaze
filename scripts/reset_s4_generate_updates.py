@@ -10,7 +10,14 @@ from collections import Counter
 from pathlib import Path
 
 from seahaze.reset.runner import LocalRuntimeConfig, VLLMTextProvider
-from seahaze.reset.updates import PLACEHOLDER_RE, replace_placeholder, update_prompt, validate_update
+from seahaze.reset.updates import (
+    PLACEHOLDER_RE,
+    replace_placeholder,
+    retry_update_prompt,
+    update_failure_reason,
+    update_prompt,
+    validate_update,
+)
 
 
 def _read_jsonl(path: Path):
@@ -30,6 +37,8 @@ def run(args) -> int:
                 representatives.setdefault((item["base_id"], placeholder), item)
     resolved = {}
     failures = Counter()
+    failure_reasons = Counter()
+    last_reason = {}
     provider = None
     for round_index in range(args.max_attempts):
         pending = [key for key in representatives if key not in resolved]
@@ -42,25 +51,33 @@ def run(args) -> int:
                     tokenizer_path=str(args.tokenizer) if args.tokenizer else None,
                     max_model_len=args.max_model_len,
                     gpu_memory_utilization=args.gpu_memory_utilization,
+                    max_num_seqs=args.max_num_seqs,
                     chat_template_kwargs={"enable_thinking": False},
                 )
             )
-        jobs = [
-            {
-                "base_id": key[0],
-                "placeholder": key[1],
-                "messages": update_prompt(representatives[key]),
-            }
-            for key in pending
-        ]
+        jobs = []
+        for key in pending:
+            prompt = update_prompt(representatives[key])
+            if key in last_reason:
+                prompt = retry_update_prompt(prompt, last_reason[key])
+            jobs.append(
+                {
+                    "base_id": key[0],
+                    "placeholder": key[1],
+                    "messages": prompt,
+                }
+            )
         results = provider.generate(jobs, max_new_tokens=80, seed=args.seed + round_index)
         for job, result in zip(jobs, results, strict=True):
             key = (job["base_id"], job["placeholder"])
             validation = validate_update(representatives[key], result.text.strip())
             if validation["valid"]:
                 resolved[key] = result.text.strip()
+                last_reason.pop(key, None)
             else:
                 failures[f"round_{round_index + 1}"] += 1
+                last_reason[key] = update_failure_reason(validation)
+                failure_reasons[last_reason[key]] += 1
     output = []
     dropped = Counter()
     for item in items:
@@ -97,6 +114,7 @@ def run(args) -> int:
         "placeholders": len(representatives),
         "resolved_placeholders": len(resolved),
         "failed_validation_attempts": dict(failures),
+        "failed_validation_reasons": dict(failure_reasons),
         "dropped_items": dict(dropped),
         "max_attempts": args.max_attempts,
     }
@@ -115,6 +133,7 @@ def main() -> int:
     parser.add_argument("--max-attempts", type=int, default=10)
     parser.add_argument("--max-model-len", type=int)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.88)
+    parser.add_argument("--max-num-seqs", type=int, default=64)
     parser.add_argument("--execute", action="store_true")
     return run(parser.parse_args())
 
