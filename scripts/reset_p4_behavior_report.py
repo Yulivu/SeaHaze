@@ -75,6 +75,28 @@ def _markdown(report: dict) -> str:
                         f"{interval['ci_high']:.4f} | {interval['base_dialogues']} | "
                         f"{interval['items']} |"
                     )
+        types = sorted(
+            {
+                reset_type
+                for value in values["conditions"].values()
+                    for reset_type in value.get("by_type", {})
+            }
+        )
+        conditions = sorted(values["conditions"])
+        if types:
+            lines.extend(
+                [
+                    "",
+                    "| Type | " + " | ".join(conditions) + " |",
+                    "|---|" + "|".join("---:" for _condition in conditions) + "|",
+                ]
+            )
+            for reset_type in types:
+                cells = []
+                for condition in conditions:
+                    value = values["conditions"][condition].get("by_type", {}).get(reset_type)
+                    cells.append("NA" if value is None else f"{value['gated_score']:.4f}")
+                lines.append(f"| {reset_type} | " + " | ".join(cells) + " |")
         lines.append("")
     lines.extend(
         [
