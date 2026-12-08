@@ -26,6 +26,13 @@ The queue is continuous. No API calls are permitted.
 7. Repeat v2 detection and HF conditions for the 224 remaining changed items.
 8. Write decision package #2 and continue to the second tier.
 
+Stable handoff chains are installed on the run host:
+
+- `run_p3_k_v4_after_detect.sh`: waits for K-scan completion, then runs K=4 and
+  K=8 v4-auto sequentially.
+- `run_p3_pair_after_k.sh`: waits for K-scan completion and the HF handoff,
+  then starts the full paired detector without competing model loads.
+
 ## Second tier
 
 - Complete CICM original/extended, rewrite, VS-inf, InstABoost and V-Steer-given
