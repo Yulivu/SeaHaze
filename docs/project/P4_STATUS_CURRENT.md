@@ -1,6 +1,6 @@
 # P4 status
 
-Updated: 2026-12-09, eleventh timed checkpoint
+Updated: 2026-12-09, twelfth timed checkpoint
 
 - Done: B3 and Q8 CPU supplement.
 - Done: final same-run runner smoke: 1 item, 19 conditions, 54.6 seconds.
@@ -24,19 +24,22 @@ Updated: 2026-12-09, eleventh timed checkpoint
   20,000 ok; Mistral was 19,978 ok and 22 empty.
 - Done: F2b aggregate table:
   `docs/project/P4_F2B_20261209.md`.
-- Running: F3 Gemma explicit/ledger transfer on GPU1. Gemma is followed by
-  Mistral automatically; F4 is queued after F3.
-- Done: built the F4 invariance set: 100 items from 200 source dialogues and
-  75 distinct base dialogues, balanced to 12-13 items per type.
-- Queued: F4 starts after F3.
+- Done: F3 Gemma/Mistral explicit/ledger transfer. The final pair table is in
+  `docs/project/P4_F3_20261209.md`.
+- Done: F4 corrected v2 invariance set (100 items) and all three model runs.
+  Its table is in `docs/project/P4_F4_20261209.md`.
 - Done: downloaded all 152 Roleplay-Forums parquet files (19.6 GiB).
-- Running in parallel on CPU: expanded C5 statistics. The first pass over all
-  152 files has completed; token-length counting is in progress. Mixed-schema
-  failures were fixed in commits `52914ae` and `ad1413f`, and the reruns
-  preserved all downloaded data.
-- Next: F2b/F3/F4 completion tables and C5.
-- GPU1: 100% utilization; 161,806/275,040 MiB.
-- Disk `/data`: 12% used.
+- Done: C5 Roleplay-Forums expansion: 465,812 threads; 268,328 one-on-one
+  threads; 122,947 have at least 30 messages; 84,262 of those are in the
+  3K-32K token window; adult metadata markers cover 41,970.
+- C5 mixed-schema failures were fixed in commits `52914ae` and `ad1413f`; all
+  downloaded data was preserved.
+- Running: v1 same-run control table, 3 fixed-order shards on GPU1. The first
+  launch failed because it used the system Python without torch; commit
+  `c0b42d2` switched it to the project runtime without deleting rows.
+- Next: score/merge v1, write final P4 summary and report.
+- GPU1: three v1 workers loading; 76,518/275,040 MiB in the latest check.
+- Disk `/data`: 13% used.
 - Freeze: 2026-12-09 20:00 Sydney; report complete prefix if unfinished.
 - API: no calls.
 
