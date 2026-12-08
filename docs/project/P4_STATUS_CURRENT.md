@@ -22,7 +22,10 @@ Updated: 2026-12-09, seventh timed checkpoint
 - Running: stable F2b queue on GPU1, model order Qwen, Gemma, Mistral; each
   model runs none/latest with batch size 1, greedy decoding and up to 64
   generated tokens.
-- Next: F2b completion tables, then F4, F3 and C5.
+- Queued: F3 starts automatically when F2b exits. It reuses the saved Qwen
+  ledger messages and runs none, explicit and ledger with Gemma and Mistral on
+  the 300-item S6b subset.
+- Next: F2b/F3 completion tables, then F4 and C5.
 - GPU1: F2b Qwen is warming up; the previous idle baseline was
   58,698/275,040 MiB from shared use.
 - Disk `/data`: 12% used.
