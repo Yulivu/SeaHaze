@@ -1,6 +1,6 @@
 # P4 status
 
-Updated: 2026-12-09, sixth timed checkpoint
+Updated: 2026-12-09, seventh timed checkpoint
 
 - Done: B3 and Q8 CPU supplement.
 - Done: final same-run runner smoke: 1 item, 19 conditions, 54.6 seconds.
@@ -12,12 +12,19 @@ Updated: 2026-12-09, sixth timed checkpoint
 - Done: F2 build scanned 1,349 sealed dialogues; 1,049 were used, 300 reserved
   nominally for 3,600 untouched probes, and 22,528 candidate items were built
   from 2,098 histories.
-- Running: F2 ambiguous-update generation with vLLM on GPU1. The first launch
+- Done: F2 ambiguous-update generation with vLLM on GPU1. The first launch
   was stopped before writing outputs after finding a history-key collision;
-  commit `b21705db` fixes the separation and the queue was restarted.
-- Next: finalize 10,000-item ReSet-core, then F2b; then F4, F3 and C5.
-- GPU1: model warmup for F2 generation, 116,062/275,040 MiB in the latest
-  check.
+  commit `b21705db` fixed the separation. The restarted run resolved
+  2,407/3,240 unique placeholders and retained 17,681 items.
+- Done: finalized a 10,000-item ReSet-core v2 from 1,015 base dialogues and
+  1,706 history units. T2 and T5 are 300 items each; all T3/T4/T6 histories
+  use v2 rewriting.
+- Running: stable F2b queue on GPU1, model order Qwen, Gemma, Mistral; each
+  model runs none/latest with batch size 1, greedy decoding and up to 64
+  generated tokens.
+- Next: F2b completion tables, then F4, F3 and C5.
+- GPU1: F2b Qwen is warming up; the previous idle baseline was
+  58,698/275,040 MiB from shared use.
 - Disk `/data`: 12% used.
 - Freeze: 2026-12-09 20:00 Sydney; report complete prefix if unfinished.
 - API: no calls.
