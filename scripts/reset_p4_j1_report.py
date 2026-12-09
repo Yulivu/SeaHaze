@@ -35,7 +35,12 @@ def run(args: argparse.Namespace) -> int:
         if key in seen or item_id not in items:
             continue
         seen.add(key)
-        scored.append(_score(items[item_id], response, clues))
+        scored.append(
+            {
+                **_score(items[item_id], response, clues),
+                "threshold": float(response["threshold"]),
+            }
+        )
     thresholds = sorted({float(row["threshold"]) for row in scored})
     table_rows = {}
     for threshold in thresholds:
