@@ -64,6 +64,10 @@ def run(args: argparse.Namespace) -> int:
         if f"{item['reset_type']}:{item['operation']}" not in flagged_cells
         and not decisions[str(item["item_id"])]["disputed"]
     ]
+    candidate_items = sum(
+        value["reason"] != "not_candidate"
+        for value in decisions.values()
+    )
     cell_rows = []
     item_counts = Counter(f"{item['reset_type']}:{item['operation']}" for item in items)
     for key, value in sorted(cells.items()):
@@ -81,7 +85,10 @@ def run(args: argparse.Namespace) -> int:
         "base_cells": cell_rows,
         "flagged_cells": sorted(flagged_cells),
         "flagged_items": len(flagged_items),
+        "flagged_item_rate": len(flagged_items) / len(items) if items else None,
+        "candidate_items": candidate_items,
         "judged_items": len(common),
+        "judged_item_coverage": len(common) / candidate_items if candidate_items else None,
         "judge_pairwise_agreement": pairwise_agreement(
             {
                 name: {
@@ -93,7 +100,9 @@ def run(args: argparse.Namespace) -> int:
         ),
         "judge_fleiss_kappa": fleiss_kappa([[int(value) for value in row] for row in ratings]),
         "disputed_items": len(disputed_items),
+        "disputed_item_rate": len(disputed_items) / len(items) if items else None,
         "passed_items": len(passed_items),
+        "passed_item_rate": len(passed_items) / len(items) if items else None,
         "through_checks": len(passed_items),
     }
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -103,9 +112,14 @@ def run(args: argparse.Namespace) -> int:
         "",
         f"- All core items: {len(items)}",
         f"- Items passing checks: {len(passed_items)}",
+        f"- Items passing rate: {report['passed_item_rate']:.6f}",
         f"- Flagged base-rate items: {len(flagged_items)}",
+        f"- Flagged base-rate rate: {report['flagged_item_rate']:.6f}",
+        f"- Candidate generated updates/mentions: {candidate_items}",
         f"- Two-judge disputed items: {len(disputed_items)}",
+        f"- Disputed item rate over all core items: {report['disputed_item_rate']:.6f}",
         f"- Judged items available to both judges: {len(common)}",
+        f"- Candidate coverage by both judges: {report['judged_item_coverage']:.6f}",
         f"- Fleiss kappa: {report['judge_fleiss_kappa']:.6f}",
         "",
         "## Base-rate cells",
