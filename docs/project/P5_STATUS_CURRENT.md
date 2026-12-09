@@ -59,6 +59,7 @@ Updated: 2026-12-09 10:53 UTC, P5 checks complete
 - After reported-but-unremoved base-rate flags and judge disputes, 6,137/10,000
   items pass the checks (61.37%). The complete aggregate is in
   `docs/project/P5_CORE_CHECKS_20261209.md`.
+- Final aggregate report is `docs/project/P5_FINAL_REPORT_20261209.md`.
 
 ## Next
 
