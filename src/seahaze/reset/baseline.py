@@ -31,6 +31,7 @@ def build_base_rate_jobs(
     *,
     per_cell: int = 30,
     seed: int = 20261207,
+    unique_histories: bool = False,
 ) -> list[dict[str, Any]]:
     grouped = defaultdict(list)
     for item in items:
@@ -38,13 +39,25 @@ def build_base_rate_jobs(
     rng = random.Random(seed)
     jobs = []
     for _cell, candidates in sorted(grouped.items()):
-        selected = candidates if len(candidates) <= per_cell else rng.sample(candidates, per_cell)
+        pool = candidates
+        if unique_histories:
+            by_history: dict[str, list[dict[str, Any]]] = defaultdict(list)
+            for item in candidates:
+                by_history[str(item.get("history_id", item["item_id"]))].append(item)
+            histories = sorted(by_history)
+            rng.shuffle(histories)
+            pool = [
+                sorted(by_history[history], key=lambda item: str(item["item_id"]))[0]
+                for history in histories
+            ]
+        selected = pool if len(pool) <= per_cell else rng.sample(pool, per_cell)
         for item in selected:
             jobs.append(
                 {
                     "item_id": f"base|{item['item_id']}",
                     "source_item_id": item["item_id"],
                     "base_id": item["base_id"],
+                    "history_id": str(item.get("history_id", item["item_id"])),
                     "reset_type": item["reset_type"],
                     "operation": item["operation"],
                     "condition": "none_without_settings",

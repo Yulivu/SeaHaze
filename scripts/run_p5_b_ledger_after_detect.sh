@@ -24,5 +24,6 @@ exec env CUDA_VISIBLE_DEVICES=1 \
     --gpu-memory-utilization 0.55 \
     --max-num-seqs 64 \
     --max-new-tokens 48 \
+    --disable-thinking \
     --out "$out" \
     --execute

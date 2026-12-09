@@ -43,6 +43,20 @@ def test_build_base_rate_jobs():
     assert jobs[0]["condition"] == "none_without_settings"
 
 
+def test_build_base_rate_jobs_can_select_unique_histories():
+    first = _item()
+    second = {**first, "item_id": "i2", "history_id": "shared"}
+    third = {**first, "item_id": "i3", "history_id": "separate"}
+    first["history_id"] = "shared"
+    jobs = build_base_rate_jobs(
+        [first, second, third],
+        per_cell=30,
+        unique_histories=True,
+    )
+    assert len(jobs) == 2
+    assert {job["history_id"] for job in jobs} == {"shared", "separate"}
+
+
 def test_score_base_rate():
     jobs = build_base_rate_jobs([_item()])
     rows = score_base_rate(
