@@ -36,7 +36,7 @@ def run(args: argparse.Namespace) -> int:
     decisions = {}
     for item in items:
         item_id = str(item["item_id"])
-        if not _candidate_item(item):
+        if not _candidate_item(item, include_all_generated=args.include_all_generated):
             decisions[item_id] = {"accepted": True, "disputed": False, "reason": "not_candidate"}
             continue
         labels = [judges[name].get(item_id) for name in sorted(judges)]
@@ -140,6 +140,7 @@ def main() -> int:
     parser.add_argument("--items", type=Path, required=True)
     parser.add_argument("--base-metrics", type=Path, required=True)
     parser.add_argument("--judge", action="append", type=_parse_judge, required=True)
+    parser.add_argument("--include-all-generated", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
     return run(parser.parse_args())
 

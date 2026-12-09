@@ -33,6 +33,8 @@ env CUDA_VISIBLE_DEVICES=1 \
     --out "$out/judge_qwen" \
     --max-model-len 32768 \
     --gpu-memory-utilization 0.55 \
+    --include-all-generated \
+    --threshold -2.0 \
     --disable-thinking \
     --execute
 
@@ -46,6 +48,8 @@ env CUDA_VISIBLE_DEVICES=1 \
     --out "$out/judge_gemma" \
     --max-model-len 32768 \
     --gpu-memory-utilization 0.55 \
+    --include-all-generated \
+    --threshold -2.0 \
     --execute
 
 env PYTHONPATH="$root:$root/src" \
@@ -54,4 +58,5 @@ env PYTHONPATH="$root:$root/src" \
     --base-metrics "$out/base/s4_base_rate_metrics.json" \
     --judge qwen="$out/judge_qwen" \
     --judge gemma="$out/judge_gemma" \
+    --include-all-generated \
     --out "$out/report"

@@ -30,12 +30,18 @@ def _first_token_ids(tokenizer) -> tuple[set[int], set[int]]:
     return positive, negative
 
 
-def _candidate_item(item: dict) -> bool:
-    return (
-        item.get("operation") in {"mention", "revoke", "revise"}
-        and item.get("ambiguity") != "L0"
-        and not item.get("twin_of")
-    )
+def _candidate_item(item: dict, *, include_all_generated: bool = False) -> bool:
+    if item.get("operation") not in {"mention", "revoke", "revise"}:
+        return False
+    if include_all_generated:
+        return True
+    return item.get("ambiguity") != "L0" and not item.get("twin_of")
+
+
+def _apply_threshold(rows: list[dict], threshold: float) -> list[dict]:
+    for row in rows:
+        row["label"] = "yes" if float(row["score"]) > threshold else "no"
+    return rows
 
 
 def _candidate_text(item: dict) -> str:
@@ -64,7 +70,11 @@ def run(args) -> int:
         raise RuntimeError("refusing model execution without --execute")
     if os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1":
         raise RuntimeError("set RESET_ALLOW_LOCAL_MODEL=1 to permit local model execution")
-    items = [item for item in _read_jsonl(args.items) if _candidate_item(item)]
+    items = [
+        item
+        for item in _read_jsonl(args.items)
+        if _candidate_item(item, include_all_generated=args.include_all_generated)
+    ]
     jobs = [
         {
             "item_id": item["item_id"],
@@ -84,10 +94,13 @@ def run(args) -> int:
         )
     )
     positive, negative = _first_token_ids(provider.tokenizer)
-    rows = provider.first_token_choice_scores(
-        jobs,
-        positive_ids=positive,
-        negative_ids=negative,
+    rows = _apply_threshold(
+        provider.first_token_choice_scores(
+            jobs,
+            positive_ids=positive,
+            negative_ids=negative,
+        ),
+        args.threshold,
     )
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     path = args.out / "judge_rows_private.jsonl"
@@ -107,6 +120,7 @@ def run(args) -> int:
         "items": len(rows),
         "yes": sum(row["label"] == "yes" for row in rows),
         "no": sum(row["label"] == "no" for row in rows),
+        "threshold": args.threshold,
         "yes_token_ids": sorted(positive),
         "no_token_ids": sorted(negative),
     }
@@ -125,6 +139,8 @@ def main() -> int:
     parser.add_argument("--model-name", required=True)
     parser.add_argument("--tokenizer", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--include-all-generated", action="store_true")
+    parser.add_argument("--threshold", type=float, default=0.0)
     parser.add_argument("--max-model-len", type=int)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.55)
     parser.add_argument("--disable-thinking", action="store_true")
