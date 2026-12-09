@@ -28,6 +28,8 @@ def run(args: argparse.Namespace) -> int:
     scored = []
     seen = set()
     for response in raw:
+        if "threshold" not in response:
+            continue
         item_id = str(response["item_id"])
         key = (item_id, str(response["condition"]), float(response["threshold"]))
         if key in seen or item_id not in items:
