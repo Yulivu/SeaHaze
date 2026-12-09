@@ -1,6 +1,6 @@
 # P5 status
 
-Updated: 2026-12-09 07:15 UTC, live ledger checkpoint
+Updated: 2026-12-09 07:43 UTC, live HF checkpoint
 
 ## Done
 
@@ -24,10 +24,13 @@ Updated: 2026-12-09 07:15 UTC, live ledger checkpoint
 - Detection aggregate metrics: exact changed pair `47/196`; changed update
   message hit `59/196`; keep items with any false detection `94/115`; mention
   items with any false detection `77/99`.
-- Qwen ledger construction is running on GPU1 for the 600 items. No traceback,
-  OOM, or new GPU process has been observed.
-- The 8-condition HF reproduction is queued behind ledger with two item
-  shards.
+- Qwen ledger construction completed on GPU1 for the 600 items. All 600 ledger
+  answer rows have status `ok`. The ledger builder made 30,048 update calls and
+  recorded 20,085 parse failures; 9,963 updates parsed successfully. The
+  frozen ledger method was retained and not retuned.
+- The 8-condition HF reproduction is running in two item shards. Both shards
+  produced their first rows; each reported about `5/300` items at the latest
+  check. No traceback, OOM, or shard restart has been observed.
 - Queued after B: P5 core base-rate screen and Qwen/Gemma judge consistency
   checks. Both are implemented but not run yet.
 - A CPU-only scoring wrapper is waiting for both HF shards and will write the
@@ -40,8 +43,8 @@ Updated: 2026-12-09 07:15 UTC, live ledger checkpoint
 
 ## GPU1
 
-- Ledger construction active; latest sample was 45% utilization and
-  `215,402/275,040 MiB`.
+- Two P5 HF shards active; latest sample was 93% utilization and
+  `169,178/275,040 MiB`.
 - No GPU0 checks or actions.
 
 ## Disk
