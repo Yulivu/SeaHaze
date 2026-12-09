@@ -1,6 +1,6 @@
 # P5 status
 
-Updated: 2026-12-09, handoff checkpoint
+Updated: 2026-12-09 07:15 UTC, live ledger checkpoint
 
 ## Done
 
@@ -18,12 +18,20 @@ Updated: 2026-12-09, handoff checkpoint
 
 ## Running
 
-- P5 B D-1 detection on the 600-item core sample using GPU1: J1 scoring is at
-  complete at `58,296/58,296` pairs; automatic-span capture is at `70/600`.
-- After detection: Qwen ledger construction, then the 8-condition HF
-  reproduction run with two item shards.
+- P5 B D-1 detection is complete on the 600-item core sample using GPU1:
+  `58,296/58,296` J1 pairs, 600 detection rows, and 599 automatic-span records
+  for the 600 items. One item has no captured automatic span.
+- Detection aggregate metrics: exact changed pair `47/196`; changed update
+  message hit `59/196`; keep items with any false detection `94/115`; mention
+  items with any false detection `77/99`.
+- Qwen ledger construction is running on GPU1 for the 600 items. No traceback,
+  OOM, or new GPU process has been observed.
+- The 8-condition HF reproduction is queued behind ledger with two item
+  shards.
 - Queued after B: P5 core base-rate screen and Qwen/Gemma judge consistency
   checks. Both are implemented but not run yet.
+- A CPU-only scoring wrapper is waiting for both HF shards and will write the
+  aggregate P5 B table without exposing private text.
 
 ## Next
 
@@ -32,8 +40,8 @@ Updated: 2026-12-09, handoff checkpoint
 
 ## GPU1
 
-- D-1 detection active; latest sample was 43% utilization and
-  `114,206/275,040 MiB`.
+- Ledger construction active; latest sample was 45% utilization and
+  `215,402/275,040 MiB`.
 - No GPU0 checks or actions.
 
 ## Disk
