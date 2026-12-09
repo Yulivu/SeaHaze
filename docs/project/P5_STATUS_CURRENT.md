@@ -36,6 +36,10 @@ Updated: 2026-12-09 07:43 UTC, live HF checkpoint
   private dialogues retained after conservative filtering and token checks.
   The aggregate funnel is in
   `docs/project/P5_FORUM_CLEAN_PILOT_20261209.md`.
+- Clean-directory demo validation passed from a fresh Git bundle: all eight
+  API/Qwen/Gemma/Mistral none/latest aggregate values matched the delivered
+  report, and twelve targeted tests passed. Details are in
+  `docs/project/P5_DEMO_VALIDATION_20261209.md`.
 - Queued after B: P5 core base-rate screen and Qwen/Gemma judge consistency
   checks. Both are implemented but not run yet.
 - A CPU-only scoring wrapper is waiting for both HF shards and will write the
