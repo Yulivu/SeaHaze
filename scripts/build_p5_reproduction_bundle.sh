@@ -23,7 +23,7 @@ required=(
   "$run_root/p5/b/report/p5_b_report.json"
   "$run_root/p5/core_checks/report/p5_core_checks.json"
   "$run_root/p4/f2/final/reset_core_v2_private.jsonl"
-  "$run_root/p1/s4/demo/demo_items_private.jsonl"
+  "$run_root/p1/s7/s7_items_private.jsonl"
   "$run_root/p1/s5/qwen_v3/behavior_rows_private.jsonl"
   "$run_root/p1/s5/gemma_v3/behavior_rows_private.jsonl"
   "$run_root/p1/s5/mistral_v3/behavior_rows_private.jsonl"
@@ -41,7 +41,7 @@ mkdir -p \
   "$stage/reports" \
   "$stage/environment" \
   "$stage/runs/p4/f2/final" \
-  "$stage/runs/p1/s4/demo" \
+  "$stage/runs/p1/s7" \
   "$stage/runs/p1/s5/qwen_v3" \
   "$stage/runs/p1/s5/gemma_v3" \
   "$stage/runs/p1/s5/mistral_v3" \
@@ -53,8 +53,6 @@ cp "$run_root/p4/f2/final/reset_core_v2_private.jsonl" \
   "$stage/runs/p4/f2/final/reset_core_v2_private.jsonl"
 cp "$run_root/p4/f2/final/f2_final_metrics.json" \
   "$stage/runs/p4/f2/final/f2_final_metrics.json"
-cp "$run_root/p1/s4/demo/demo_items_private.jsonl" \
-  "$stage/runs/p1/s4/demo/demo_items_private.jsonl"
 for model in qwen gemma mistral; do
   cp "$run_root/p1/s5/${model}_v3/behavior_rows_private.jsonl" \
     "$stage/runs/p1/s5/${model}_v3/behavior_rows_private.jsonl"
@@ -65,6 +63,10 @@ cp "$run_root/p1/s7/api_full/s1_api_rows_private.jsonl" \
   "$stage/runs/p1/s7/api_full/s1_api_rows_private.jsonl"
 cp "$run_root/p1/s7/api_full/s1_api_metrics.json" \
   "$stage/runs/p1/s7/api_full/s1_api_metrics.json"
+cp "$run_root/p1/s7/s7_items_private.jsonl" \
+  "$stage/runs/p1/s7/s7_items_private.jsonl"
+cp "$run_root/p1/s7/s7_prepare_metrics.json" \
+  "$stage/runs/p1/s7/s7_prepare_metrics.json"
 
 rsync -a "$root/docs/project/P5_"*.md "$stage/reports/"
 rsync -a "$root/docs/project/P5_"*.csv "$stage/reports/"
