@@ -17,7 +17,7 @@ scores=(
 
 mkdir -p "$out_root"
 pids=()
-for shard in 0 1 2; do
+for shard in 0 1; do
   out="$out_root/shard$shard"
   mkdir -p "$out"
   (
@@ -33,7 +33,7 @@ for shard in 0 1 2; do
         --out "$out" \
         --thresholds -2.0 -1.0 0.0 1.0 \
         --shard-index "$shard" \
-        --shard-count 3 \
+        --shard-count 2 \
         --max-new-tokens 48 \
         --execute
   ) > "$out/run.log" 2>&1 &
