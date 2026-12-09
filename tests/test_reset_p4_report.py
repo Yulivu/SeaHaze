@@ -34,4 +34,4 @@ def test_markdown_handles_metrics_absent_from_operation_subset() -> None:
         },
     }
     text = _markdown(report)
-    assert "| none | 1 | 1.0000 | NA | NA | 1.0000 | NA | 0.0000 |" in text
+    assert "| none | 1 | 1.0000 | NA | NA | 1.0000 | NA | NA | NA | 0.0000 |" in text

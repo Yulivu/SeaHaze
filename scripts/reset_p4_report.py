@@ -158,9 +158,14 @@ def _markdown(report: dict) -> str:
                 f"## Subset: {subset_name}",
                 "",
                 "| Condition | n | target | LVA | recurrence | keep | false revoke | invalid |",
-                "|---|---:|---:|---:|---:|---:|---:|---:|",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
             ]
         )
+        lines[-2] = (
+            "| Condition | n | target | LVA | recurrence | keep | false revoke | "
+            "cross use | composite | invalid |"
+        )
+        lines[-1] = "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"
         for condition in CONDITIONS:
             value = report["tables"][subset_name]["conditions"].get(condition)
             if value is None:
@@ -169,8 +174,38 @@ def _markdown(report: dict) -> str:
                 f"| {condition} | {value['n']} | {fmt(value['target_score'])} | "
                 f"{fmt(value['lva'])} | {fmt(value['recurrence_rate'])} | "
                 f"{fmt(value['keep_rate'])} | {fmt(value['false_revoke_rate'])} | "
+                f"{fmt(value.get('cross_use_rate'))} | {fmt(value.get('composite_score'))} | "
                 f"{fmt(value['invalid_rate'])} |"
             )
+        paired = report.get("paired", {}).get(subset_name, {})
+        if paired:
+            lines.extend(
+                [
+                    "",
+                    f"### Paired differences: {subset_name}",
+                    "",
+                    "| Pair | target | keep | hard-negative false revoke |",
+                    "|---|---:|---:|---:|",
+                ]
+            )
+            for pair in PAIRS:
+                key = f"{pair[0]}-{pair[1]}"
+                target_interval = paired["target"].get(key)
+                keep_interval = paired["keep"].get(key)
+                hard_interval = paired["hard_negative_false_revoke"].get(key)
+
+                def interval_text(value):
+                    if value is None:
+                        return "NA"
+                    return (
+                        f"{value['mean']:.4f} "
+                        f"[{value['ci_low']:.4f}, {value['ci_high']:.4f}]"
+                    )
+
+                lines.append(
+                    f"| {key} | {interval_text(target_interval)} | "
+                    f"{interval_text(keep_interval)} | {interval_text(hard_interval)} |"
+                )
     lines.extend(
         [
             "",
