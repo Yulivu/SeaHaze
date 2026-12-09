@@ -1,6 +1,6 @@
 # P4 status
 
-Updated: 2026-12-09, sixteenth timed checkpoint
+Updated: 2026-12-09, seventeenth timed checkpoint
 
 - Done: B3 and Q8 CPU supplement.
 - Done: final same-run runner smoke: 1 item, 19 conditions, 54.6 seconds.
@@ -34,14 +34,19 @@ Updated: 2026-12-09, sixteenth timed checkpoint
   3K-32K token window; adult metadata markers cover 41,970.
 - C5 mixed-schema failures were fixed in commits `52914ae` and `ad1413f`; all
   downloaded data was preserved.
-- Running: v1 same-run control table, 3 fixed-order shards on GPU1. The first
-  launch failed because it used the system Python without torch; commit
-  `c0b42d2` switched it to the project runtime without deleting rows. Shard 0
-  later hit OOM at the same item and was restarted after shard 2 freed memory;
-  existing rows were preserved. Current progress is 459/489 items and
-  8,718/9,291 rows.
-- Next: score/merge v1, write final P4 summary and report.
-- GPU1: 97% utilization; 193,956/275,040 MiB in the latest check.
+- Done: v1 same-run control table, 489/489 items and 9,291/9,291 rows.
+  The first launch failed because it used the system Python without torch;
+  commit `c0b42d2` switched it to the project runtime without deleting rows.
+  Shard 0 later hit OOM and was restarted after shard 2 freed memory; existing
+  rows were preserved.
+- Done: v1 report and v1-v2 descriptive comparison:
+  `docs/project/P4_MAIN_TABLE_V1_20261209.md` and
+  `docs/project/P4_V1_V2_20261209.md`.
+- Running: given-position comparison, 9 conditions and 3 item shards on GPU1.
+  Current progress is about 195/489 items across shards.
+- Next: finish given-position comparison, run J1 threshold sweep, score both,
+  then write the final P4 report.
+- GPU1: 89% utilization; 235,052/275,040 MiB in the latest check.
 - Queued after v1: given-position method comparison (9 conditions, 489
   items, 3 shards), then J1 threshold sweep at -2/-1/0/+1 with none and
   v4-auto anchors.
