@@ -119,6 +119,26 @@ python scripts/reset_p5_forum_clean_pilot.py \
   --out <new-pilot-output> --limit 25
 ```
 
+Run the addendum audit:
+
+```bash
+python scripts/reset_p5_design_filter.py \
+  --items runs/p4/f2/final/reset_core_v2_private.jsonl \
+  --out runs/p5/core_design_filter
+
+bash scripts/run_p5_b_ledger_rerun.sh
+bash scripts/run_p5_raw_base_rate.sh
+bash scripts/run_p5_b_valid_hf.sh
+
+python scripts/merge_p5_base_metrics.py \
+  --original runs/p5/core_checks/base/s4_base_rate_metrics.json \
+  --raw-history runs/p5/core_checks_raw_history/p5_raw_base_rate_metrics.json \
+  --out runs/p5/core_checks/base/s4_base_rate_metrics_with_raw_history.json
+```
+
+The addendum report records the design-invalid exclusions, parser repair,
+original-history base rates, and design-valid same-run table.
+
 ## Table Map
 
 | Table or report | Source command |
@@ -130,6 +150,7 @@ python scripts/reset_p5_forum_clean_pilot.py \
 | Core base-rate/judge checks | `scripts/run_p5_core_checks.sh` |
 | Demo aggregate | `scripts/reset_p5_demo_gate.py` and verifier above |
 | Forum pilot | `scripts/reset_p5_forum_clean_pilot.py` |
+| Design-valid addendum | `scripts/reset_p5_design_filter.py`, raw-history wrapper, valid HF wrapper |
 
 The measured GPU time is recorded in the run logs and final P5 report. The
 package deliberately avoids checksum reporting.
