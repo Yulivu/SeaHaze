@@ -1,6 +1,6 @@
 # P4 status
 
-Updated: 2026-12-09, seventeenth timed checkpoint
+Updated: 2026-12-09, eighteenth timed checkpoint
 
 - Done: B3 and Q8 CPU supplement.
 - Done: final same-run runner smoke: 1 item, 19 conditions, 54.6 seconds.
@@ -42,11 +42,13 @@ Updated: 2026-12-09, seventeenth timed checkpoint
 - Done: v1 report and v1-v2 descriptive comparison:
   `docs/project/P4_MAIN_TABLE_V1_20261209.md` and
   `docs/project/P4_V1_V2_20261209.md`.
-- Running: given-position comparison, 9 conditions and 3 item shards on GPU1.
-  Current progress is about 195/489 items across shards.
-- Next: finish given-position comparison, run J1 threshold sweep, score both,
-  then write the final P4 report.
-- GPU1: 89% utilization; 235,052/275,040 MiB in the latest check.
+- Done: given-position comparison, 9 conditions and 489 items. Shard 2 was
+  restarted once after an OOM; existing rows were preserved. The aggregate
+  table is `docs/project/P4_GIVEN_COMPARE_20261209.md`.
+- Running: J1 threshold sweep at -2/-1/0/+1 with none and v4-auto anchors,
+  489 items across 2 shards. Current merged progress is about 20/489 items.
+- Next: score J1 thresholds and write the final P4 report.
+- GPU1: 92% utilization; 172,154/275,040 MiB in the latest check.
 - Queued after v1: given-position method comparison (9 conditions, 489
   items, 3 shards), then J1 threshold sweep at -2/-1/0/+1 with none and
   v4-auto anchors.
