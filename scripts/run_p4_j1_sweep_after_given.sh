@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-while pgrep -f "scripts/reset_p4_given_compare.py" >/dev/null 2>&1; do
+given_pids=/data/yuli/runs/p4/given_compare/pids.txt
+while [[ ! -f "$given_pids" ]]; do
   sleep 60
 done
+while read -r pid; do
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 60
+  done
+done < "$given_pids"
 
 sleep 120
 cd /data/yuli/code/ACL_SeaHaze
