@@ -1,6 +1,6 @@
 # P4 status
 
-Updated: 2026-12-09, fifteenth timed checkpoint
+Updated: 2026-12-09, sixteenth timed checkpoint
 
 - Done: B3 and Q8 CPU supplement.
 - Done: final same-run runner smoke: 1 item, 19 conditions, 54.6 seconds.
@@ -38,10 +38,13 @@ Updated: 2026-12-09, fifteenth timed checkpoint
   launch failed because it used the system Python without torch; commit
   `c0b42d2` switched it to the project runtime without deleting rows. Shard 0
   later hit OOM at the same item and was restarted after shard 2 freed memory;
-  existing rows were preserved. Current progress is 457/489 items and
-  8,683/9,291 rows.
+  existing rows were preserved. Current progress is 459/489 items and
+  8,718/9,291 rows.
 - Next: score/merge v1, write final P4 summary and report.
-- GPU1: 97% utilization; 187,494/275,040 MiB in the latest check.
+- GPU1: 97% utilization; 193,956/275,040 MiB in the latest check.
+- Queued after v1: given-position method comparison (9 conditions, 489
+  items, 3 shards), then J1 threshold sweep at -2/-1/0/+1 with none and
+  v4-auto anchors.
 - Disk `/data`: 13% used.
 - Freeze: 2026-12-09 20:00 Sydney; report complete prefix if unfinished.
 - API: no calls.
