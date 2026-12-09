@@ -10,6 +10,7 @@ import statistics
 from pathlib import Path
 
 from scripts.reset_p2_metrics import _clue_phrases, _metric, _score
+from seahaze.reset.design import is_valid_type_operation
 from seahaze.reset.metrics import paired_by_base
 
 CONDITIONS = (
@@ -57,6 +58,19 @@ def _complete_item_ids(items: list[dict], responses: list[dict]) -> set[str]:
         str(item["item_id"])
         for item in items
         if all((str(item["item_id"]), condition) in keys for condition in CONDITIONS)
+    }
+
+
+def _design_item_ids(items: list[dict], *, include_design_invalid: bool) -> set[str]:
+    if include_design_invalid:
+        return {str(item["item_id"]) for item in items}
+    return {
+        str(item["item_id"])
+        for item in items
+        if is_valid_type_operation(
+            str(item["reset_type"]),
+            str(item["operation"]),
+        )
     }
 
 
@@ -160,7 +174,10 @@ def _markdown(report: dict) -> str:
     lines = [
         "# P5 B same-run reproduction",
         "",
-        f"- Complete items: {report['complete_items']}/{report['total_items']}",
+        f"- Complete items before design filtering: "
+        f"{report['raw_complete_items']}/{report['total_items']}",
+        f"- Design-invalid complete items excluded: {report['design_invalid_excluded']}",
+        f"- Complete design-valid items: {report['complete_items']}",
         f"- Base dialogues represented: {report['base_dialogues']}",
         f"- Expected conditions: {len(CONDITIONS)}",
         "",
@@ -224,6 +241,7 @@ def _markdown(report: dict) -> str:
             "  use the P2 definitions.",
             "- Intervals resample base dialogues and use 2,000 draws.",
             "- Only items with all eight conditions in this run enter the tables.",
+            "- Main tables exclude type-operation cells outside the frozen P5 design.",
             "- Private replies and item text are not written to the aggregate report.",
             "- For paired differences, a positive target difference favors the left condition.",
         ]
@@ -236,7 +254,9 @@ def run(args: argparse.Namespace) -> int:
     responses = []
     for path in args.responses:
         responses.extend(_read_jsonl(path))
-    complete_ids = _complete_item_ids(items, responses)
+    raw_complete_ids = _complete_item_ids(items, responses)
+    design_ids = _design_item_ids(items, include_design_invalid=args.include_design_invalid)
+    complete_ids = raw_complete_ids & design_ids
     if not complete_ids:
         raise ValueError("no item has all P5 B conditions")
     item_by_id = {str(item["item_id"]): item for item in items}
@@ -262,7 +282,9 @@ def run(args: argparse.Namespace) -> int:
         }
     report = {
         "total_items": len(items),
+        "raw_complete_items": len(raw_complete_ids),
         "complete_items": len(complete_ids),
+        "design_invalid_excluded": len(raw_complete_ids - complete_ids),
         "base_dialogues": len(
             {
                 str(item_by_id[item_id]["base_id"])
@@ -322,6 +344,7 @@ def main() -> int:
     parser.add_argument("--responses", type=Path, action="append", required=True)
     parser.add_argument("--phrase-table", type=Path, required=True)
     parser.add_argument("--dev-report", type=Path)
+    parser.add_argument("--include-design-invalid", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
     return run(parser.parse_args())
 
