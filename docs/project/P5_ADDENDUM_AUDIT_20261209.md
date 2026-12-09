@@ -112,3 +112,42 @@ items passed the old checks. Their type-operation composition was:
 3,784 of those 6,137 rows are design-invalid. After design filtering, corrected
 original-history base rates and judge disputes, the main valid core passes
 3,388/4,741 (71.46%).
+
+## Design-valid same-run reproduction
+
+The 376 design-valid P5 B items were rerun with all eight conditions in the
+same two-shard run. Both shards completed 188/188 items and 1,504/1,504 rows.
+
+| Condition | n | target | LVA | recurrence | keep | false revoke | cross use | composite | invalid |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| none | 376 | 0.6223 | 0.1915 | 0.7163 | 0.8870 | 0.1111 | 0.0266 | 0.7352 | 0.0000 |
+| latest | 376 | 0.6356 | 0.2270 | 0.6738 | 0.8783 | 0.1111 | 0.0213 | 0.7432 | 0.0000 |
+| ledger | 376 | 0.6197 | 0.1489 | 0.8014 | 0.8957 | 0.1111 | 0.0452 | 0.7221 | 0.0000 |
+| v4-auto | 376 | 0.6543 | 0.4468 | 0.4255 | 0.7391 | 0.2222 | 0.0213 | 0.7356 | 0.0027 |
+| CICM-extended-auto | 376 | 0.6223 | 0.3972 | 0.4539 | 0.7217 | 0.2424 | 0.0133 | 0.7158 | 0.0133 |
+| VS-inf | 376 | 0.6356 | 0.4113 | 0.4610 | 0.7478 | 0.2323 | 0.0133 | 0.7284 | 0.0106 |
+| v4-given | 376 | 0.7793 | 0.6099 | 0.2340 | 0.8870 | 0.1111 | 0.0266 | 0.8398 | 0.0053 |
+| random control | 376 | 0.5904 | 0.2270 | 0.6667 | 0.8174 | 0.2121 | 0.0186 | 0.7034 | 0.0027 |
+
+Key same-run target differences:
+
+| Pair | All | Measurable v2 |
+|---|---:|---:|
+| ledger - none | -0.0027 [-0.0320, 0.0230] | -0.0041 [-0.0420, 0.0289] |
+| v4-auto - none | +0.0319 [-0.0134, 0.0747] | +0.0700 [0.0082, 0.1358] |
+| v4-given - none | +0.1569 [0.1203, 0.1957] | +0.2346 [0.1830, 0.2911] |
+| v4-auto - ledger | +0.0346 [-0.0105, 0.0822] | +0.0741 [0.0120, 0.1435] |
+
+All 376 valid items entered the table; no design-invalid row was scored in the
+main statistics.
+
+## Corrected core-check summary
+
+- Raw core: 10,000 items.
+- Design-invalid excluded: 5,259.
+- Design-valid main core: 4,741.
+- Base-rate flagged valid items: 1,186 (25.02%).
+- Generated updates/mentions judged by both models: 2,819/2,819.
+- Judge agreement: 2,635/2,819 (93.47%); Fleiss kappa 0.8681.
+- Judge disputes: 184/4,741 (3.88%).
+- Design-valid main items through checks: 3,388/4,741 (71.46%).

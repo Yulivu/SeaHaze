@@ -105,8 +105,8 @@ def run(args: argparse.Namespace) -> int:
         if design_valid[str(item["item_id"])]
     ]
     candidate_items = sum(
-        value["reason"] != "not_candidate"
-        for value in decisions.values()
+        design_valid[item_id] and value["reason"] != "not_candidate"
+        for item_id, value in decisions.items()
     )
     item_counts = Counter(f"{item['reset_type']}:{item['operation']}" for item in items)
     invalid_cells = {

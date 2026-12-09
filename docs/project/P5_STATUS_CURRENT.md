@@ -64,6 +64,11 @@ Updated: 2026-12-09 10:53 UTC, P5 checks complete
   5,473 files, 5,473 manifest rows, zero cache directories, demo 8/8, and
   fourteen targeted tests. Details are in
   `docs/project/P5_PACKAGE_VALIDATION_20261209.md`.
+- P5 addendum completed: ledger parse failures fell from 20,085/30,048 to
+  54/30,048; design-invalid rows are excluded; T3/T4/T6 base rates were rerun
+  on original histories; and the design-valid same-run reproduction completed
+  376/376 items. The authoritative addendum is
+  `docs/project/P5_ADDENDUM_AUDIT_20261209.md`.
 
 ## Next
 
