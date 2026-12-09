@@ -60,6 +60,10 @@ Updated: 2026-12-09 10:53 UTC, P5 checks complete
   items pass the checks (61.37%). The complete aggregate is in
   `docs/project/P5_CORE_CHECKS_20261209.md`.
 - Final aggregate report is `docs/project/P5_FINAL_REPORT_20261209.md`.
+- Clean reproduction package built and verified: 67,460,274 archive bytes,
+  5,473 files, 5,473 manifest rows, zero cache directories, demo 8/8, and
+  fourteen targeted tests. Details are in
+  `docs/project/P5_PACKAGE_VALIDATION_20261209.md`.
 
 ## Next
 
