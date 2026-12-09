@@ -71,6 +71,8 @@ cp "$run_root/p1/s7/s7_prepare_metrics.json" \
 rsync -a "$root/docs/project/P5_"*.md "$stage/reports/"
 rsync -a "$root/docs/project/P5_"*.csv "$stage/reports/"
 cp "$root/scripts/build_p5_reproduction_bundle.sh" "$stage/"
+cp "$root/docs/project/P5_REPRODUCTION_20261209.md" "$stage/REPRODUCTION.md"
+cp "$root/docs/project/P5_DEMO_VALIDATION_20261209.md" "$stage/DEMO_VALIDATION.md"
 
 /data/yuli/envs/vllm/bin/python - <<'PY' > "$stage/environment/runtime.json"
 import json
@@ -99,9 +101,6 @@ nvidia-smi -i 1 --query-gpu=name,memory.total,driver_version \
 
 cd "$stage"
 find . -type f -printf '%P\t%s\n' | sort > manifest.tsv
-if [[ ! -f REPRODUCTION.md ]]; then
-  echo "warning: REPRODUCTION.md is missing from the staged reports" >&2
-fi
 
 cd /data/yuli/deliveries
 tar -czf "$archive" "$(basename "$stage")"
