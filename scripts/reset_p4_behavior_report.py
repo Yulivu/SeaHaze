@@ -97,6 +97,27 @@ def _markdown(report: dict) -> str:
                     value = values["conditions"][condition].get("by_type", {}).get(reset_type)
                     cells.append("NA" if value is None else f"{value['gated_score']:.4f}")
                 lines.append(f"| {reset_type} | " + " | ".join(cells) + " |")
+        operations = sorted(
+            {
+                operation
+                for value in values["conditions"].values()
+                for operation in value.get("by_operation", {})
+            }
+        )
+        if operations:
+            lines.extend(
+                [
+                    "",
+                    "| Operation | " + " | ".join(conditions) + " |",
+                    "|---|" + "|".join("---:" for _condition in conditions) + "|",
+                ]
+            )
+            for operation in operations:
+                cells = []
+                for condition in conditions:
+                    value = values["conditions"][condition].get("by_operation", {}).get(operation)
+                    cells.append("NA" if value is None else f"{value['gated_score']:.4f}")
+                lines.append(f"| {operation} | " + " | ".join(cells) + " |")
         lines.append("")
     lines.extend(
         [
