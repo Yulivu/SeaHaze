@@ -39,7 +39,7 @@ def _markdown(report: dict) -> str:
         f"- Eight conditions per item: {', '.join(b['conditions_expected'])}.",
         f"- Complete B items: {b['complete_items']}/{b['total_items']}.",
         "- The P4 dev comparison is descriptive across separate runs.",
-        "- No external API was called in P5 B; saved demo API rows were re-scored.",
+        "- No network API was called in P5 B; saved API demo rows were re-scored.",
         "",
         "## P5 B detection",
         "",
@@ -58,6 +58,7 @@ def _markdown(report: dict) -> str:
         f"{metrics['keep_any_false']['k']}/{metrics['keep_any_false']['n']}",
         f"- Mention items with any false detection: "
         f"{metrics['mention_any_false']['k']}/{metrics['mention_any_false']['n']}",
+        "- Exact pairs and target hits are higher-better; false detections are lower-better.",
         "",
         "## Qwen ledger",
         "",
@@ -71,7 +72,9 @@ def _markdown(report: dict) -> str:
         "",
         "## P5 B same-run table",
         "",
-        "| Condition | n | target | LVA | recurrence | keep | false revoke | cross use | composite | invalid |",
+        "| Condition | n | target (higher) | LVA (higher) | recurrence (lower) | "
+        "keep (higher) | false revoke (lower) | cross use (lower) | "
+        "composite (higher) | invalid (lower) |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for condition, value in b["tables"]["all"].items():
@@ -85,6 +88,8 @@ def _markdown(report: dict) -> str:
     lines += [
         "",
         "## P5 B paired target differences",
+        "",
+        "Positive target differences favor the left condition.",
         "",
         "| Pair | all | measurable v2 |",
         "|---|---:|---:|",
@@ -122,6 +127,7 @@ def _markdown(report: dict) -> str:
         f"- Items through checks: {core['passed_items']} "
         f"({_fmt(core['passed_item_rate'], 6)})",
         f"- Fleiss kappa: {_fmt(core['judge_fleiss_kappa'], 6)}",
+        "- Coverage and through-check rates are higher-better; flagged and disputed rates are lower-better.",
         "",
         "### Flagged base-rate cells",
         "",
@@ -140,6 +146,8 @@ def _markdown(report: dict) -> str:
     lines += [
         "",
         "## Demo",
+        "",
+        "Both columns are higher-better.",
         "",
         "| Source | none | latest |",
         "|---|---:|---:|",
@@ -171,6 +179,7 @@ def _markdown(report: dict) -> str:
         f"- Cleaned private dialogues written: {forum['written_dialogues']}",
         "",
         "## Deviations and limits",
+        "",
     ]
     for item in report["deviations"]:
         lines.append(f"- {item}")

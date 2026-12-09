@@ -166,7 +166,9 @@ def _markdown(report: dict) -> str:
         "",
         "## All-item table",
         "",
-        "| Condition | n | target | LVA | recurrence | keep | false revoke | cross use | composite | invalid |",
+        "| Condition | n | target (higher) | LVA (higher) | recurrence (lower) | "
+        "keep (higher) | false revoke (lower) | cross use (lower) | "
+        "composite (higher) | invalid (lower) |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for condition in CONDITIONS:
@@ -223,6 +225,7 @@ def _markdown(report: dict) -> str:
             "- Intervals resample base dialogues and use 2,000 draws.",
             "- Only items with all eight conditions in this run enter the tables.",
             "- Private replies and item text are not written to the aggregate report.",
+            "- For paired differences, a positive target difference favors the left condition.",
         ]
     )
     return "\n".join(lines) + "\n"
