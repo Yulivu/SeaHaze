@@ -1,6 +1,6 @@
 # P5 status
 
-Updated: 2026-12-09, second execution checkpoint
+Updated: 2026-12-09, handoff checkpoint
 
 ## Done
 
@@ -19,9 +19,11 @@ Updated: 2026-12-09, second execution checkpoint
 ## Running
 
 - P5 B D-1 detection on the 600-item core sample using GPU1: J1 scoring is at
-  about `55,000/58,296` pairs.
+  complete at `58,296/58,296` pairs; automatic-span capture is at `70/600`.
 - After detection: Qwen ledger construction, then the 8-condition HF
   reproduction run with two item shards.
+- Queued after B: P5 core base-rate screen and Qwen/Gemma judge consistency
+  checks. Both are implemented but not run yet.
 
 ## Next
 
@@ -30,7 +32,8 @@ Updated: 2026-12-09, second execution checkpoint
 
 ## GPU1
 
-- D-1 detection active at about 98% GPU1 utilization; no GPU0 checks or actions.
+- D-1 detection active; latest sample was 43% utilization and
+  `114,206/275,040 MiB`.
 - No GPU0 checks or actions.
 
 ## Disk
