@@ -1,6 +1,6 @@
 # P5 status
 
-Updated: 2026-12-09 08:54 UTC, live HF checkpoint
+Updated: 2026-12-09 10:42 UTC, P5 B complete
 
 ## Done
 
@@ -28,9 +28,16 @@ Updated: 2026-12-09 08:54 UTC, live HF checkpoint
   answer rows have status `ok`. The ledger builder made 30,048 update calls and
   recorded 20,085 parse failures; 9,963 updates parsed successfully. The
   frozen ledger method was retained and not retuned.
-- The 8-condition HF reproduction is running in two item shards. Both shards
-  are past one third; the latest check was `125/300` and `130/300`. No
-  traceback, OOM, or shard restart has been observed.
+- The 8-condition HF reproduction completed in two item shards:
+  `600/600` items and `4,800/4,800` rows. No traceback, OOM, or shard restart
+  occurred.
+- Aggregate P5 B target scores: none `0.6117`, latest `0.6183`,
+  ledger `0.6083`, v4-auto `0.6300`, CICM-extended-auto `0.6100`,
+  VS-inf `0.6250`, v4-given `0.7100`, and random control `0.5933`.
+- The same-run v4-auto minus none difference is
+  `+0.0183 [-0.0098, +0.0486]` on all items and
+  `+0.0400 [0.0000, +0.0831]` on the measurable-v2 subset.
+- The aggregate B table is `docs/project/P5_B_TABLE_20261209.md`.
 - Forum cleaning pilot completed on one one-on-one shard: 2,921 threads,
   2,529 one-on-one threads, 802 with at least 30 messages, and 17 cleaned
   private dialogues retained after conservative filtering and token checks.
@@ -44,10 +51,8 @@ Updated: 2026-12-09 08:54 UTC, live HF checkpoint
   classification and skipped L0/twin rows. P5 now explicitly judges all
   3,751 generated update/mention items at threshold `-2.0`; historical defaults
   remain unchanged for old runs.
-- Queued after B: P5 core base-rate screen and Qwen/Gemma judge consistency
-  checks. Both are implemented but not run yet.
-- A CPU-only scoring wrapper is waiting for both HF shards and will write the
-  aggregate P5 B table without exposing private text.
+- P5 core base-rate screen is now running on GPU1. Qwen and Gemma judge
+  consistency checks remain queued behind it.
 
 ## Next
 
@@ -56,8 +61,8 @@ Updated: 2026-12-09 08:54 UTC, live HF checkpoint
 
 ## GPU1
 
-- Two P5 HF shards active; latest sample was 93% utilization and
-  `169,178/275,040 MiB`.
+- Qwen core base-rate model is starting; the HF shards released their memory
+  cleanly.
 - No GPU0 checks or actions.
 
 ## Disk
