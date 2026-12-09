@@ -31,6 +31,11 @@ Updated: 2026-12-09 07:43 UTC, live HF checkpoint
 - The 8-condition HF reproduction is running in two item shards. Both shards
   produced their first rows; each reported about `5/300` items at the latest
   check. No traceback, OOM, or shard restart has been observed.
+- Forum cleaning pilot completed on one one-on-one shard: 2,921 threads,
+  2,529 one-on-one threads, 802 with at least 30 messages, and 17 cleaned
+  private dialogues retained after conservative filtering and token checks.
+  The aggregate funnel is in
+  `docs/project/P5_FORUM_CLEAN_PILOT_20261209.md`.
 - Queued after B: P5 core base-rate screen and Qwen/Gemma judge consistency
   checks. Both are implemented but not run yet.
 - A CPU-only scoring wrapper is waiting for both HF shards and will write the
