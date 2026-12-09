@@ -3,7 +3,8 @@ set -euo pipefail
 
 root=/data/yuli/code/ACL_SeaHaze
 run_root=/data/yuli/runs
-stage=/data/yuli/deliveries/ACL_SeaHaze_P5_repro_20261209
+package_name=${P5_PACKAGE_NAME:-ACL_SeaHaze_P5_repro_20261209}
+stage=/data/yuli/deliveries/"$package_name"
 archive="$stage.tar.gz"
 bundle=${1:-}
 
@@ -48,7 +49,15 @@ mkdir -p \
   "$stage/runs/p1/s7/api_full"
 
 cp "$bundle" "$stage/source/ACL_SeaHaze-all.bundle"
-rsync -a "$run_root/p5/" "$stage/runs/p5/"
+rsync -a \
+  --exclude='demo_validation_clean_*' \
+  --exclude='package_validation_*' \
+  --exclude='.git' \
+  --exclude='.pytest_cache' \
+  --exclude='.ruff_cache' \
+  --exclude='__pycache__' \
+  --exclude='*.pyc' \
+  "$run_root/p5/" "$stage/runs/p5/"
 cp "$run_root/p4/f2/final/reset_core_v2_private.jsonl" \
   "$stage/runs/p4/f2/final/reset_core_v2_private.jsonl"
 cp "$run_root/p4/f2/final/f2_final_metrics.json" \
