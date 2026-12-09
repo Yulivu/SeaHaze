@@ -69,6 +69,10 @@ Updated: 2026-12-09 10:53 UTC, P5 checks complete
   on original histories; and the design-valid same-run reproduction completed
   376/376 items. The authoritative addendum is
   `docs/project/P5_ADDENDUM_AUDIT_20261209.md`.
+- Addendum package completed and validated: 119,782,868 archive bytes, 8,523
+  files/config rows, zero cache directories, demo 8/8, and 18/18 targeted
+  tests. The largest-file inventory is
+  `docs/project/P5_PACKAGE_INVENTORY_20261209.md`.
 
 ## Next
 

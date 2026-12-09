@@ -151,3 +151,20 @@ main statistics.
 - Judge agreement: 2,635/2,819 (93.47%); Fleiss kappa 0.8681.
 - Judge disputes: 184/4,741 (3.88%).
 - Design-valid main items through checks: 3,388/4,741 (71.46%).
+
+## Final package
+
+The addendum package contains the original and repaired ledger runs, all
+design-filter files, original-history base rates, both B runs, corrected core
+checks, reports and the full source bundle.
+
+- Archive bytes: 119,782,868.
+- Uncompressed bytes: 713,569,122.
+- Files: 8,523.
+- Cache directories: 0.
+- Restricted archive mode: 0600.
+- Clean-archive demo verification: 8/8 aggregate values matched.
+- Targeted package tests: 18/18 passed.
+
+The largest 20 files are listed in
+`docs/project/P5_PACKAGE_INVENTORY_20261209.md`.
