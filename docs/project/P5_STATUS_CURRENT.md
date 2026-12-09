@@ -1,6 +1,6 @@
 # P5 status
 
-Updated: 2026-12-09 10:42 UTC, P5 B complete
+Updated: 2026-12-09 10:53 UTC, P5 checks complete
 
 ## Done
 
@@ -51,8 +51,14 @@ Updated: 2026-12-09 10:42 UTC, P5 B complete
   classification and skipped L0/twin rows. P5 now explicitly judges all
   3,751 generated update/mention items at threshold `-2.0`; historical defaults
   remain unchanged for old runs.
-- P5 core base-rate screen is now running on GPU1. Qwen and Gemma judge
-  consistency checks remain queued behind it.
+- P5 core checks completed. The base-rate screen used 1,028 probes and flagged
+  17 type-operation cells covering 3,766/10,000 items (37.66%).
+- Qwen and Gemma judged all 3,751 generated updates/mentions at threshold
+  `-2.0`. Pairwise agreement is 3,505/3,751 (93.44%), Fleiss kappa is 0.8686,
+  and 246 items are disputed (2.46% of the full core).
+- After reported-but-unremoved base-rate flags and judge disputes, 6,137/10,000
+  items pass the checks (61.37%). The complete aggregate is in
+  `docs/project/P5_CORE_CHECKS_20261209.md`.
 
 ## Next
 
@@ -61,7 +67,8 @@ Updated: 2026-12-09 10:42 UTC, P5 B complete
 
 ## GPU1
 
-- Qwen core base-rate model is starting; the HF shards released their memory
+- P5 GPU work is complete; GPU1 is idle except for the pre-existing unrelated
+  project process. The P5 HF, ledger, judge, and base-rate processes exited
   cleanly.
 - No GPU0 checks or actions.
 
