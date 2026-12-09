@@ -13,6 +13,10 @@ Date: 2026-12-09
 - F2b, F3 and F4 are separate behavior suites and are not paired with the
   HF main-table run.
 
+Code snapshots: main v2 `ddfdbb3`; v1 `c0b42d2`; F2 `b21705db`; F2b
+`927e2082`; F3 `b4b5463a`; F4 `c64e3128`; given-position/J1 runners
+`bf588fc`, with the two-shard J1 queue `213cb36`; final report `db076fd`.
+
 ## Main v2 results
 
 All 489 items, gated target score:
