@@ -44,7 +44,7 @@ def _distance_tokens(tokenizer, item: dict) -> int | None:
 
 
 def _distance_bins(values: list[int], count: int = 5) -> list[tuple[int, int]]:
-    ordered = sorted(set(values))
+    ordered = sorted(values)
     if not ordered:
         return []
     edges = [0]
