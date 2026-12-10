@@ -82,7 +82,10 @@ def _as_ids(value: Any) -> list[int]:
 
 
 def _tokenize_with_offsets(tokenizer, text: str) -> tuple[list[int], list[tuple[int, int]]]:
-    encoded = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
+    try:
+        encoded = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
+    except (TypeError, ValueError):
+        return _as_ids(tokenizer(text, add_special_tokens=False)), None
     ids = _as_ids(encoded)
     offsets = encoded["offset_mapping"]
     if hasattr(offsets, "tolist"):
@@ -125,7 +128,18 @@ def _token_span_for_char_range(offsets: list[tuple[int, int]], start: int, end: 
     return overlapping[0], overlapping[-1] + 1
 
 
-def _message_content_spans(messages, full_text: str, offsets: list[tuple[int, int]]):
+def _find_sublist(values: list[int], needle: list[int], start: int) -> int:
+    if not needle:
+        return -1
+    first = needle[0]
+    end = len(values) - len(needle) + 1
+    for index in range(max(0, start), max(0, end)):
+        if values[index] == first and values[index : index + len(needle)] == needle:
+            return index
+    return -1
+
+
+def _message_content_spans(messages, full_text: str, offsets, tokenizer=None):
     char_spans: list[tuple[int, int]] = []
     token_spans: list[tuple[int, int]] = []
     cursor = 0
@@ -137,8 +151,34 @@ def _message_content_spans(messages, full_text: str, offsets: list[tuple[int, in
             raise ValueError("message content was not found sequentially in the complete rendered chat")
         end = start + len(rendered_content)
         char_spans.append((start, end))
-        token_spans.append(_token_span_for_char_range(offsets, start, end))
+        if offsets is None:
+            token_spans.append((0, 0))
+        else:
+            token_spans.append(_token_span_for_char_range(offsets, start, end))
         cursor = end
+    if offsets is None:
+        if tokenizer is None:
+            raise ValueError("offset-free message spans require a tokenizer")
+        full_ids = _as_ids(tokenizer(full_text, add_special_tokens=False))
+        starts = []
+        for _message, (char_start, _char_end) in zip(
+            messages,
+            char_spans,
+            strict=True,
+        ):
+            prefix_ids = _as_ids(
+                tokenizer(full_text[:char_start], add_special_tokens=False)
+            )
+            if full_ids[: len(prefix_ids)] != prefix_ids:
+                raise ValueError("offset-free message prefix does not align to full token ids")
+            starts.append(len(prefix_ids))
+        token_spans = [
+            (
+                starts[index],
+                starts[index + 1] if index + 1 < len(starts) else len(full_ids),
+            )
+            for index in range(len(starts))
+        ]
     return char_spans, token_spans
 
 
@@ -199,7 +239,7 @@ def message_spans(tokenizer, messages: list[dict[str, str]]) -> list[tuple[int, 
     """Return message-content token spans from one complete rendered prompt."""
     full_text = _render_chat(tokenizer, messages, add_generation_prompt=True)
     _, offsets = _tokenize_with_offsets(tokenizer, full_text)
-    return _message_content_spans(messages, full_text, offsets)[1]
+    return _message_content_spans(messages, full_text, offsets, tokenizer=tokenizer)[1]
 
 
 def _split_before_message(
