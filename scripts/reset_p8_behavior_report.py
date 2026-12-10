@@ -94,7 +94,7 @@ def _markdown(report: dict) -> str:
             )
         lines += [
             "",
-            "| Subset | n | qwen-known reference target |",
+            "| Subset | n | none reference target |",
             "|---|---:|---:|",
         ]
         for subset, metric in values["tables"].items():
