@@ -13,7 +13,7 @@ from pathlib import Path
 
 import torch
 
-from scripts import s12_vsteer, s22_f_run
+from scripts import s12_vsteer, s22_f_run, s31_version
 from scripts import s16_attention as s16
 from scripts import s17_target_interventions as s17
 from scripts.reset_p4_main import _indices, _latest_messages, _random_links, _run_link, _span
@@ -70,6 +70,21 @@ def _fallback_heads(structure: dict) -> dict[int, list[int]]:
 
 def _run(model, tokenizer, prepared, cache, eos, links, max_new):
     return _run_link(model, tokenizer, prepared, cache, eos, links, max_new)
+
+
+def _run_version(model, tokenizer, prepared, cache, eos, links, max_new):
+    mask = s31_version.user_mask_for_prepared(prepared, device="cuda:0")
+    return s31_version.generate_with_version(
+        model,
+        tokenizer,
+        cache,
+        prepared,
+        links,
+        g=16,
+        max_new=max_new,
+        eos=eos,
+        user_mask=mask,
+    )
 
 
 def run(args: argparse.Namespace) -> int:
@@ -216,7 +231,7 @@ def run(args: argparse.Namespace) -> int:
                                     "r": math.exp(4),
                                 }
                             ]
-                            ids, reply = _run(
+                            ids, reply = _run_version(
                                 model,
                                 tokenizer,
                                 base,
@@ -270,7 +285,7 @@ def run(args: argparse.Namespace) -> int:
                                 }
                                 for target, entry in sorted(latest.items())
                             ]
-                            ids, reply = _run(
+                            ids, reply = _run_version(
                                 model,
                                 tokenizer,
                                 base,
@@ -289,7 +304,7 @@ def run(args: argparse.Namespace) -> int:
                                 20261209,
                                 given=False,
                             )
-                            ids, reply = _run(
+                            ids, reply = _run_version(
                                 model,
                                 tokenizer,
                                 base,
