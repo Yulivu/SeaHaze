@@ -331,10 +331,11 @@ def run(args: argparse.Namespace) -> int:
         }
 
     if args.method in {"a2", "both"}:
+        existing_stage_a = [] if args.ignore_existing_stage_a else _read_jsonl(args.stage_a)
         stage_a, stage_a_report = _fill_stage_a(
             provider,
             histories,
-            _read_jsonl(args.stage_a),
+            existing_stage_a,
             batch_size=args.batch_size,
         )
         _write_jsonl(
@@ -442,6 +443,7 @@ def main() -> int:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--tokenizer", type=Path)
     parser.add_argument("--stage-a", type=Path)
+    parser.add_argument("--ignore-existing-stage-a", action="store_true")
     parser.add_argument("--d1", type=Path, required=True)
     parser.add_argument("--qwen-judge", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
