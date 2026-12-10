@@ -40,14 +40,6 @@ def _write(path: Path, row: dict) -> None:
         handle.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 
-def _selected_from_stats(stats: list[dict]) -> dict[int, list[int]]:
-    output = {}
-    for row in stats:
-        if float(row["mean_delta"]) > 0:
-            output.setdefault(int(row["layer"]), []).append(int(row["head"]))
-    return {layer: sorted(set(heads)) for layer, heads in output.items()}
-
-
 def _fallback_heads(structure: dict) -> dict[int, list[int]]:
     per_layer = structure.get("full_layer_num_key_value_heads", {})
     return {
@@ -121,7 +113,11 @@ def run(args: argparse.Namespace) -> int:
                 args.out,
                 "whole_rule",
             )
-            selected_heads = _selected_from_stats(discovered["stats_private"])
+            selected_heads = s12_vsteer._selected_heads(
+                discovered["stats_private"],
+                n_q=int(structure["num_attention_heads"]),
+                n_kv=int(structure["num_key_value_heads"]),
+            )
             head_selection = {
                 "source": "discovered",
                 "items": len(discovery),
