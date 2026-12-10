@@ -60,6 +60,30 @@ def _fallback_heads(structure: dict) -> dict[int, list[int]]:
     }
 
 
+def _selected_heads_for_structure(
+    stats: list[dict],
+    structure: dict,
+) -> dict[int, list[int]]:
+    output = {}
+    n_q = int(structure["num_attention_heads"])
+    per_layer = structure.get("full_layer_num_key_value_heads", {})
+    for row in stats:
+        if float(row["mean_delta"]) <= 0:
+            continue
+        layer = int(row["layer"])
+        head = int(row["head"])
+        n_kv = int(
+            per_layer.get(
+                str(layer),
+                per_layer.get(layer, structure["num_key_value_heads"]),
+            )
+        )
+        if n_q % n_kv:
+            raise ValueError("query-head count is not divisible by layer KV-head count")
+        output.setdefault(layer, []).append(head // (n_q // n_kv))
+    return {layer: sorted(set(heads)) for layer, heads in output.items()}
+
+
 def _run(model, tokenizer, prepared, cache, eos, links, max_new):
     return _run_link(model, tokenizer, prepared, cache, eos, links, max_new)
 
@@ -113,10 +137,9 @@ def run(args: argparse.Namespace) -> int:
                 args.out,
                 "whole_rule",
             )
-            selected_heads = s12_vsteer._selected_heads(
+            selected_heads = _selected_heads_for_structure(
                 discovered["stats_private"],
-                n_q=int(structure["num_attention_heads"]),
-                n_kv=int(structure["num_key_value_heads"]),
+                structure,
             )
             head_selection = {
                 "source": "discovered",
