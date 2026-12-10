@@ -3,7 +3,7 @@ set -euo pipefail
 
 root=/data/yuli/code/ACL_SeaHaze
 model=/data/yuli/models/mistral-small-3.2-24b/95a6d26c4bfb886c58daf9d3f7332c857cb27b43
-out=/data/yuli/runs/p8/b/mistral
+out=${P8_OUT:-/data/yuli/runs/p8/b/mistral_v2}
 
 if [[ -e "$out/p8_cross_family_metrics.json" ]]; then
   echo "refusing to overwrite completed Mistral P8 B run" >&2

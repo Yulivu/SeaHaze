@@ -13,7 +13,7 @@ from pathlib import Path
 
 import torch
 
-from scripts import s12_vsteer, s22_f_run, s31_version
+from scripts import s12_vsteer, s22_f_run, s26_detect38, s31_version
 from scripts import s16_attention as s16
 from scripts import s17_target_interventions as s17
 from scripts.reset_p4_main import _indices, _latest_messages, _random_links, _run_link, _span
@@ -103,6 +103,52 @@ def _run_version(model, tokenizer, prepared, cache, eos, links, max_new):
     )
 
 
+def _auto_spans(
+    model,
+    tokenizer,
+    prepared: dict,
+    entries: list[dict],
+    all_heads: list[tuple[int, int]],
+    path: Path,
+    item_id: str,
+) -> dict[int, list[int]]:
+    payload = (
+        json.loads(path.read_text(encoding="utf-8"))
+        if path.exists()
+        else {"spans": {}}
+    )
+    item_spans = payload["spans"].setdefault(str(item_id), {})
+    latest = {}
+    for entry in entries:
+        target = int(entry["target_index"])
+        update = int(entry["update_index"])
+        if target not in latest or update > int(latest[target]["update_index"]):
+            latest[target] = entry
+    output = {}
+    changed = False
+    for target in sorted(latest):
+        key = str(target)
+        if key not in item_spans:
+            span, _attention, _generated = s26_detect38._capture_auto_full(
+                model,
+                tokenizer,
+                prepared,
+                tuple(prepared["message_token_spans"][target]),
+                all_heads,
+                max_new=8,
+            )
+            item_spans[key] = list(span)
+            changed = True
+        output[target] = list(item_spans[key])
+    if changed:
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        temporary = path.with_suffix(path.suffix + ".tmp")
+        temporary.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, path)
+    return output
+
+
 def run(args: argparse.Namespace) -> int:
     if not args.execute:
         raise RuntimeError("refusing model execution without --execute")
@@ -121,6 +167,11 @@ def run(args: argparse.Namespace) -> int:
     eos = s16._eos_ids(model, tokenizer)
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     head_selection = {"source": "not_run", "heads": {}}
+    all_heads = [
+        (int(layer), head)
+        for layer in structure["full_attention_layers_zero_based"]
+        for head in range(int(structure["num_attention_heads"]))
+    ]
     discovery = [
         item
         for item in items
@@ -184,6 +235,19 @@ def run(args: argparse.Namespace) -> int:
             )
             cache = s22_f_run.s21_core.read_prefix(model, base["prefix_ids"])
             try:
+                auto_spans = (
+                    _auto_spans(
+                        model,
+                        tokenizer,
+                        base,
+                        entries,
+                        all_heads,
+                        args.out / "auto_spans_private.json",
+                        str(item["item_id"]),
+                    )
+                    if entries
+                    else {}
+                )
                 none_path = rows_dir / f"{item_index:03d}_none.json"
                 if none_path.exists():
                     none = json.loads(none_path.read_text(encoding="utf-8"))
@@ -296,7 +360,7 @@ def run(args: argparse.Namespace) -> int:
                                     latest[target] = entry
                             links = [
                                 {
-                                    "old": _indices(_span(base, target)),
+                                    "old": _indices(auto_spans[target]),
                                     "new": _indices(
                                         _span(base, int(entry["update_index"]))
                                     ),

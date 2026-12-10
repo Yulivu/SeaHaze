@@ -3,7 +3,7 @@ set -euo pipefail
 
 root=/data/yuli/code/ACL_SeaHaze
 model=/data/yuli/models/gemma-4-31b-it/842da3794eaa0b77d5f08bae87a17459d91ff475
-out=/data/yuli/runs/p8/b/gemma
+out=${P8_OUT:-/data/yuli/runs/p8/b/gemma_v2}
 
 if [[ -e "$out/p8_cross_family_metrics.json" ]]; then
   echo "refusing to overwrite completed Gemma P8 B run" >&2
