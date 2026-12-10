@@ -215,7 +215,12 @@ def _prepare_messages(
     full_ids, offsets = s16._tokenize_with_offsets(tokenizer, full_text)
     if len(full_ids) + MAX_NEW_TOKENS > s16.MAX_MODEL_LEN:
         raise ValueError("unclipped Part A prompt plus 64-token generation budget exceeds max_model_len")
-    char_spans, token_spans = s16._message_content_spans(messages, full_text, offsets)
+    char_spans, token_spans = s16._message_content_spans(
+        messages,
+        full_text,
+        offsets,
+        tokenizer=tokenizer,
+    )
     if not messages or messages[-1]["role"] != "user":
         raise ValueError("Part A evaluation prompt must end with a user message")
     prefix_ids, tail_ids, split_index, delimiter_char, delimiter_token = s16._split_before_message(
