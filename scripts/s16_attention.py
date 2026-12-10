@@ -729,6 +729,12 @@ def _get_text_layers(model):
 
 
 def inspect_structure(model):
+    def safe_config(name, default):
+        try:
+            return getattr(config, name)
+        except (AttributeError, ValueError):
+            return default
+
     config = getattr(model.config, "text_config", model.config)
     layer_types = list(getattr(config, "layer_types", []))
     n_layers = int(config.num_hidden_layers)
@@ -766,11 +772,14 @@ def inspect_structure(model):
         "full_attention_layers_one_based": [index + 1 for index in full_layers],
         "num_attention_heads": int(config.num_attention_heads),
         "num_key_value_heads": int(
-            getattr(config, "num_key_value_heads", config.num_attention_heads)
+            safe_config("num_key_value_heads", config.num_attention_heads)
         ),
         "full_layer_num_key_value_heads": full_layer_num_key_value_heads,
         "head_dim": int(
-            getattr(config, "head_dim", int(config.hidden_size) // int(config.num_attention_heads))
+            safe_config(
+                "head_dim",
+                int(config.hidden_size) // int(config.num_attention_heads),
+            )
         ),
         "missing_module_layer_idx_zero_based": missing_layer_idx,
         "layer_idx_fallback_used": bool(missing_layer_idx),
