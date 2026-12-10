@@ -98,6 +98,8 @@ def _markdown(report: dict) -> str:
             "|---|---:|---:|",
         ]
         for subset, metric in values["tables"].items():
+            if "none" not in metric:
+                continue
             lines.append(
                 f"| {subset} | {metric['none']['n']} | "
                 f"{_fmt(metric['none']['target_score'])} |"
