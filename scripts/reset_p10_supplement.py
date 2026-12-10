@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -46,25 +47,29 @@ def graph_users(history):
     ]
 
 
-def fix_empty_message_spans(messages, full_text, char_spans):
-    """Locate rendered markers for empty messages, which have no content span."""
-    spans = list(char_spans)
-    for index, message in enumerate(messages):
-        if str(message.get("content", "")).strip():
-            continue
-        anchor = spans[index - 1][1] if index else 0
-        marker = f"{s16.IM_START}{message['role']}\n"
-        marker_start = full_text.find(marker, anchor)
-        following = next(
-            (spans[j][0] for j in range(index + 1, len(messages))
-             if str(messages[j].get("content", "")).strip()),
-            len(full_text),
-        )
-        if marker_start < 0 or marker_start >= following:
-            raise ValueError("empty message marker not found")
-        start = marker_start + len(marker)
-        spans[index] = (start, start)
-    return spans
+def message_content_spans(messages, full_text, offsets):
+    """Locate content only inside its rendered turn, never inside a header."""
+    if offsets is None:
+        raise ValueError("message span capture requires token offsets")
+    pattern = re.compile(re.escape(s16.IM_START) + r"(system|user|assistant)\n")
+    markers = list(pattern.finditer(full_text))
+    if len(markers) != len(messages) or any(
+        marker.group(1) != message["role"]
+        for marker, message in zip(markers, messages, strict=False)
+    ):
+        raise ValueError("rendered message markers do not match history")
+    char_spans = []
+    token_spans = []
+    for index, (marker, message) in enumerate(zip(markers, messages, strict=True)):
+        content = str(message.get("content", "")).strip()
+        end = markers[index + 1].start() if index + 1 < len(markers) else len(full_text)
+        start = full_text.find(content, marker.end(), end)
+        if start < 0:
+            raise ValueError("message content not found within rendered turn")
+        stop = start + len(content)
+        char_spans.append((start, stop))
+        token_spans.append(s16._token_span_for_char_range(offsets, start, stop))
+    return char_spans, token_spans
 
 
 def datasets(args):
@@ -119,10 +124,7 @@ def capture_history(model, tokenizer, history, *, selected_heads=None, choices=N
         tokenizer, messages, add_generation_prompt=False, preserve_thinking=False
     )
     full_ids, offsets = s16._tokenize_with_offsets(tokenizer, full_text)
-    char_spans, token_spans = s16._message_content_spans(
-        messages, full_text, offsets, tokenizer=tokenizer
-    )
-    char_spans = fix_empty_message_spans(messages, full_text, char_spans)
+    char_spans, token_spans = message_content_spans(messages, full_text, offsets)
     starts = _history_message_starts(tokenizer, full_text, full_ids, offsets, char_spans)
     chunks = []
     if starts[0] > 0:

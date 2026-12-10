@@ -8,9 +8,9 @@ from scripts.reset_p10_diagnostic import _append
 from scripts.reset_p10_supplement import (
     capture_core,
     capture_dev,
-    fix_empty_message_spans,
     freeze_heads,
     graph_users,
+    message_content_spans,
     write_report,
 )
 from seahaze.reset.p9_data import HistoryRecord, SettingEvent
@@ -102,11 +102,22 @@ def test_empty_user_keeps_its_turn_but_not_a_content_attention_node():
         "<|im_start|>assistant\nnext<|im_end|>\n"
         "<|im_start|>user\nhello<|im_end|>\n"
     )
-    ok = text.index("ok")
-    following = text.index("next")
-    hello = text.index("hello")
-    spans = [(ok, ok + 2), (ok + 2, ok + 2), (following, following + 4), (hello, hello + 5)]
-    corrected = fix_empty_message_spans(messages, text, spans)
-    assert corrected[1][0] == text.index("<|im_start|>user\n") + len("<|im_start|>user\n")
+    offsets = [(i, i + 1) for i in range(len(text))]
+    spans, token_spans = message_content_spans(messages, text, offsets)
+    assert spans[1][0] == text.index("<|im_start|>user\n") + len("<|im_start|>user\n")
+    assert token_spans[1] == (0, 0)
     history = HistoryRecord("h", "base", messages, (1, 3), (), (), ())
     assert graph_users(history) == [3]
+
+
+def test_single_character_is_not_matched_in_a_template_marker():
+    messages = (
+        {"role": "assistant", "content": "ok"},
+        {"role": "user", "content": "i"},
+    )
+    text = "<|im_start|>assistant\nok<|im_end|>\n<|im_start|>user\ni<|im_end|>\n"
+    offsets = [(i, i + 1) for i in range(len(text))]
+    spans, token_spans = message_content_spans(messages, text, offsets)
+    content_start = text.index("\ni<|im_end|>") + 1
+    assert spans[1] == (content_start, content_start + 1)
+    assert token_spans[1] == (content_start, content_start + 1)
