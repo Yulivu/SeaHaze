@@ -34,6 +34,16 @@ def _safe_auc(positives: list[float], negatives: list[float]):
     )
 
 
+def _ordinary_w_sum(attention, lambdas, ordinary_indices, user_indices):
+    total = 0.0
+    for index in ordinary_indices:
+        _target, confidence, _mass = select_edge(
+            excess_vector(attention, index, user_indices)
+        )
+        total += lambdas[index] * confidence
+    return total
+
+
 def _history_metadata(items: list[dict]) -> dict[str, dict]:
     by_item = {str(item["item_id"]): item for item in items}
     output = {}
@@ -151,15 +161,9 @@ def run(args: argparse.Namespace) -> int:
                     "lambda": lambdas[index],
                 }
             )
-        ordinary_w_sum = 0.0
-        for index in ordinary_indices:
-            scores = {
-                int(target): float(score)
-                for target, score in attention.get(index, {}).items()
-            }
-            _target, confidence, _total = select_edge(scores)
-            ordinary_w_sum += lambdas[index] * confidence
-        w_sums[history.history_id] = ordinary_w_sum
+        w_sums[history.history_id] = _ordinary_w_sum(
+            attention, lambdas, ordinary_indices, history.user_indices
+        )
 
     g1 = {
         "all": {
