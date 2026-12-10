@@ -108,6 +108,29 @@ def _decoder_layers(model):
     raise AttributeError("could not locate decoder layers on the loaded model")
 
 
+def _lm_head(model):
+    frontier = [(model, 0)]
+    visited = set()
+    while frontier:
+        candidate, depth = frontier.pop(0)
+        if candidate is None or id(candidate) in visited or depth > 5:
+            continue
+        visited.add(id(candidate))
+        head = getattr(candidate, "lm_head", None)
+        if head is not None and hasattr(head, "weight"):
+            return head
+        for name in ("language_model", "model"):
+            child = getattr(candidate, name, None)
+            if child is not None:
+                frontier.append((child, depth + 1))
+    embedding = getattr(getattr(model, "language_model", None), "embed_tokens", None)
+    if embedding is None:
+        embedding = getattr(getattr(model, "model", None), "embed_tokens", None)
+    if embedding is not None and hasattr(embedding, "weight"):
+        return embedding
+    raise AttributeError("could not locate the output language-model head")
+
+
 def _head_stats(model, structure, attention, values, r_dir, a_mask, b_mask):
     n_q = int(structure["num_attention_heads"])
     first_values = next(iter(values.values()))
@@ -165,7 +188,7 @@ def _discover_heads(model, tokenizer, structure, items, out: Path, span_mode: st
                     logits_to_keep=1,
                 )
             pred = int(output.logits[0, -1].argmax().item())
-            r_dir = model.lm_head.weight[pred].float()
+            r_dir = _lm_head(model).weight[pred].float()
             with torch.inference_mode():
                 q_a, q_b = _head_stats(
                     model,

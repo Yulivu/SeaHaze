@@ -220,16 +220,18 @@ def _split_before_message(
         raise ValueError("split alignment must be positive")
     delimiter_char = full_text.rfind(IM_START, 0, message_char_start)
     if delimiter_char < 0:
-        raise ValueError("target message has no preceding <|im_start|> delimiter")
-    delimiter_token = _marker_token_start(
-        tokenizer,
-        full_text,
-        full_ids,
-        offsets,
-        IM_START,
-        delimiter_char,
-        end=message_token_start,
-    )
+        delimiter_char = message_char_start
+        delimiter_token = message_token_start
+    else:
+        delimiter_token = _marker_token_start(
+            tokenizer,
+            full_text,
+            full_ids,
+            offsets,
+            IM_START,
+            delimiter_char,
+            end=message_token_start,
+        )
     split = alignment * (delimiter_token // alignment)
     prefix, tail = full_ids[:split], full_ids[split:]
     if not prefix or not tail:
@@ -665,21 +667,28 @@ def torch_stack_attention(masses):
 
 
 def _get_text_layers(model):
-    candidates = [
-        getattr(getattr(model, "model", None), "language_model", None),
-        getattr(model, "language_model", None),
-        getattr(model, "model", None),
-    ]
-    for candidate in candidates:
-        if candidate is not None and hasattr(candidate, "layers"):
+    frontier = [(model, 0)]
+    visited = set()
+    while frontier:
+        candidate, depth = frontier.pop(0)
+        if candidate is None or id(candidate) in visited or depth > 4:
+            continue
+        visited.add(id(candidate))
+        if hasattr(candidate, "layers"):
             return candidate.layers
-    raise ValueError("could not locate the Qwen3.5 text decoder layers")
+        for name in ("language_model", "model"):
+            child = getattr(candidate, name, None)
+            if child is not None:
+                frontier.append((child, depth + 1))
+    raise ValueError("could not locate text decoder layers")
 
 
 def inspect_structure(model):
     config = getattr(model.config, "text_config", model.config)
     layer_types = list(getattr(config, "layer_types", []))
     n_layers = int(config.num_hidden_layers)
+    if not layer_types:
+        layer_types = ["full_attention"] * n_layers
     if len(layer_types) != n_layers:
         raise ValueError(f"config layer_types has {len(layer_types)} items for {n_layers} layers")
     full_layers = [index for index, name in enumerate(layer_types) if name == "full_attention"]
@@ -688,11 +697,19 @@ def inspect_structure(model):
         raise ValueError(f"loaded model has {len(layers)} layers; config declares {n_layers}")
     module_layer_ids = {}
     missing_layer_idx = []
+    full_layer_num_key_value_heads = {}
     for index in full_layers:
         attention = getattr(layers[index], "self_attn", None)
         if attention is None:
             raise ValueError(f"full-attention layer {index} has no self_attn module")
         module_layer_ids[id(attention)] = index
+        if hasattr(attention, "k_proj") and hasattr(attention, "q_proj"):
+            q_width = int(attention.q_proj.out_features)
+            k_width = int(attention.k_proj.out_features)
+            q_heads = int(config.num_attention_heads)
+            layer_head_dim = q_width // q_heads
+            if layer_head_dim > 0 and k_width % layer_head_dim == 0:
+                full_layer_num_key_value_heads[index] = k_width // layer_head_dim
         if not hasattr(attention, "layer_idx"):
             missing_layer_idx.append(index)
     CTX.update(full_layers=set(full_layers), module_layer_ids=module_layer_ids)
@@ -703,8 +720,13 @@ def inspect_structure(model):
         "full_attention_layers_zero_based": full_layers,
         "full_attention_layers_one_based": [index + 1 for index in full_layers],
         "num_attention_heads": int(config.num_attention_heads),
-        "num_key_value_heads": int(config.num_key_value_heads),
-        "head_dim": int(config.head_dim),
+        "num_key_value_heads": int(
+            getattr(config, "num_key_value_heads", config.num_attention_heads)
+        ),
+        "full_layer_num_key_value_heads": full_layer_num_key_value_heads,
+        "head_dim": int(
+            getattr(config, "head_dim", int(config.hidden_size) // int(config.num_attention_heads))
+        ),
         "missing_module_layer_idx_zero_based": missing_layer_idx,
         "layer_idx_fallback_used": bool(missing_layer_idx),
         "attention_implementation": ATTENTION_NAME,
@@ -721,17 +743,24 @@ def _register_attention():
 def _load_runtime(model_path: str):
     import torch
     import transformers
-    from transformers import AutoModelForImageTextToText, AutoTokenizer
+    from transformers import (
+        AutoModelForCausalLM,
+        AutoModelForImageTextToText,
+        AutoTokenizer,
+    )
 
     _register_attention()
     tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
-    model = AutoModelForImageTextToText.from_pretrained(
-        model_path,
-        torch_dtype=torch.bfloat16,
-        attn_implementation=ATTENTION_NAME,
-        low_cpu_mem_usage=True,
-        local_files_only=True,
-    )
+    kwargs = {
+        "torch_dtype": torch.bfloat16,
+        "attn_implementation": ATTENTION_NAME,
+        "low_cpu_mem_usage": True,
+        "local_files_only": True,
+    }
+    try:
+        model = AutoModelForImageTextToText.from_pretrained(model_path, **kwargs)
+    except (ValueError, AttributeError):
+        model = AutoModelForCausalLM.from_pretrained(model_path, **kwargs)
     model.eval()
     model.to("cuda:0")
     structure = inspect_structure(model)
