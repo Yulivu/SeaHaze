@@ -54,7 +54,10 @@ def _distance_bins(values: list[int], count: int = 5) -> list[tuple[int, int]]:
         if edge > edges[-1]:
             edges.append(edge)
     return [
-        (edges[index], edges[index + 1] - 1 if index + 1 < len(edges) else 10**18)
+        (
+            edges[index],
+            edges[index + 1] - 1 if index + 1 < len(edges) else ordered[-1],
+        )
         for index in range(len(edges))
     ]
 
