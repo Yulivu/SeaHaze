@@ -169,9 +169,14 @@ def _message_content_spans(messages, full_text: str, offsets, tokenizer=None):
             prefix_ids = _as_ids(
                 tokenizer(full_text[:char_start], add_special_tokens=False)
             )
-            if full_ids[: len(prefix_ids)] != prefix_ids:
+            common = 0
+            for left, right in zip(prefix_ids, full_ids, strict=False):
+                if left != right:
+                    break
+                common += 1
+            if len(prefix_ids) - common > 1:
                 raise ValueError("offset-free message prefix does not align to full token ids")
-            starts.append(len(prefix_ids))
+            starts.append(common)
         token_spans = [
             (
                 starts[index],
