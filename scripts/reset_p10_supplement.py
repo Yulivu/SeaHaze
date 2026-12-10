@@ -39,6 +39,34 @@ def changed_events(history):
     ]
 
 
+def graph_users(history):
+    return [
+        index for index in history.user_indices
+        if str(history.messages[index].get("content", "")).strip()
+    ]
+
+
+def fix_empty_message_spans(messages, full_text, char_spans):
+    """Locate rendered markers for empty messages, which have no content span."""
+    spans = list(char_spans)
+    for index, message in enumerate(messages):
+        if str(message.get("content", "")).strip():
+            continue
+        anchor = spans[index - 1][1] if index else 0
+        marker = f"{s16.IM_START}{message['role']}\n"
+        marker_start = full_text.find(marker, anchor)
+        following = next(
+            (spans[j][0] for j in range(index + 1, len(messages))
+             if str(messages[j].get("content", "")).strip()),
+            len(full_text),
+        )
+        if marker_start < 0 or marker_start >= following:
+            raise ValueError("empty message marker not found")
+        start = marker_start + len(marker)
+        spans[index] = (start, start)
+    return spans
+
+
 def datasets(args):
     core, _ = build_history_records(read_jsonl(args.core_items))
     dev, _ = build_history_records(read_jsonl(args.dev_items))
@@ -94,6 +122,7 @@ def capture_history(model, tokenizer, history, *, selected_heads=None, choices=N
     char_spans, token_spans = s16._message_content_spans(
         messages, full_text, offsets, tokenizer=tokenizer
     )
+    char_spans = fix_empty_message_spans(messages, full_text, char_spans)
     starts = _history_message_starts(tokenizer, full_text, full_ids, offsets, char_spans)
     chunks = []
     if starts[0] > 0:
@@ -101,7 +130,8 @@ def capture_history(model, tokenizer, history, *, selected_heads=None, choices=N
     for index, start in enumerate(starts):
         end = starts[index + 1] if index + 1 < len(starts) else len(full_ids)
         chunks.append((start, end, index))
-    users = list(history.user_indices)
+    users = graph_users(history)
+    history_users = set(history.user_indices)
     positions = {index: pos for pos, index in enumerate(users)}
     spans = {f"u{index}": token_spans[index] for index in users}
     expected_layers = set(s16.CTX["full_layers"])
@@ -113,6 +143,7 @@ def capture_history(model, tokenizer, history, *, selected_heads=None, choices=N
         if not 0 <= start < end <= len(full_ids):
             raise ValueError("invalid history chunk")
         is_user = message_index in positions
+        needs_suffix = choices is not None and message_index in history_users
         s16._reset_ctx()
         if is_user:
             content_start, content_end = token_spans[message_index]
@@ -154,25 +185,28 @@ def capture_history(model, tokenizer, history, *, selected_heads=None, choices=N
             pos = positions[message_index]
             matrix[:, pos, :pos] = values[selection, :pos]
             s16._reset_ctx()
-            if choices is not None:
-                if pos in {0, len(users) // 2, len(users) - 1}:
-                    check_suffix_template(
-                        tokenizer, messages, message_index, full_ids[:end], suffix_ids
-                    )
-                before = cache.get_seq_length()
-                snapshot = _snapshot_linear_cache(cache)
-                suffix_output = model(
-                    input_ids=s16._ids_tensor(suffix_ids),
-                    past_key_values=cache,
-                    use_cache=True,
-                    logits_to_keep=1,
+        if needs_suffix:
+            if message_index in {
+                history.user_indices[0], history.user_indices[len(history.user_indices) // 2],
+                history.user_indices[-1],
+            }:
+                check_suffix_template(
+                    tokenizer, messages, message_index, full_ids[:end], suffix_ids
                 )
-                lam, mass = choice_probabilities(suffix_output.logits[0, -1], *choices)
-                probabilities[message_index] = {"lambda": lam, "yes_no_mass": mass}
-                _restore_cache_after_suffix(cache, snapshot, len(suffix_ids))
-                if cache.get_seq_length() != before:
-                    raise ValueError("suffix cache rollback mismatch")
-                del suffix_output, snapshot
+            before = cache.get_seq_length()
+            snapshot = _snapshot_linear_cache(cache)
+            suffix_output = model(
+                input_ids=s16._ids_tensor(suffix_ids),
+                past_key_values=cache,
+                use_cache=True,
+                logits_to_keep=1,
+            )
+            lam, mass = choice_probabilities(suffix_output.logits[0, -1], *choices)
+            probabilities[message_index] = {"lambda": lam, "yes_no_mass": mass}
+            _restore_cache_after_suffix(cache, snapshot, len(suffix_ids))
+            if cache.get_seq_length() != before:
+                raise ValueError("suffix cache rollback mismatch")
+            del suffix_output, snapshot
         del output
     del cache
     torch.cuda.empty_cache()
@@ -182,7 +216,7 @@ def capture_history(model, tokenizer, history, *, selected_heads=None, choices=N
 
 
 def capture_core(history, matrix, heads):
-    positions = {index: pos for pos, index in enumerate(history.user_indices)}
+    positions = {index: pos for pos, index in enumerate(graph_users(history))}
     matches = torch.zeros(len(heads), dtype=torch.long)
     events = changed_events(history)
     for event in events:
@@ -197,7 +231,7 @@ def capture_core(history, matrix, heads):
 
 
 def capture_dev(history, matrix, probabilities, meta):
-    positions = {index: pos for pos, index in enumerate(history.user_indices)}
+    positions = {index: pos for pos, index in enumerate(graph_users(history))}
     mean_matrix = matrix.mean(dim=0, keepdim=True)
     events = []
     for event in changed_events(history):
@@ -311,6 +345,9 @@ def freeze_heads(args, core):
     selection = {
         "core_histories": len(core), "core_dialogues": len({h.base_id for h in core}),
         "core_changed_events": total, "candidate_heads": len(heads),
+        "empty_core_user_messages_excluded": sum(
+            len(h.user_indices) - len(graph_users(h)) for h in core
+        ),
         "selected_heads": [heads[i] for i in order[:8]],
         "selected_matched_events": [matches[i] for i in order[:8]],
         "tie_break": "layer then head index",

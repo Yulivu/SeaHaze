@@ -5,7 +5,14 @@ import pytest
 import torch
 
 from scripts.reset_p10_diagnostic import _append
-from scripts.reset_p10_supplement import capture_core, capture_dev, freeze_heads, write_report
+from scripts.reset_p10_supplement import (
+    capture_core,
+    capture_dev,
+    fix_empty_message_spans,
+    freeze_heads,
+    graph_users,
+    write_report,
+)
 from seahaze.reset.p9_data import HistoryRecord, SettingEvent
 from seahaze.reset.p10_supplement import (
     choice_probabilities,
@@ -47,7 +54,8 @@ def test_choice_probability_includes_the_whole_vocabulary():
 
 def test_core_freeze_and_dev_report(tmp_path):
     event = SettingEvent("s", "T1", "revise", "L0", 0, 1)
-    history = HistoryRecord("h", "base", (), (0, 1, 2), (0,), (event,), ())
+    messages = tuple({"role": "user", "content": "x"} for _ in range(3))
+    history = HistoryRecord("h", "base", messages, (0, 1, 2), (0,), (event,), ())
     matrix = torch.zeros(10, 3, 3, dtype=torch.float64)
     matrix[:, 1, 0] = 0.5
     matrix[:, 2, 0] = 0.1
@@ -79,3 +87,26 @@ def test_core_freeze_and_dev_report(tmp_path):
     assert report["G2"]["auc_update_vs_mention_ordinary"] == 1
     assert report["G2"]["yes_no_mass_below_0_5"] == 1
     assert report["G2"]["prior_lambda_absolute_difference"]["p90"] == 0
+
+
+def test_empty_user_keeps_its_turn_but_not_a_content_attention_node():
+    messages = (
+        {"role": "assistant", "content": "ok"},
+        {"role": "user", "content": " "},
+        {"role": "assistant", "content": "next"},
+        {"role": "user", "content": "hello"},
+    )
+    text = (
+        "<|im_start|>assistant\nok<|im_end|>\n"
+        "<|im_start|>user\n<|im_end|>\n"
+        "<|im_start|>assistant\nnext<|im_end|>\n"
+        "<|im_start|>user\nhello<|im_end|>\n"
+    )
+    ok = text.index("ok")
+    following = text.index("next")
+    hello = text.index("hello")
+    spans = [(ok, ok + 2), (ok + 2, ok + 2), (following, following + 4), (hello, hello + 5)]
+    corrected = fix_empty_message_spans(messages, text, spans)
+    assert corrected[1][0] == text.index("<|im_start|>user\n") + len("<|im_start|>user\n")
+    history = HistoryRecord("h", "base", messages, (1, 3), (), (), ())
+    assert graph_users(history) == [3]
