@@ -732,7 +732,7 @@ def inspect_structure(model):
     def safe_config(name, default):
         try:
             return getattr(config, name)
-        except (AttributeError, ValueError):
+        except Exception:
             return default
 
     config = getattr(model.config, "text_config", model.config)
