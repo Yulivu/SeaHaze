@@ -75,3 +75,17 @@ def test_third_judge_uses_only_complete_provenanced_disagreements(tmp_path):
     (dirs[0] / "rows_private" / "000000.0000.json").write_text("{")
     with pytest.raises(ValueError, match="coverage"):
         runner.disagreement_jobs(jobs, *dirs, expected=1)
+
+
+def test_same_value_judge_uses_original_setting_without_mutating_source():
+    requests, reps, _ = inputs()
+    requests = requests[:1]
+    reps[("history", "0")]["item"]["setting"]["new_value"] = "old"
+    before = copy.deepcopy(reps)
+    rows = {(0, 0): {"failure_reason": None, "text_private": "new"}}
+    jobs = runner.make_same_jobs(requests, reps, rows)
+    assert len(jobs) == 1 and "original instruction" in str(jobs[0]["messages"])
+    assert reps == before
+    requests[0]["item_private"]["setting"]["old_value"] = "tampered"
+    with pytest.raises(ValueError, match="focus mismatch"):
+        runner.make_same_jobs(requests, reps, rows)

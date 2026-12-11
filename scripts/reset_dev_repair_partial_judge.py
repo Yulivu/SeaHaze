@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import fcntl
 import hashlib
 import json
@@ -11,11 +12,13 @@ import os
 from pathlib import Path
 
 from scripts.reset_dev_repair_generate import load_attempts, replay_preparation
+from scripts.reset_dev_same_value_generate import load_requests as load_same_requests
 from scripts.reset_p7_generate_updates import ensure_preload_capacity
 from scripts.reset_p7_judge_run import completed_judgments, judge_checkpoints
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom
 from scripts.reset_s4_judges import _first_token_ids
 from scripts.reset_t3_replacement_judge import NativeJudge
+from seahaze.reset.checks import norm
 from seahaze.reset.judges import judge_messages
 from seahaze.reset.p12_unique import native_prompt_ids
 from seahaze.reset.update_representatives import focus_representatives
@@ -70,6 +73,48 @@ def load_jobs(prepared, original, v1, v2, shards, *, expected):
     return make_jobs(requests, representatives, rows, expected=expected)
 
 
+def make_same_jobs(requests, representatives, rows):
+    focused = {}
+    virtual = [{}, {}]
+    for request in requests:
+        key = tuple(request["key_private"])
+        if key in focused or key not in representatives:
+            raise ValueError("same-value judge focus coverage mismatch")
+        entry = copy.deepcopy(representatives[key])
+        original_setting = entry["item"]["setting"]
+        new_setting = request["item_private"]["setting"]
+        if ({key: value for key, value in original_setting.items() if key != "new_value"}
+                != {key: value for key, value in new_setting.items() if key != "new_value"}
+                or not norm(str(original_setting.get("old_value") or ""))
+                or norm(str(original_setting.get("old_value") or ""))
+                != norm(str(original_setting.get("new_value") or ""))
+                or norm(str(original_setting.get("old_value") or ""))
+                == norm(str(new_setting.get("new_value") or ""))):
+            raise ValueError("same-value judge focus mismatch")
+        entry["item"]["setting"] = copy.deepcopy(new_setting)
+        focused[key] = entry
+    for (index, attempt), row in rows.items():
+        if index >= len(requests):
+            raise ValueError("same-value judge row index out of range")
+        virtual[index % 2][index // 2, attempt] = row
+    return make_jobs(requests, focused, virtual, expected=len(requests))
+
+
+def load_same_jobs(args):
+    requests = load_same_requests(args)
+    manifest = json.loads((args.same_generation / "manifest_private.json").read_text(encoding="utf-8"))
+    if (manifest.get("stage") != "dev_same_value_generated_candidates"
+            or manifest.get("prepared_digest_private") != hashlib.sha256(args.same_prepared.read_bytes()).hexdigest()
+            or manifest.get("requests") != 37 or manifest.get("template_input") != "native_token_ids"
+            or manifest.get("thinking") is not False or manifest.get("temperature") != 0
+            or manifest.get("max_new_tokens") != 64 or manifest.get("histories_rebuilt") != 0
+            or manifest.get("judges_complete") is not False):
+        raise ValueError("same-value generation provenance mismatch")
+    rows = load_attempts(args.same_generation / "attempts_private", requests)
+    source = [json.loads(line) for line in args.original.read_bytes().splitlines() if line.strip()]
+    return make_same_jobs(requests, focus_representatives(source), rows)
+
+
 def disagreement_jobs(jobs, qwen_dir, gemma_dir, *, expected):
     payload = json.dumps(jobs, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
     digest = hashlib.sha256(payload).hexdigest()
@@ -105,8 +150,19 @@ def run(args):
             or not args.model.is_dir() or args.model.name != args.model_revision
             or not 0 < args.gpu_memory_utilization <= 0.8 or args.max_model_len <= 64):
         raise ValueError("invalid repair judge resource configuration")
-    jobs = load_jobs(args.prepared, args.original, args.v1, args.v2, (args.shard0, args.shard1),
-                     expected=args.expected)
+    same_inputs = (args.same_prepared, args.same_generation, args.phrase_table, args.phrase_manifest)
+    if any(path is not None for path in same_inputs):
+        if (any(path is None for path in same_inputs) or args.shard0 is not None or args.shard1 is not None
+                or args.family not in {"qwen", "gemma"} or args.expected != 37):
+            raise ValueError("invalid same-value judge source configuration")
+        jobs = load_same_jobs(args)
+        stage = "same_value_repair_candidate_judge"
+    else:
+        if args.shard0 is None or args.shard1 is None:
+            raise ValueError("repair generation shards missing")
+        jobs = load_jobs(args.prepared, args.original, args.v1, args.v2, (args.shard0, args.shard1),
+                         expected=args.expected)
+        stage = "partial_dev_repair_candidate_judge"
     if args.family == "llama":
         if args.qwen_judgments is None or args.gemma_judgments is None or args.expected_disagreements is None:
             raise ValueError("repair third judge requires both first-judge results")
@@ -117,7 +173,7 @@ def run(args):
     elif args.qwen_judgments is not None or args.gemma_judgments is not None or args.expected_disagreements is not None:
         raise ValueError("repair first judge cannot select disagreement subset")
     payload = json.dumps(jobs, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
-    manifest = {"stage": "partial_dev_repair_candidate_judge", "family": args.family,
+    manifest = {"stage": stage, "family": args.family,
                 "code_commit": args.code_commit, "jobs": len(jobs),
                 "jobs_digest_private": hashlib.sha256(payload).hexdigest(), "model_revision": args.model_revision,
                 "physical_gpu": args.physical_gpu, "gpu_memory_utilization": args.gpu_memory_utilization,
@@ -177,8 +233,10 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    for name in ("prepared", "original", "v1", "v2", "shard0", "shard1", "model", "out"):
+    for name in ("prepared", "original", "v1", "v2", "model", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    for name in ("shard0", "shard1", "same-prepared", "same-generation", "phrase-table", "phrase-manifest"):
+        parser.add_argument(f"--{name}", type=Path)
     for name in ("code-commit", "model-revision", "physical-gpu", "family"):
         parser.add_argument(f"--{name}", required=True)
     parser.add_argument("--expected", type=int, required=True)
