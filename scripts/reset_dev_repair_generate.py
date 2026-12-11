@@ -94,7 +94,7 @@ def check_attempt_limit(saved, requests, *, max_attempts):
             raise RuntimeError("repair update attempts exhausted")
 
 
-def fill(requests, provider, directory, *, batch_items, check_gpu, max_attempts=10):
+def fill(requests, provider, directory, *, batch_items, check_gpu, max_attempts=10, prompt_builder=None):
     if batch_items < 1 or max_attempts < 3:
         raise ValueError("invalid repair batch or attempt limit")
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -106,9 +106,12 @@ def fill(requests, provider, directory, *, batch_items, check_gpu, max_attempts=
             previous = [saved[index, attempt] for attempt in range(max_attempts) if (index, attempt) in saved]
             if previous and previous[-1]["failure_reason"] is None:
                 continue
-            prompt = (update_prompt(request["item_private"]) if not previous else
-                      retry_prompt(request["item_private"], previous[-1]["failure_reason"],
-                                   prior_text=previous[-1]["text_private"]))
+            if prompt_builder is not None:
+                prompt = prompt_builder(request["item_private"], previous)
+            else:
+                prompt = (update_prompt(request["item_private"]) if not previous else
+                          retry_prompt(request["item_private"], previous[-1]["failure_reason"],
+                                       prior_text=previous[-1]["text_private"]))
             if len(native_prompt_ids(provider.tokenizer, prompt)) + 64 > provider.config.max_model_len:
                 raise ValueError("repair generation prompt exceeds context")
             pending.append((index, len(previous), prompt))
