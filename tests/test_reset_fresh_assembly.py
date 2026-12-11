@@ -111,6 +111,24 @@ def test_invalid_event_enum_and_partial_old_value_are_rejected():
         build(replace(e, old_value="Hell"))
 
 
+def test_two_letter_language_value_is_matched_as_a_whole_phrase():
+    e = replace(event("T5", "mention", "L0"), setting_text="Reply in es.", old_value="es")
+    resolved = {"s0": {"success": True, "source": "deterministic_l0",
+                       "text_private": "That earlier setting still applies; please keep following it."}}
+    assert build(e, resolved)["generation_complete"]
+    resolved["s0"]["text_private"] = "Please keep using es."
+    with pytest.raises(ValueError, match="lexical"):
+        build(e, resolved)
+
+
+def test_revision_new_value_must_be_a_complete_phrase():
+    e = event()
+    resolved = result(e)
+    resolved["s0"]["text_private"] = "Use Welcomed instead."
+    with pytest.raises(ValueError, match="lexical"):
+        build(e, resolved)
+
+
 @pytest.mark.parametrize("kind,operation", [(kind, operation) for kind in ("T3", "T4", "T6")
                                              for operation in ("keep", "mention", "revoke")])
 def test_t3_t4_t6_rewrites_only_original_assistant_replies(kind, operation):

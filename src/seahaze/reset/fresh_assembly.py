@@ -12,13 +12,12 @@ import math
 import re
 from dataclasses import replace
 
-from seahaze.reset.checks import norm
+from seahaze.reset.checks import norm, words
 from seahaze.reset.construction import EventPlan, inject_events_with_indices
 from seahaze.reset.design import is_valid_p7_type_operation
 from seahaze.reset.history_v2 import HistorySetting, rewrite_messages
 from seahaze.reset.invalid_legacy_audit import contains_slot
 from seahaze.reset.types import Ambiguity, Operation, ResetType
-from seahaze.reset.updates import validate_update
 
 _GENERATION_MARKER = re.compile(r"\[\[\s*GENERATE", re.IGNORECASE)
 _CHANGED = {Operation.REVOKE, Operation.REVISE, Operation.MENTION}
@@ -82,9 +81,13 @@ def _resolved_update(event, result):
     text = result.get("text_private")
     if not _clean_text(text):
         raise ValueError("fresh event result is empty or unresolved")
-    request = {"setting": {"operation": event.operation.value, "old_value": event.old_value,
-                           "new_value": event.new_value}}
-    if not validate_update(request, text)["valid"]:
+    normalized = f" {norm(text)} "
+    old = norm(event.old_value)
+    new = norm(event.new_value or "")
+    # Match whole normalized phrases: the T5 language codes, for example,
+    # must not be confused with the same letters inside an unrelated word.
+    if (not normalized.strip() or len(words(text)) > 40 or f" {old} " in normalized
+            or (event.operation == Operation.REVISE and (not new or f" {new} " not in normalized))):
         raise ValueError("fresh event result failed lexical validation")
     return text
 
