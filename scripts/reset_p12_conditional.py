@@ -13,6 +13,7 @@ from scripts.reset_p7_generate_updates import ensure_preload_capacity
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom
 from scripts.reset_p12_unique import completed, digest, load_run, read_json, read_rows
 from seahaze.reset.p12_conditional import split_ids
+from seahaze.reset.p12_gate import require_three_passing_selfchecks
 from seahaze.reset.p12_unique import build_jobs, native_generate, parse_answer
 
 FIRST = ("qwen", "gemma")
@@ -93,6 +94,10 @@ def judge(args):
         raise ValueError("P12 judge model identity mismatch")
     if not 0 < args.gpu_memory_utilization <= 0.8 or args.batch_items < 1:
         raise ValueError("invalid P12 resource configuration")
+    selfcheck_report = getattr(args, "selfcheck_report", None)
+    if selfcheck_report is None:
+        raise ValueError("P12 full run requires three passing self-checks")
+    require_three_passing_selfchecks(read_json(selfcheck_report))
     info, source, source_manifest, jobs = load(args)
     family = args.family
     if family in FIRST:
@@ -180,6 +185,7 @@ def main():
     run = sub.add_parser("judge")
     for name in ("out", "model"):
         run.add_argument(f"--{name}", type=Path, required=True)
+    run.add_argument("--selfcheck-report", type=Path, required=True)
     for name in ("code-commit", "model-revision"):
         run.add_argument(f"--{name}", required=True)
     run.add_argument("--family", choices=(*FIRST, THIRD), required=True)

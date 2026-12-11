@@ -13,6 +13,7 @@ from pathlib import Path
 
 from scripts.reset_p7_generate_updates import ensure_preload_capacity
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom
+from seahaze.reset.p12_gate import require_three_passing_selfchecks
 from seahaze.reset.p12_unique import (
     FAMILIES,
     build_jobs,
@@ -136,6 +137,7 @@ def judge(args):
         audit = read_json(args.out / "selfcheck_audit.json")
         if audit.get("complete") is not True or audit.get("reviewed") is not True:
             raise ValueError("self-check audit must be completed and reviewed")
+        require_three_passing_selfchecks(audit)
     directory = args.out / args.family
     directory.mkdir(exist_ok=True, mode=0o700)
     rows_dir = directory / "rows_private"

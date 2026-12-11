@@ -1,6 +1,8 @@
 import argparse
 import json
 
+import pytest
+
 from scripts import reset_p12_conditional as runner
 
 
@@ -35,12 +37,28 @@ def test_third_model_receives_only_first_two_split_cases(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "native_generate", generate)
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
     monkeypatch.setenv("RESET_ALLOW_LOCAL_MODEL", "1")
+    passed = tmp_path / "selfcheck.json"
+    passed.write_text(json.dumps({"selfcheck": {"judges": {family: {"judged": 100, "correct": 95}
+                                                              for family in ("qwen", "gemma", "llama")}}}))
     args = argparse.Namespace(execute=True, physical_gpu="0", family="llama", model=tmp_path / "llama",
                               model_revision="llama", gpu_memory_utilization=0.3, batch_items=2,
-                              max_model_len=4096, out=out, code_commit="synthetic")
+                              max_model_len=4096, out=out, code_commit="synthetic", selfcheck_report=passed)
     runner.judge(args)
     assert requested == ["b"]
     found = runner.completed(out / "llama" / "rows_private", jobs, "llama")
     assert set(found) == {1}
     runner.judge(args)
     assert requested == ["b"]
+
+
+def test_conditional_full_run_rejects_failed_selfcheck_before_loading(tmp_path, monkeypatch):
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    monkeypatch.setenv("RESET_ALLOW_LOCAL_MODEL", "1")
+    report = tmp_path / "selfcheck.json"
+    report.write_text(json.dumps({"selfcheck": {"judges": {family: {"judged": 100, "correct": 17}
+                                                              for family in ("qwen", "gemma", "llama")}}}))
+    args = argparse.Namespace(execute=True, physical_gpu="0", family="llama", model=tmp_path / "llama",
+                              model_revision="llama", gpu_memory_utilization=0.3, batch_items=2,
+                              selfcheck_report=report)
+    with pytest.raises(ValueError, match="self-check gate"):
+        runner.judge(args)
