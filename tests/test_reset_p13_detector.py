@@ -38,3 +38,12 @@ def test_maximum_request_count_records_overflow():
         probs = {choice: float(choice == 'Y') for choice in state.options()}
         state.observe(index, {"role": "user", "content": "rule"}, probs)
     assert len(state.requests) == 16 and state.overflow == 1
+
+
+def test_consecutive_user_turns_are_preserved_in_history():
+    state = Detector()
+    messages = [{"role": "system", "content": "role"}, {"role": "user", "content": "first"},
+                {"role": "user", "content": "second"}]
+    prompt = state.prompt(messages, 2)
+    assert prompt[:2] == messages[:2]
+    assert prompt[-1]["role"] == "user"

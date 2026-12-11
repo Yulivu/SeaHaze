@@ -31,8 +31,8 @@ class Detector:
         if not 0 <= index < len(messages) or messages[index].get("role") != "user":
             raise ValueError("detector requires a user-message index")
         history = [dict(message) for message in messages[:index]]
-        if not history or history[-1].get("role") == "user":
-            raise ValueError("detector history cannot end with a user message")
+        if not history or history[0].get("role") != "system":
+            raise ValueError("detector history must start with a system message")
         choices = []
         for letter, request in zip(LETTERS, self.requests, strict=False):
             text = f'{letter}. "{request.original}"'
