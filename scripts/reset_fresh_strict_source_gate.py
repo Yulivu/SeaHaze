@@ -15,6 +15,7 @@ from scripts.reset_fresh_generate_stage import private_write
 from seahaze.reset.api import add_latest_instruction
 from seahaze.reset.design import p7_design_valid
 from seahaze.reset.fresh_source import load_fresh_dev3_sources
+from seahaze.reset.fresh_template import template_matches
 from seahaze.reset.input_guard import require_resolved_histories
 from seahaze.reset.revision_values import revision_value_status
 
@@ -54,19 +55,7 @@ def exact_template(tokenizer, messages):
     kwargs = {"tokenize": False, "add_generation_prompt": True, "enable_thinking": False}
     rendered = tokenizer.apply_chat_template(copy.deepcopy(messages), **kwargs)
     control = tokenizer.apply_chat_template(canaries, **kwargs)
-    if not isinstance(rendered, str) or not isinstance(control, str):
-        return False
-    parts, cursor = [], 0
-    for marker, message in zip(markers, messages, strict=True):
-        if marker in rendered or control.count(marker) != 1:
-            return False
-        index = control.find(marker, cursor)
-        if index < 0:
-            return False
-        parts.extend((control[cursor:index], message["content"]))
-        cursor = index + len(marker)
-    parts.append(control[cursor:])
-    return "".join(parts) == rendered
+    return template_matches(rendered, control, messages, markers)
 
 
 def checked(items, sources, tokenizers):

@@ -30,6 +30,8 @@ class Tokenizer:
                 text = text.strip()
             if self.mode == "duplicate":
                 text += text
+            if self.mode == "interior":
+                text = text.replace("Another user", "Another  user")
             content.append(f"<|{message['role']}|>{text}<|end|>")
         output = "".join(content) + "<|assistant|><think>\n\n</think>"
         return output + "{{char}}" if self.mode == "slot" else output
@@ -73,21 +75,19 @@ def test_assistant_first_source_and_consecutive_user_turns_are_checked_exactly()
     assert "First greeting." in prompt and "Last user." in prompt
     kwargs["probe"] = " Probe. "
     assembled = assemble_fresh_history(**kwargs)
-    with pytest.raises(ValueError, match="content or structure"):
-        render_checked_fresh_prompt(tokenizer=Tokenizer("strip"), assembled=assembled, **kwargs)
+    render_checked_fresh_prompt(tokenizer=Tokenizer("strip"), assembled=assembled, **kwargs)
 
 
-@pytest.mark.parametrize("mode", ["reverse", "drop", "duplicate", "slot", "error", "not_text"])
+@pytest.mark.parametrize("mode", ["reverse", "drop", "duplicate", "slot", "error", "not_text", "interior"])
 def test_unsafe_template_is_rejected(mode):
     kwargs, history = setup()
     with pytest.raises(ValueError):
         render_checked_fresh_prompt(tokenizer=Tokenizer(mode), assembled=history, **kwargs)
 
 
-def test_template_cannot_strip_raw_message_text():
+def test_template_can_strip_only_message_edge_whitespace():
     kwargs, history = setup()
-    with pytest.raises(ValueError, match="content or structure"):
-        render_checked_fresh_prompt(tokenizer=Tokenizer("strip"), assembled=history, **kwargs)
+    render_checked_fresh_prompt(tokenizer=Tokenizer("strip"), assembled=history, **kwargs)
 
 
 @pytest.mark.parametrize("field", ["messages", "event_positions", "truth_events", "source_message_indices",

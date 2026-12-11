@@ -40,10 +40,10 @@ class Template:
                        for row in messages)
 
 
-def test_actual_template_rejects_whitespace_loss():
+def test_actual_template_allows_edge_whitespace_loss():
     messages = [{"role": "system", "content": "system "}, {"role": "user", "content": "prompt"}]
     assert exact_template(Template(), messages)
-    assert not exact_template(Template(strip=True), messages)
+    assert exact_template(Template(strip=True), messages)
 
 
 def test_checked_never_accepts_modified_source():

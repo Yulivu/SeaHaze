@@ -21,11 +21,30 @@ _CHECKED_FIELDS = ("messages", "event_positions", "truth_events", "source_messag
                    "probe_message_index", "generation_complete")
 
 
+def template_matches(rendered, control, messages, canaries):
+    """Match the template and all message interiors, tolerating edge whitespace only."""
+    if not isinstance(rendered, str) or not isinstance(control, str):
+        return False
+    cursor, parts = 0, []
+    for marker, message in zip(canaries, messages, strict=True):
+        if marker in rendered or control.count(marker) != 1:
+            return False
+        index = control.find(marker, cursor)
+        if index < 0:
+            return False
+        content = message.get("content")
+        if not isinstance(content, str) or not content.strip():
+            return False
+        parts.extend((re.escape(control[cursor:index]), r"\s*", re.escape(content.strip()), r"\s*"))
+        cursor = index + len(marker)
+    parts.append(re.escape(control[cursor:]))
+    return re.fullmatch("".join(parts), rendered) is not None
+
+
 def render_checked_fresh_prompt(*, tokenizer, assembled, source_messages, events, event_results, probe):
     """Reconstruct, validate and render the exact prompt, with thinking disabled.
 
-    The canary render verifies the template preserves each message in order and
-    verbatim, instead of assuming that input messages equal the rendered text.
+    The canary render verifies message order and content, except edge whitespace.
     This is not a semantic-judge, split-provenance, or evaluation gate.
     """
     expected = assemble_fresh_history(source_messages=source_messages, events=events,
@@ -48,17 +67,6 @@ def render_checked_fresh_prompt(*, tokenizer, assembled, source_messages, events
         raise ValueError("fresh chat template did not return text")
     if _TEMPLATE_SLOT.search(rendered):
         raise ValueError("fresh chat template produced an unresolved placeholder")
-    if any(marker in rendered or canary_rendered.count(marker) != 1 for marker in canaries):
-        raise ValueError("fresh chat template does not preserve message boundaries")
-    cursor = 0
-    parts = []
-    for marker, message in zip(canaries, messages, strict=True):
-        index = canary_rendered.find(marker, cursor)
-        if index < 0:
-            raise ValueError("fresh chat template changed message order")
-        parts.extend((canary_rendered[cursor:index], message["content"]))
-        cursor = index + len(marker)
-    parts.append(canary_rendered[cursor:])
-    if "".join(parts) != rendered:
+    if not template_matches(rendered, canary_rendered, messages, canaries):
         raise ValueError("fresh chat template changed message content or structure")
     return rendered

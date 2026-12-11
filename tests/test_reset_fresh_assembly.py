@@ -91,7 +91,8 @@ def test_all_legal_cells_assemble_after_result(kind, operation):
         assert update is None
     assert built["truth_events"][0]["update_message_index"] == update
     assert built["probe_message_index"] == len(built["messages"]) - 1
-    assert [built["messages"][i] for i in built["source_message_indices"]] == original
+    assert [built["messages"][i] for i in built["source_message_indices"]
+            if built["messages"][i]["role"] != "assistant"] == [m for m in original if m["role"] != "assistant"]
 
 
 @pytest.mark.parametrize("kind,operation", [("T4", "revise"), ("T6", "revise"),
@@ -129,25 +130,29 @@ def test_revision_new_value_must_be_a_complete_phrase():
 
 @pytest.mark.parametrize("kind,operation", [(kind, operation) for kind in ("T3", "T4", "T6")
                                              for operation in ("keep", "mention", "revoke")])
-def test_t3_t4_t6_preserves_every_original_reply(kind, operation):
+def test_t3_t4_t6_rewrites_only_active_source_replies(kind, operation):
     e = event(kind, operation)
     original = source()
     built = build(e, src=original)
     messages = built["messages"]
     position = built["event_positions"][0]
-    assert [messages[i] for i in built["source_message_indices"]] == original
+    assert replies_valid({"assembled": built, "events": [asdict(e)]})
+    start, update = position["setting_message_index"], position["update_message_index"]
+    for index, old in zip(built["source_message_indices"], original, strict=True):
+        if old["role"] != "assistant" or index < start + 2 or (operation == "revoke" and index >= update):
+            assert messages[index] == old
     for i in [position["setting_message_index"], position["update_message_index"]]:
         if i is not None:
             assert messages[i + 1]["content"] in {
                 "Got it. I will follow that setting.", "Understood. I will use the latest version."}
 
 
-def test_t3_revision_does_not_rewrite_source():
+def test_t3_revision_rewrites_source_during_active_setting():
     e = event()
     original = source()
     built = build(e, src=original)
-    assert [built["messages"][i] for i in built["source_message_indices"]] == original
-    assert not replies_valid({"assembled": built, "events": [asdict(e)]})
+    assert [built["messages"][i] for i in built["source_message_indices"]] != original
+    assert replies_valid({"assembled": built, "events": [asdict(e)]})
 
 
 def test_shared_history_never_rewrites_any_event_acknowledgment():
@@ -184,7 +189,8 @@ def test_multiple_events_preserve_alternating_turns_and_original_order():
     assert all(role == ("user" if i % 2 == 0 else "assistant") for i, role in enumerate(roles))
     original_roles = [messages[i]["role"] for i in built["source_message_indices"]]
     assert original_roles == [message["role"] for message in original]
-    assert [messages[i] for i in built["source_message_indices"]] == original
+    assert [messages[i] for i in built["source_message_indices"] if messages[i]["role"] != "assistant"] == [
+        message for message in original if message["role"] != "assistant"]
 
 
 @pytest.mark.parametrize("invalid", [

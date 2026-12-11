@@ -13,6 +13,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from scripts.reset_fresh_judgment_summary import merge
+from scripts.reset_fresh_strict_source_gate import exact_template
+from seahaze.reset.api import add_latest_instruction
 from seahaze.reset.construction import EventPlan
 from seahaze.reset.fresh_assembly import _CHANGED, assemble_fresh_history
 from seahaze.reset.fresh_source import load_fresh_dev3_sources
@@ -55,6 +57,9 @@ def build_rows(chosen, generation, sources, tokenizers):
                 row["assembled"] = assembled
                 for tokenizer in tokenizers.values():
                     render_checked_fresh_prompt(tokenizer=tokenizer, assembled=assembled, **args)
+                    for messages in (assembled["messages"], add_latest_instruction(assembled["messages"])):
+                        if not exact_template(tokenizer, messages):
+                            raise ValueError("fresh behavior template changed message content")
                 row["template_verified"] = True
                 row["construction_status"] = "rendered_two_templates"
             except ValueError:

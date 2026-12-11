@@ -15,7 +15,7 @@ from dataclasses import replace
 from seahaze.reset.checks import norm, words
 from seahaze.reset.construction import EventPlan
 from seahaze.reset.design import is_valid_p7_type_operation
-from seahaze.reset.history_v2 import HistorySetting
+from seahaze.reset.history_v2 import HistorySetting, rewrite_messages
 from seahaze.reset.invalid_legacy_audit import contains_slot
 from seahaze.reset.types import Ambiguity, Operation, ResetType
 
@@ -131,8 +131,8 @@ def assemble_fresh_history(*, source_messages, events, event_results, probe):
     """Return a fresh history; no placeholder-bearing history is ever built.
 
     `events` have no update text. Every change/mention event has exactly one
-    resolved result, keyed by its setting ID. A failed or missing result fails
-    the entire history; the caller must replace the event/seed, not retry it.
+    resolved result, keyed by its setting ID. Failed attempts must be replaced
+    by independently generated and judged event seeds before assembly.
     """
     _check_source(source_messages)
     if not isinstance(events, list) or not events or not _clean_text(probe):
@@ -168,18 +168,20 @@ def assemble_fresh_history(*, source_messages, events, event_results, probe):
         metadata.append(HistorySetting(event.setting_id, event.reset_type.value, event.operation.value,
                                        start, update, event.old_value, event.new_value or ""))
     source_indices = [i for i in range(len(messages) - 1) if i not in inserted]
-    # Original assistant replies must remain verbatim, even when they do not
-    # satisfy an injected setting. The caller checks T3/T4/T6 and rejects such
-    # candidates rather than silently rewriting the source conversation.
     if [messages[i] for i in source_indices] != source_messages:
         raise ValueError("fresh source content or ordering changed")
-    if any(not _clean_text(message["content"]) for message in messages):
+    # Only active T3/T4/T6 source assistant messages may be rewritten.
+    rewritten = rewrite_messages(messages, metadata)
+    for index in inserted:
+        if messages[index]["role"] == "assistant":
+            rewritten[index] = copy.deepcopy(messages[index])
+    if any(not _clean_text(message["content"]) for message in rewritten):
         raise ValueError("fresh history contains unresolved text")
     positions = [{"setting_id": entry.setting_id, "setting_message_index": entry.setting_index,
                   "update_message_index": entry.update_index} for entry in metadata]
     truth = [{"setting_id": entry.setting_id, "operation": entry.operation,
               "setting_message_index": entry.setting_index, "update_message_index": entry.update_index}
              for entry in metadata]
-    return {"messages": messages, "event_positions": positions, "truth_events": truth,
-            "source_message_indices": source_indices, "probe_message_index": len(messages) - 1,
+    return {"messages": rewritten, "event_positions": positions, "truth_events": truth,
+            "source_message_indices": source_indices, "probe_message_index": len(rewritten) - 1,
             "generation_complete": True}
