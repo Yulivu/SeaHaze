@@ -73,5 +73,6 @@ def test_preflight_returns_counts_not_private_text_or_ids(tmp_path):
     source, ids = write_fixture(tmp_path)
     summary = inspect_sources(source_path=source, id_path=ids)
     assert summary == {"dev3_ids": 3, "source_usable": 2, "source_rejected": 1,
-                       "usable_alternating_turns": 1}
+                       "usable_alternating_turns": 1, "alternating_starts_user": 1,
+                       "alternating_complete_turns": 1}
     assert "pippa|" not in str(summary) and "User text" not in str(summary)

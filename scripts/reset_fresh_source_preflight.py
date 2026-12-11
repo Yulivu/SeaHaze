@@ -13,10 +13,14 @@ from seahaze.reset.fresh_source import load_fresh_dev3_sources
 def inspect_sources(*, source_path, id_path):
     ids = [json.loads(line) for line in Path(id_path).read_bytes().splitlines()]
     sources, rejected = load_fresh_dev3_sources(source_path=source_path, id_path=id_path, selected_ids=ids)
-    alternating = sum(all(messages[i]["role"] != messages[i + 1]["role"]
-                          for i in range(1, len(messages) - 1)) for messages in sources.values())
+    alternating = [messages for messages in sources.values()
+                   if all(messages[i]["role"] != messages[i + 1]["role"]
+                          for i in range(1, len(messages) - 1))]
     return {"dev3_ids": len(ids), "source_usable": len(sources), "source_rejected": len(rejected),
-            "usable_alternating_turns": alternating}
+            "usable_alternating_turns": len(alternating),
+            "alternating_starts_user": sum(messages[1]["role"] == "user" for messages in alternating),
+            "alternating_complete_turns": sum(messages[1]["role"] == "user" and messages[-1]["role"] == "assistant"
+                                              for messages in alternating)}
 
 
 def main():
