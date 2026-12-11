@@ -56,7 +56,8 @@ def action_token_span(item: dict, prepared: dict) -> tuple[int, int]:
     low, high = message_start + start, message_start + end
     token_start, token_end = prepared["message_token_spans"][index]
     matching = [i for i in range(token_start, token_end)
-                if prepared["offsets"][i][0] < high and prepared["offsets"][i][1] > low]
+                if prepared["offsets"][i][1] > prepared["offsets"][i][0]
+                and prepared["offsets"][i][0] < high and prepared["offsets"][i][1] > low]
     if not matching or matching != list(range(matching[0], matching[-1] + 1)):
         raise ValueError("action did not map to a contiguous token span")
     return matching[0], matching[-1] + 1
