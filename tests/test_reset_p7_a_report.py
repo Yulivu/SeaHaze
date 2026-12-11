@@ -63,9 +63,15 @@ def test_p12_mask_requires_matching_input_and_mask_provenance(tmp_path):
                                       "target_unique": 1}]}).encode()
     (tmp_path / "masks_private.json").write_bytes(mask_raw)
     info = {"stage": "p12_uniqueness", "complete": True,
+            "selfcheck": {"judges": {family: {"judged": 100, "correct": 95}
+                                      for family in ("qwen", "gemma", "llama")}},
             "input_digests_private": {"dev": hashlib.sha256(raw).hexdigest()},
             "masks_digest_private": hashlib.sha256(mask_raw).hexdigest()}
     (tmp_path / "report_private.json").write_text(json.dumps(info))
     assert set(read_p12_masks(tmp_path, raw, items)) == {"x"}
     with pytest.raises(ValueError, match="provenance"):
         read_p12_masks(tmp_path, raw + b" ", items)
+    info["selfcheck"]["judges"]["llama"]["judged"] = 15
+    (tmp_path / "report_private.json").write_text(json.dumps(info))
+    with pytest.raises(ValueError, match="self-check gate"):
+        read_p12_masks(tmp_path, raw, items)

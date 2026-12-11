@@ -17,6 +17,7 @@ from scripts.reset_p11_a_dev import _private_create
 from seahaze.reset.checks import validity_details
 from seahaze.reset.metrics import paired_by_base
 from seahaze.reset.p7_reporting import metric_intervals
+from seahaze.reset.p12_gate import require_three_passing_selfchecks
 
 PAIRS = tuple(("v4-given", condition) for condition in CONDITIONS if condition != "v4-given") + (("latest", "none"),)
 
@@ -24,8 +25,8 @@ PAIRS = tuple(("v4-given", condition) for condition in CONDITIONS if condition !
 def score_rows(items, rows, masks, tokenizer, clues):
     result = {"full_256": [], "prefix_64": []}
     for index, item in enumerate(items):
-        mask = masks[str(item["item_id"])]
-        if mask.get("design_valid") != 1 or mask.get("target_unique") not in (0, 1):
+        mask = masks[str(item["item_id"])] if masks is not None else None
+        if mask is not None and (mask.get("design_valid") != 1 or mask.get("target_unique") not in (0, 1)):
             raise ValueError("invalid P12 decision for selected P7 item")
         for condition in CONDITIONS:
             row = rows[(index, condition)]
@@ -44,7 +45,7 @@ def score_rows(items, rows, masks, tokenizer, clues):
                                 ("prefix_64", tokenizer.decode(ids[:64], skip_special_tokens=True))):
                 scored = _score(item, {"condition": condition, "reply_private": text}, clues)
                 reason = validity_details(text)["reason"]
-                scored.update(design_valid=1, target_unique=mask["target_unique"],
+                scored.update(design_valid=1, target_unique=mask["target_unique"] if mask else None,
                               generated_tokens=len(ids), scored_tokens=min(len(ids), 64) if label == "prefix_64"
                               else len(ids), hit_256_cap=len(ids) == MAX_NEW,
                               repeat_degenerate=reason in {"repeated_trigram", "dominant_word"})
@@ -52,10 +53,11 @@ def score_rows(items, rows, masks, tokenizer, clues):
     return result
 
 
-def tables(scored, *, draws):
+def tables(scored, *, draws, unique_only=False):
     if draws < 1:
         raise ValueError("bootstrap draws must be positive")
-    selected = [row for row in scored if row.get("design_valid") == 1 and row.get("target_unique") == 1]
+    selected = [row for row in scored if row.get("design_valid") == 1
+                and (not unique_only or row.get("target_unique") == 1)]
     result = {}
     for subset, predicate in SUBSETS.items():
         rows = [row for row in selected if predicate(row)]
@@ -100,17 +102,20 @@ def run(args):
             or manifest.get("model_revision") != args.model.name
             or manifest.get("items_digest_private") != hashlib.sha256(raw).hexdigest()):
         raise ValueError("incompatible P7 run manifest")
-    mask_path = args.p12_report_dir / "masks_private.json"
-    mask_raw = mask_path.read_bytes()
-    p12 = json.loads((args.p12_report_dir / "report_private.json").read_text(encoding="utf-8"))
-    if (p12.get("stage") != "p12_uniqueness" or p12.get("complete") is not True
-            or p12.get("input_digests_private", {}).get("dev") != hashlib.sha256(raw).hexdigest()
-            or p12.get("masks_digest_private") != hashlib.sha256(mask_raw).hexdigest()):
-        raise ValueError("P12 mask provenance mismatch")
-    entries = [entry for entry in json.loads(mask_raw)["items"] if entry["dataset"] == "dev"]
-    masks = {str(entry["item_id"]): entry for entry in entries}
-    if len(masks) != len(entries) or set(masks) != {str(item["item_id"]) for item in items}:
-        raise ValueError("P12 dev mask coverage mismatch")
+    masks = None
+    if args.p12_report_dir is not None:
+        mask_path = args.p12_report_dir / "masks_private.json"
+        mask_raw = mask_path.read_bytes()
+        p12 = json.loads((args.p12_report_dir / "report_private.json").read_text(encoding="utf-8"))
+        require_three_passing_selfchecks(p12)
+        if (p12.get("stage") != "p12_uniqueness" or p12.get("complete") is not True
+                or p12.get("input_digests_private", {}).get("dev") != hashlib.sha256(raw).hexdigest()
+                or p12.get("masks_digest_private") != hashlib.sha256(mask_raw).hexdigest()):
+            raise ValueError("P12 mask provenance mismatch")
+        entries = [entry for entry in json.loads(mask_raw)["items"] if entry["dataset"] == "dev"]
+        masks = {str(entry["item_id"]): entry for entry in entries}
+        if len(masks) != len(entries) or set(masks) != {str(item["item_id"]) for item in items}:
+            raise ValueError("P12 dev mask coverage mismatch")
     items = select_items(items, args.expected_items)
     random.Random(manifest["seed"]).shuffle(items)
     checkpoints = load_rows(args.run_dir / "rows_private", items, manifest["run_id"], manifest["code_commit"])
@@ -125,8 +130,9 @@ def run(args):
     output = {"stage": "p7_eight_report", "run_id": manifest["run_id"], "run_code_commit": manifest["code_commit"],
               "report_code_commit": args.report_code_commit, "total_items": len(items), "complete_prefix": complete,
               "complete": complete == len(items), "generated_max_tokens": MAX_NEW, "bootstrap_draws": args.draws,
-              "design_valid_only": True, "distinct_revisions_only": True, "target_unique_only": True,
-              "tables": {label: tables(rows, draws=args.draws) for label, rows in scored.items()}}
+              "design_valid_only": True, "distinct_revisions_only": True, "target_unique_only": masks is not None,
+              "tables": {label: tables(rows, draws=args.draws, unique_only=masks is not None)
+                         for label, rows in scored.items()}}
     args.out.mkdir(parents=True, exist_ok=False, mode=0o700)
     _private_create(args.out / "scored_private.json", scored)
     _private_create(args.out / "report_private.json", output)
@@ -136,8 +142,9 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    for name in ("items", "phrase-table", "run-dir", "p12-report-dir", "model", "out"):
+    for name in ("items", "phrase-table", "run-dir", "model", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--p12-report-dir", type=Path)
     parser.add_argument("--report-code-commit", required=True)
     parser.add_argument("--draws", type=int, default=1000)
     parser.add_argument("--expected-items", type=int, default=395)

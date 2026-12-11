@@ -48,7 +48,11 @@ def test_noop_copy_and_p12_filter(monkeypatch):
     masks = {"a": {"design_valid": 1, "target_unique": 1},
              "b": {"design_valid": 1, "target_unique": 0}}
     scored = report.score_rows(items, rows, masks, Tokenizer(), [])
-    tables = report.tables(scored["prefix_64"], draws=10)
+    assert report.tables(scored["prefix_64"], draws=10)["all"]["conditions"]["none"]["n"] == 2
+    without_masks = report.score_rows(items, rows, None, Tokenizer(), [])
+    assert all(row["target_unique"] is None for row in without_masks["full_256"])
+    assert report.tables(without_masks["full_256"], draws=10)["all"]["conditions"]["none"]["n"] == 2
+    tables = report.tables(scored["prefix_64"], draws=10, unique_only=True)
     assert tables["all"]["conditions"]["none"]["n"] == 1
     assert tables["all"]["conditions"]["none"]["lengths"]["mean_scored_tokens"] == 1
     assert tables["all"]["conditions"]["none"]["lengths"]["repeated_degenerate"] == 0

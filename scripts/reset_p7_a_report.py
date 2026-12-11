@@ -14,6 +14,7 @@ from scripts.reset_p11_a_dev import _private_create, completed_pairs, validate_i
 from seahaze.reset.design import filter_p7_rows, p7_design_valid
 from seahaze.reset.metrics import paired_by_base
 from seahaze.reset.p7_reporting import metric_intervals
+from seahaze.reset.p12_gate import require_three_passing_selfchecks
 from seahaze.reset.revision_values import revision_value_status
 
 CONDITIONS = ("none", "latest")
@@ -96,6 +97,7 @@ def select_for_report(items, scored, *, distinct_revisions_only=False, masks=Non
 def read_p12_masks(directory, raw, items):
     mask_raw = (directory / "masks_private.json").read_bytes()
     info = json.loads((directory / "report_private.json").read_text(encoding="utf-8"))
+    require_three_passing_selfchecks(info)
     if (info.get("stage") != "p12_uniqueness" or info.get("complete") is not True
             or info.get("input_digests_private", {}).get("dev") != hashlib.sha256(raw).hexdigest()
             or info.get("masks_digest_private") != hashlib.sha256(mask_raw).hexdigest()):
