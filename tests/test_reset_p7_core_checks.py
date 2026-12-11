@@ -51,6 +51,21 @@ def test_conflicting_event_and_placeholder_fail_closed():
         judge_jobs(items)
 
 
+def test_judge_prompt_does_not_reveal_operation_or_new_value():
+    original = judge_items()[0]
+    altered = copy.deepcopy(original)
+    altered["p7_history_settings"][1]["operation"] = "mention"
+    altered["p7_history_settings"][1]["new_value"] = "secret-new-value"
+    original_jobs, _ = judge_jobs([original])
+    altered_jobs, _ = judge_jobs([altered])
+    assert original_jobs[0]["messages"] == altered_jobs[0]["messages"]
+    assert "secret-new-value" not in str(altered_jobs[0]["messages"])
+    assert '"operation"' not in str(altered_jobs[0]["messages"])
+    altered["p7_history_settings"][1]["setting_index"] = 5
+    with pytest.raises(ValueError, match="metadata"):
+        judge_jobs([altered])
+
+
 def test_raw_baselines_use_distinct_unmodified_sources_and_original_probe():
     rows = [item("T1", "keep", i) for i in range(2)]
     sources = [{"base_id": row["base_id"], "messages": [{"role": "system", "content": "original role"},

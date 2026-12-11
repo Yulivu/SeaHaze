@@ -16,6 +16,7 @@ from scripts.reset_p7_generate_updates import validate_candidate_summary
 from scripts.reset_p7_judge_run import completed_judgments, validate_prejudge
 from scripts.reset_p11_a_dev import _private_create
 from seahaze.reset.core_p7_checks import (
+    JUDGE_PROMPT_FORMAT,
     aggregate_judges,
     combine_check_masks,
     judge_jobs,
@@ -30,6 +31,7 @@ def read_judge(directory, family, jobs, expected_digests):
     manifest = json.loads((directory / "manifest_private.json").read_text(encoding="utf-8"))
     summary = json.loads((directory / "summary_private.json").read_text(encoding="utf-8"))
     if (manifest.get("family") != family or family not in str(manifest.get("model_revision", "")).lower()
+            or manifest.get("judge_prompt_format") != JUDGE_PROMPT_FORMAT
             or manifest.get("input_digests_private") != expected_digests or manifest.get("events") != len(jobs)
             or manifest.get("thinking") is not False or manifest.get("temperature") != 0
             or manifest.get("max_new_tokens") != 1 or manifest.get("backend") != "vllm"

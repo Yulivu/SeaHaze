@@ -18,6 +18,8 @@ from seahaze.reset.design import P7_ALLOWED_OPERATIONS, is_valid_p7_type_operati
 from seahaze.reset.judges import judge_messages
 from seahaze.reset.metrics import fleiss_kappa
 
+JUDGE_PROMPT_FORMAT = "p7_original_setting_without_operation_or_new_value_v1"
+
 
 def judge_jobs(items):
     events = {}
@@ -32,8 +34,10 @@ def judge_jobs(items):
         item_events[item_id] = []
         for entry, position in zip(entries, positions, strict=True):
             operation, setting_id, index = entry["operation"], entry["setting_id"], entry["update_index"]
+            setting_index = entry["setting_index"]
             if (not is_valid_p7_type_operation(entry["reset_type"], operation)
-                    or setting_id != position["setting_id"] or index != position["update_message_index"]):
+                    or setting_id != position["setting_id"] or index != position["update_message_index"]
+                    or setting_index != position["setting_message_index"]):
                 raise ValueError("invalid judge event metadata")
             if operation not in {"revoke", "revise", "mention"}:
                 if index is not None:
@@ -42,12 +46,19 @@ def judge_jobs(items):
             if (not isinstance(index, int) or not 0 <= index < len(messages) - 1
                     or messages[index].get("role") != "user"):
                 raise ValueError("missing judge update message")
+            if (not isinstance(setting_index, int) or isinstance(setting_index, bool)
+                    or not 0 <= setting_index < index or messages[setting_index].get("role") != "user"
+                    or not isinstance(messages[setting_index].get("content"), str)
+                    or not messages[setting_index]["content"].strip()):
+                raise ValueError("missing judge original setting")
             text = messages[index].get("content")
             if not isinstance(text, str) or not text.strip() or "[[GENERATE_" in text:
                 raise ValueError("unresolved judge update message")
             key = (history_id, setting_id)
-            description = {"type": entry["reset_type"], "operation": operation,
-                           "old_value_private": entry["old_value"], "new_value_private": entry["new_value"]}
+            # The operation and new value are target metadata, not part of the
+            # original setting. Revealing them would leak the expected label.
+            description = {"type": entry["reset_type"],
+                           "original_setting_private": messages[setting_index]["content"]}
             job = {"operation": operation, "messages": judge_messages(json.dumps(description, ensure_ascii=False,
                                                                                  separators=(",", ":")), text)}
             if key in events and events[key] != job:

@@ -16,7 +16,7 @@ from scripts.reset_p7_core_finalize import read_rows, verify_generated
 from scripts.reset_p7_generate_updates import ensure_preload_capacity, validate_candidate_summary
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom
 from scripts.reset_s4_judges import _first_token_ids
-from seahaze.reset.core_p7_checks import judge_jobs
+from seahaze.reset.core_p7_checks import JUDGE_PROMPT_FORMAT, judge_jobs
 from seahaze.reset.history_p7 import rewrite_p7_history
 from seahaze.reset.runner import LocalRuntimeConfig, VLLMTextProvider
 
@@ -112,6 +112,7 @@ def run(args):
     validate_prejudge(args.core_dir, resolved)
     jobs, _ = judge_jobs(resolved)
     manifest = {"run_id": args.run_id, "code_commit": args.code_commit, "family": args.family,
+                "judge_prompt_format": JUDGE_PROMPT_FORMAT,
                 "model_revision": args.model_revision, "events": len(jobs), "thinking": False,
                 "temperature": 0, "max_new_tokens": 1, "backend": "vllm", "batch_items": 1,
                 "physical_gpu": args.physical_gpu, "max_model_len": args.max_model_len,

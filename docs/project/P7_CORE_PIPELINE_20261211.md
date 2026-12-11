@@ -38,6 +38,10 @@ independent verification. No formal candidate build may start before this gate.
    every distinct resolved change/mention event in the generated pool, not
    merely the focus event of the selected items. A shared event is not
    regenerated for each probe. Each judge has separate immutable checkpoints.
+   Judge input describes the original setting without exposing the operation or
+   new value, which would leak the answer. This corrects a prompt-input leak in
+   the earlier P5 check; the resulting P7 judgments are not the same protocol
+   as those historical results and do not change them.
 5. `scripts/reset_p7_base_rate_run.py` samples up to 30 **distinct source
    dialogues** per legal cell. Each job uses its original recovered history,
    without injected settings or v2 rewrites, and the selected item's probe.
