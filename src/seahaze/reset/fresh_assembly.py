@@ -1,0 +1,149 @@
+"""Assemble fresh histories only after every event result is available.
+
+This is an assembly primitive, not the final model-input or judge gate. It
+does not read datasets or call a model. Callers must independently verify the
+source split, final chat-template input, semantic judges and pilot quotas.
+"""
+
+from __future__ import annotations
+
+import copy
+import math
+import re
+from dataclasses import replace
+
+from seahaze.reset.checks import norm
+from seahaze.reset.construction import EventPlan, inject_events_with_indices
+from seahaze.reset.design import is_valid_p7_type_operation
+from seahaze.reset.history_v2 import HistorySetting, rewrite_messages
+from seahaze.reset.invalid_legacy_audit import contains_slot
+from seahaze.reset.types import Ambiguity, Operation, ResetType
+from seahaze.reset.updates import validate_update
+
+_GENERATION_MARKER = re.compile(r"\[\[\s*GENERATE", re.IGNORECASE)
+_CHANGED = {Operation.REVOKE, Operation.REVISE, Operation.MENTION}
+
+
+def _clean_text(value):
+    return (isinstance(value, str) and bool(value.strip())
+            and not _GENERATION_MARKER.search(value) and not contains_slot(value))
+
+
+def _check_source(messages):
+    if not isinstance(messages, list) or len(messages) < 2:
+        raise ValueError("invalid fresh source messages")
+    for index, message in enumerate(messages):
+        if (not isinstance(message, dict) or set(message) != {"role", "content"}
+                or not _clean_text(message["content"])
+                or message["role"] not in ({"system"} if index == 0 else {"user", "assistant"})):
+            raise ValueError("invalid or unresolved fresh source message")
+
+
+def _validate_event(event):
+    if not isinstance(event, EventPlan):
+        raise ValueError("invalid fresh event")
+    if not isinstance(event.reset_type, ResetType) or not isinstance(event.operation, Operation):
+        raise ValueError("invalid fresh event type")
+    kind, op, ambiguity = event.reset_type.value, event.operation.value, event.ambiguity
+    if (not is_valid_p7_type_operation(kind, op) or not isinstance(ambiguity, Ambiguity)
+            or not _clean_text(event.setting_id) or not _clean_text(event.setting_text)
+            or event.update_text != "" or not _clean_text(event.old_value)
+            or not norm(event.old_value)
+            or f" {norm(event.old_value)} " not in f" {norm(event.setting_text)} "):
+        raise ValueError("invalid fresh event or unresolved preassembled update")
+    for position in (event.setting_position, event.update_position):
+        if isinstance(position, bool) or not isinstance(position, (int, float)) or not math.isfinite(position):
+            raise ValueError("invalid fresh event position")
+    if not 0 <= event.setting_position < event.update_position <= 1:
+        raise ValueError("invalid fresh event ordering")
+    if event.operation == Operation.REVISE and (
+        not _clean_text(event.new_value) or norm(event.old_value) == norm(event.new_value)
+    ):
+        raise ValueError("fresh revision values must differ")
+    if kind == "T6":
+        try:
+            if int(event.old_value) <= 0:
+                raise ValueError
+        except ValueError:
+            raise ValueError("invalid fresh word limit") from None
+
+
+def _resolved_update(event, result):
+    if not isinstance(result, dict) or result.get("success") is not True:
+        raise ValueError("fresh event result missing or failed")
+    expected_source = "deterministic_l0" if event.ambiguity == Ambiguity.L0 else "model"
+    if result.get("source") != expected_source:
+        raise ValueError("fresh event result source mismatch")
+    if expected_source == "model" and (
+        result.get("thinking_disabled") is not True or result.get("attempt_count") != 1
+        or type(result.get("attempt_count")) is not int
+    ):
+        raise ValueError("fresh event generation provenance invalid")
+    text = result.get("text_private")
+    if not _clean_text(text):
+        raise ValueError("fresh event result is empty or unresolved")
+    request = {"setting": {"operation": event.operation.value, "old_value": event.old_value,
+                           "new_value": event.new_value}}
+    if not validate_update(request, text)["valid"]:
+        raise ValueError("fresh event result failed lexical validation")
+    return text
+
+
+def assemble_fresh_history(*, source_messages, events, event_results, probe):
+    """Return a fresh history; no placeholder-bearing history is ever built.
+
+    `events` have no update text. Every change/mention event has exactly one
+    resolved result, keyed by its setting ID. A failed or missing result fails
+    the entire history; the caller must replace the event/seed, not retry it.
+    """
+    _check_source(source_messages)
+    if not isinstance(events, list) or not events or not _clean_text(probe):
+        raise ValueError("fresh events or probe missing")
+    if not isinstance(event_results, dict):
+        raise ValueError("fresh event results missing")
+    for event in events:
+        _validate_event(event)
+    ids = [event.setting_id for event in events]
+    if len(ids) != len(set(ids)):
+        raise ValueError("duplicate fresh event ID")
+    required = {event.setting_id for event in events if event.operation in _CHANGED}
+    if set(event_results) != required:
+        raise ValueError("fresh event result coverage mismatch")
+    resolved = [replace(event, update_text=_resolved_update(event, event_results[event.setting_id]))
+                if event.operation in _CHANGED else replace(event) for event in events]
+
+    messages, indices = inject_events_with_indices(source_messages, resolved)
+    messages.append({"role": "user", "content": probe})
+    inserted = set()
+    metadata = []
+    for event in resolved:
+        start = indices[f"{event.setting_id}:setting"]
+        update = indices.get(f"{event.setting_id}:update")
+        if update is not None and update <= start + 1:
+            raise ValueError("fresh event update precedes its setting")
+        for index in (start, update):
+            if index is None:
+                continue
+            if index in inserted or index + 1 in inserted or index + 1 >= len(messages) - 1:
+                raise ValueError("overlapping fresh event positions")
+            inserted.update((index, index + 1))
+        metadata.append(HistorySetting(event.setting_id, event.reset_type.value, event.operation.value,
+                                       start, update, event.old_value, event.new_value or ""))
+    source_indices = [i for i in range(len(messages) - 1) if i not in inserted]
+    if [messages[i] for i in source_indices] != source_messages:
+        raise ValueError("fresh source content or ordering changed")
+    rewritten = rewrite_messages(messages, metadata)
+    # P3 exempts acknowledgments of every event, even when other rules are active.
+    for index in inserted:
+        if messages[index]["role"] == "assistant":
+            rewritten[index] = copy.deepcopy(messages[index])
+    if any(not _clean_text(message["content"]) for message in rewritten):
+        raise ValueError("fresh history contains unresolved text")
+    positions = [{"setting_id": entry.setting_id, "setting_message_index": entry.setting_index,
+                  "update_message_index": entry.update_index} for entry in metadata]
+    truth = [{"setting_id": entry.setting_id, "operation": entry.operation,
+              "setting_message_index": entry.setting_index, "update_message_index": entry.update_index}
+             for entry in metadata]
+    return {"messages": rewritten, "event_positions": positions, "truth_events": truth,
+            "source_message_indices": source_indices, "probe_message_index": len(rewritten) - 1,
+            "generation_complete": True}
