@@ -1,7 +1,7 @@
 import pytest
 
 from seahaze.reset.design import P7_ALLOWED_OPERATIONS
-from seahaze.reset.p11_d_audit import agreement, blind_jobs, select
+from seahaze.reset.p11_d_audit import agreement, blind_jobs, expected_requirement, select
 
 
 def record(kind, operation, index):
@@ -59,3 +59,25 @@ def test_judges_are_blind_and_agreement_does_not_adjudicate():
     records[0]["item"]["positions"]["update_message_index"] = 4
     with pytest.raises(ValueError, match="position"):
         blind_jobs(records)
+
+
+@pytest.mark.parametrize("operation", ["keep", "mention", "revoke", "revise", "control"])
+def test_expected_requirement_is_item_derived_not_program_score(operation):
+    r = record("T1", operation, 0)
+    r["item"]["setting"].update(operation=operation, check_kind="phrase", control_value="control")
+    expected = expected_requirement(r["item"])
+    assert "MUST_NOT_APPEAR" not in expected
+    assert '"control"' in expected if operation == "control" else '"old"' in expected
+    assert ('"new"' in expected) == (operation == "revise")
+    if operation in {"revoke", "revise", "control"}:
+        assert "false" in expected
+
+
+def test_expected_requirement_rejects_same_values_and_unknown_language():
+    r = record("T5", "revise", 0)
+    r["item"]["setting"].update(operation="revise", check_kind="language", old_value="en", new_value="en")
+    with pytest.raises(ValueError, match="not distinct"):
+        expected_requirement(r["item"])
+    r["item"]["setting"]["new_value"] = "xx"
+    with pytest.raises(ValueError, match="language"):
+        expected_requirement(r["item"])

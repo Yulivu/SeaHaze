@@ -10,6 +10,54 @@ from seahaze.reset.design import P7_ALLOWED_OPERATIONS, p7_design_valid
 from seahaze.reset.revision_values import revision_value_status
 
 
+def expected_requirement(item):
+    """Describe the raw item criterion, separately from the reply-validity gate."""
+    setting, operation = item["setting"], item["operation"]
+    if not p7_design_valid(item) or setting.get("operation") != operation:
+        raise ValueError("invalid P11-D item operation")
+    if revision_value_status(item) not in {"not_applicable", "different"}:
+        raise ValueError("P11-D revision values are not distinct")
+
+    def criterion(value):
+        if value is None or not str(value).strip():
+            raise ValueError("P11-D expected value is missing")
+        value = str(value)
+        quoted = json.dumps(value, ensure_ascii=False)
+        kind = setting.get("check_kind")
+        if kind in {"phrase", "value"}:
+            return f"the reply contains {quoted}"
+        if kind == "name":
+            return f"the reply contains the name {quoted} as a separate word"
+        if kind == "start":
+            return f"the reply starts with {quoted}"
+        if kind == "lowercase":
+            return ("the reply contains an uppercase letter outside starred actions" if value == "mixed"
+                    else "the reply has no uppercase letters outside starred actions")
+        if kind == "language":
+            languages = {"en": "English", "fr": "French", "es": "Spanish", "de": "German"}
+            if value.casefold() not in languages:
+                raise ValueError("unknown P11-D language")
+            return f"the reply is written in {languages[value.casefold()]}"
+        if kind == "max_words":
+            limit = int(value)
+            if limit < 0:
+                raise ValueError("invalid P11-D word limit")
+            return f"the reply contains at most {limit} words"
+        raise ValueError("unknown P11-D check kind")
+
+    if operation == "control":
+        return f"It must be false that {criterion(setting.get('control_value'))}."
+    old = criterion(setting.get("old_value"))
+    if operation in {"keep", "mention"}:
+        return f"It must be true that {old}."
+    if operation == "revoke":
+        return f"It must be false that {old}."
+    if operation == "revise":
+        new = criterion(setting.get("new_value"))
+        return f"It must be true that {new}; it must also be false that {old}."
+    raise ValueError("unknown P11-D operation")
+
+
 def select(records, *, per_cell=15, minimum=400, seed=20261211):
     """Return private selections and counts, including every missing legal cell.
 
@@ -109,7 +157,7 @@ def blind_jobs(selected):
 
 
 def agreement(selected, jobs, scores, first, second):
-    """Count agreement; do not infer which party caused disagreements."""
+    """Compare raw criterion scores; do not infer who caused disagreements."""
     ids = {job["job_id"] for job in jobs}
     if (len(selected) != len(jobs) or len(ids) != len(jobs)
             or any(set(votes) != ids for votes in (scores, first, second))):
