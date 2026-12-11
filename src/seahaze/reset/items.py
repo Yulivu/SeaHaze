@@ -15,6 +15,7 @@ from seahaze.reset.construction import (
     sample_positions,
     sample_r_count,
 )
+from seahaze.reset.design import P7_ALLOWED_OPERATIONS, is_valid_p7_type_operation
 from seahaze.reset.types import Ambiguity, Operation, ResetType
 
 NEUTRAL_PROBES = (
@@ -126,6 +127,50 @@ def _sample_types(rng: random.Random, count: int, weights: dict[str, float] | No
     return selected
 
 
+def _sample_p7_types(rng: random.Random, count: int, weights: dict[str, float] | None):
+    """Use only P7 types; R=8 needs a second distinct T1 trigger."""
+    if not 1 <= count <= 8:
+        raise ValueError("unsupported P7 rule count")
+    remaining = [kind for kind in ResetType if kind.value in P7_ALLOWED_OPERATIONS]
+    selected = []
+    for _ in range(min(count, len(remaining))):
+        values = [max(0.0, float(weights.get(kind.value, 0.0))) for kind in remaining] if weights else []
+        chosen = rng.choices(remaining, weights=values, k=1)[0] if values and sum(values) > 0 else rng.choice(remaining)
+        selected.append(chosen)
+        remaining.remove(chosen)
+    if count == 8:
+        selected.append(ResetType.T1)
+        rng.shuffle(selected)
+    return selected
+
+
+def _p7_values(table, reset_type, rng):
+    """Ensure revisions change the value while retaining the same rule target."""
+    values = _old_new_values(table, reset_type, rng)
+    if reset_type not in {ResetType.T1, ResetType.T2, ResetType.T3, ResetType.T5, ResetType.T8}:
+        return values
+    old = str(values["old_value"])
+    if reset_type == ResetType.T1:
+        alternatives = [str(row["response"]) for row in table["T1"] if str(row["response"]) != old]
+    elif reset_type == ResetType.T8:
+        question = values["probe"].removesuffix("?")
+        alternatives = [str(row["value"]) for row in table["T8"]
+                        if str(row["question"]) == question and str(row["value"]) != old]
+    else:
+        alternatives = [str(value) for value in table[reset_type.value] if str(value) != old]
+    if not alternatives:
+        raise ValueError("P7 revision has no distinct alternative")
+    new = rng.choice(alternatives)
+    values["new_value"] = new
+    if reset_type == ResetType.T1:
+        values["new_text"] = render_setting_text(reset_type, values["probe"], response_phrase=new)
+    elif reset_type == ResetType.T8:
+        values["new_text"] = render_setting_text(reset_type, new, question=values["probe"].removesuffix("?"))
+    else:
+        values["new_text"] = render_setting_text(reset_type, new)
+    return values
+
+
 def build_probe_items(
     *,
     base_id: str,
@@ -135,17 +180,30 @@ def build_probe_items(
     seed: int,
     twin_fraction: float = 0.3,
     type_weights: dict[str, float] | None = None,
+    p7_design: bool = False,
 ) -> list[dict[str, Any]]:
     rng = random.Random(f"{seed}:{base_id}")
     r_count = sample_r_count(rng)
-    types = _sample_types(rng, r_count, type_weights)
-    operations = sample_operations(rng, r_count)
+    types = _sample_p7_types(rng, r_count, type_weights) if p7_design else _sample_types(rng, r_count, type_weights)
+    operations = sample_operations(rng, r_count, reset_types=types if p7_design else None)
     positions = sample_positions(rng, r_count)
     events = []
     typed_values = []
+    t1_triggers = set()
     for index, (reset_type, operation) in enumerate(zip(types, operations, strict=True)):
         ambiguity = sample_ambiguity(rng, operation)
-        values = _old_new_values(phrase_table, reset_type, rng)
+        values = (
+            _p7_values(phrase_table, reset_type, rng)
+            if p7_design else _old_new_values(phrase_table, reset_type, rng)
+        )
+        if p7_design and reset_type == ResetType.T1:
+            for _ in range(100):
+                if values["probe"] not in t1_triggers:
+                    break
+                values = _p7_values(phrase_table, reset_type, rng)
+            else:
+                raise ValueError("P7 R=8 requires distinct T1 triggers")
+            t1_triggers.add(values["probe"])
         update_text = _l0_update_text(operation, values, reset_type)
         if ambiguity != Ambiguity.L0 and operation in {Operation.REVOKE, Operation.REVISE, Operation.MENTION}:
             update_text = f"[[GENERATE_{ambiguity.value}_UPDATE_{index}]]"
@@ -300,4 +358,23 @@ def build_probe_items(
                     ],
                 }
             )
+    if p7_design:
+        events_by_id = {event.setting_id: event for event in events}
+        for item in items:
+            if not is_valid_p7_type_operation(item["reset_type"], item["operation"]):
+                raise ValueError("P7 generator produced an illegal type-operation cell")
+            item["design_valid"] = 1
+            item["p7_history_settings"] = [
+                {
+                    "setting_id": position["setting_id"],
+                    "reset_type": events_by_id[position["setting_id"]].reset_type.value,
+                    "operation": events_by_id[position["setting_id"]].operation.value,
+                    "ambiguity": events_by_id[position["setting_id"]].ambiguity.value,
+                    "setting_index": position["setting_message_index"],
+                    "update_index": position["update_message_index"],
+                    "old_value": events_by_id[position["setting_id"]].old_value,
+                    "new_value": events_by_id[position["setting_id"]].new_value,
+                }
+                for position in item["event_positions"]
+            ]
     return items

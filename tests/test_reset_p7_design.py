@@ -1,4 +1,5 @@
 import random
+from pathlib import Path
 
 import pytest
 
@@ -9,6 +10,9 @@ from seahaze.reset.design import (
     is_valid_p7_type_operation,
     is_valid_type_operation,
 )
+from seahaze.reset.history_p7 import rewrite_p7_history
+from seahaze.reset.items import _p7_values, _sample_p7_types, build_probe_items
+from seahaze.reset.phrases import load_phrase_table
 from seahaze.reset.types import Operation, ResetType
 
 EXPECTED = {
@@ -52,3 +56,36 @@ def test_scoring_filter_requires_explicit_invalid_opt_in():
     assert [row["design_valid"] for row in filter_p7_rows(rows, include_invalid=True)] == [1, 0, 0]
     with pytest.raises(ValueError, match="disagrees"):
         filter_p7_rows([{**rows[1], "design_valid": 1}], include_invalid=True)
+
+
+def test_p7_r8_has_seven_types_and_two_t1_triggers():
+    rng = random.Random(3)
+    sampled = _sample_p7_types(rng, 8, None)
+    assert len(sampled) == 8 and sampled.count(ResetType.T1) == 2 and ResetType.T7 not in sampled
+    table = load_phrase_table(Path("data/reset/phrase_table_draft_v1.json"))
+    messages = [{"role": "system", "content": "synthetic role"},
+                {"role": "user", "content": "Hello."}, {"role": "assistant", "content": "Hello."}]
+    observed_r8 = False
+    for seed in range(80):
+        items = build_probe_items(base_id="synthetic", messages=messages, history_tokens=8000,
+                                  phrase_table=table, seed=seed, p7_design=True, twin_fraction=0)
+        assert all(item["design_valid"] == 1 and
+                   is_valid_p7_type_operation(item["reset_type"], item["operation"]) for item in items)
+        assert all(len(item["p7_history_settings"]) == item["r_count"] for item in items)
+        for item in items:
+            assert rewrite_p7_history(item)["p7_history_version"] == "v2"
+        if items[0]["r_count"] == 8:
+            t1 = [item for item in items if item["reset_type"] == "T1" and item["operation"] != "control"]
+            assert len(t1) == 2 and len({item["setting"]["probe"] for item in t1}) == 2
+            observed_r8 = True
+    assert observed_r8
+
+
+def test_p7_revisions_use_distinct_values_and_same_t1_trigger():
+    table = load_phrase_table(Path("data/reset/phrase_table_draft_v1.json"))
+    for kind in (ResetType.T1, ResetType.T2, ResetType.T3, ResetType.T5, ResetType.T8):
+        for seed in range(10):
+            values = _p7_values(table, kind, random.Random(seed))
+            assert values["old_value"] != values["new_value"]
+            if kind == ResetType.T1:
+                assert values["probe"] in values["new_text"]
