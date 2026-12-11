@@ -92,7 +92,8 @@ class HFBackend:
         if condition == "v4-random-20261209":
             links = p4._random_links(self.base, self.entries, 20261209, given=False)
             return p4._run_version(self.model, self.tokenizer, self.base, self.base_cache, self.eos, links, 16, 64)
-        if condition in {"v4-given", "v-steer-given-whole", "VS-inf-given", "CICM-extended-given"}:
+        if condition in {"v4-given", "v-steer-given-whole", "VS-inf-given", "CICM-extended-given",
+                         "CICM-original-given", "InstABoost-given"}:
             return given._run_condition(
                 self.model, self.tokenizer, self.base, self.base_cache, self.eos, condition,
                 self.selected_heads, self.original_heads, self.full_layers, self.structure, 64,
@@ -104,7 +105,8 @@ class HFBackend:
         if condition in {"v4-auto", "VS-inf", "CICM-original-auto", "CICM-extended-auto",
                          "InstABoost-auto", "v4-random-20261209"}:
             return not entries
-        if condition in {"v4-given", "v-steer-given-whole", "VS-inf-given", "CICM-extended-given"}:
+        if condition in {"v4-given", "v-steer-given-whole", "VS-inf-given", "CICM-extended-given",
+                         "CICM-original-given", "InstABoost-given"}:
             positions = given_positions(item)
             return (item["operation"] not in {"revoke", "revise"}
                     or positions["setting_message_index"] is None or positions["update_message_index"] is None)

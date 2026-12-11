@@ -43,7 +43,7 @@ def run_fake(items, backend, directory):
              check_gpu=lambda: None)
 
 
-def test_thirteen_conditions_are_paired_and_resumable(tmp_path):
+def test_fifteen_conditions_are_paired_and_resumable(tmp_path):
     items = make_items()
     backend = FakeBackend(fail_condition="v4-auto")
     with pytest.raises(RuntimeError, match="synthetic interruption"):
@@ -56,7 +56,7 @@ def test_thirteen_conditions_are_paired_and_resumable(tmp_path):
     assert resumed.calls[0] == ("a", "v4-auto")
     assert all(path.read_bytes() == raw for path, raw in before.items())
     rows = load_rows(tmp_path, items, "test-run", "test-code")
-    assert len(rows) == 2 * 13
+    assert len(CONDITIONS) == 15 and len(rows) == 2 * len(CONDITIONS)
     assert rows[(0, "VS-inf-given")]["copied_from"] == "same_run_none_not_applicable"
     assert all(row["design_valid"] == int(index == 0) for (index, _), row in rows.items())
     assert all(row["backend"] == "huggingface" for row in rows.values())
@@ -71,9 +71,24 @@ def test_incomplete_private_file_is_preserved_and_prefix_is_checked(tmp_path):
     broken.write_text("{")
     run_fake(items, FakeBackend(), tmp_path)
     assert broken.read_text() == "{"
-    assert len(load_rows(tmp_path, items, "test-run", "test-code")) == 26
+    assert len(load_rows(tmp_path, items, "test-run", "test-code")) == 2 * len(CONDITIONS)
     later = tmp_path / "000001.00.0000.json"
     assert json.loads(later.read_text())["item_id"] == "b"
+
+
+def test_new_given_conditions_dispatch_to_frozen_backend(monkeypatch):
+    from scripts import reset_p7_hf_backend
+
+    backend = reset_p7_hf_backend.HFBackend.__new__(reset_p7_hf_backend.HFBackend)
+    backend.model, backend.tokenizer, backend.base, backend.base_cache, backend.eos = (object() for _ in range(5))
+    backend.selected_heads, backend.original_heads = object(), object()
+    backend.full_layers, backend.structure = object(), object()
+    calls = []
+    monkeypatch.setattr(reset_p7_hf_backend.given, "_run_condition", lambda *args: calls.append(args) or ([1], "ok"))
+    for condition in ("CICM-original-given", "InstABoost-given"):
+        assert backend.generate(condition) == ([1], "ok")
+        assert calls[-1][5] == condition
+        assert calls[-1][-1] == 64
 
 
 @pytest.mark.parametrize("field,bad", [
@@ -157,6 +172,10 @@ def test_backend_uses_64_and_frozen_version_parameters(monkeypatch):
     assert not backend.copy_none("v4-auto", {"operation": "revise"}, [1])
     assert backend.copy_none("v4-auto", {"operation": "revise"}, [])
     assert backend.copy_none("v4-given", {"operation": "keep", "positions": {}}, [1])
+    for condition in ("CICM-original-given", "InstABoost-given"):
+        assert backend.copy_none(condition, {"operation": "keep", "positions": {}}, [1])
+        assert not backend.copy_none(condition, {"operation": "revise", "positions": {
+            "setting_message_index": 1, "update_message_index": 3}}, [1])
 
 
 def test_ledger_quality_counts_failures_and_checks_call_coverage():

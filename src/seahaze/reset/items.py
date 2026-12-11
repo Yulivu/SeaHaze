@@ -6,6 +6,7 @@ import copy
 import random
 from typing import Any
 
+from seahaze.reset.checks import norm
 from seahaze.reset.construction import (
     EventPlan,
     inject_events_with_indices,
@@ -55,7 +56,14 @@ def _old_new_values(table, reset_type, rng):
         setting_text = render_setting_text(reset_type, old_value)
         new_text = render_setting_text(reset_type, new_value)
     elif reset_type == ResetType.T3:
-        old_value, new_value = str(old), str(new)
+        old_value = str(old)
+        old_normalized = norm(old_value)
+        alternatives = [str(value) for value in table["T3"] if norm(str(value))
+                        and not norm(str(value)).startswith(old_normalized)
+                        and not old_normalized.startswith(norm(str(value)))]
+        if not old_normalized or not alternatives:
+            raise ValueError("T3 revision has no distinguishable alternative")
+        new_value = rng.choice(alternatives)
         probe = rng.choice(NEUTRAL_PROBES)
         setting_text = render_setting_text(reset_type, old_value)
         new_text = render_setting_text(reset_type, new_value)
@@ -156,6 +164,10 @@ def _p7_values(table, reset_type, rng):
         question = values["probe"].removesuffix("?")
         alternatives = [str(row["value"]) for row in table["T8"]
                         if str(row["question"]) == question and str(row["value"]) != old]
+    elif reset_type == ResetType.T3:
+        alternatives = [str(value) for value in table["T3"] if norm(str(value))
+                        and not norm(str(value)).startswith(norm(old))
+                        and not norm(old).startswith(norm(str(value)))]
     else:
         alternatives = [str(value) for value in table[reset_type.value] if str(value) != old]
     if not alternatives:

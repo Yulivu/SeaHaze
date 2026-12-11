@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+from scripts.reset_p4_report import CONDITIONS
 from scripts.reset_p12_report import run as report
 from scripts.reset_p12_unique import load_run, prepare, selfcheck
 
@@ -39,8 +40,13 @@ def test_existing_item_pipeline_requires_all_three_complete_judges(tmp_path):
                 "output_tokens": 1, "vote": job["target"],
             }))
     selfcheck(SimpleNamespace(out=run, reviewed=True))
+    scored = tmp_path / "dev-scored.jsonl"
+    scored.write_text("".join(json.dumps({"item_id": f"item-{i}", "condition": condition,
+                                          "operation": "revise", "valid": True, "gated_correct": True}) + "\n"
+                              for i in range(100) for condition in CONDITIONS))
     result = tmp_path / "report"
-    report(SimpleNamespace(run_dir=run, dev_items=dev, core_items=core, out=result, code_commit="test", scored=[]))
+    report(SimpleNamespace(run_dir=run, dev_items=dev, core_items=core, out=result, code_commit="test",
+                           scored=[f"dev:main={scored}"]))
     data = json.loads((result / "report_private.json").read_text())
     assert data["complete"] and data["events"] == 101
     assert data["filter_counts"]["dev"]["design_and_unique"] == 100

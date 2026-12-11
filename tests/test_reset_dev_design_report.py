@@ -1,0 +1,26 @@
+import pytest
+
+from scripts.reset_dev_design_report import report
+from scripts.reset_p4_report import CONDITIONS
+
+
+def test_dev_matrix_filter_and_malformed_prefix_are_separate():
+    def item(name, kind, operation, old="x", new="y"):
+        return {"item_id": name, "base_id": name, "reset_type": kind, "operation": operation,
+                "setting": {"old_value": old, "new_value": new},
+                "messages": [{"role": "system", "content": "synthetic"}]}
+    items = [item("a", "T1", "revise"), item("b", "T4", "revise"),
+             item("c", "T6", "revise"), item("d", "T3", "revise", "same", "SAME!")]
+    rows = [{"item_id": item["item_id"], "base_id": item["base_id"], "reset_type": item["reset_type"],
+             "operation": item["operation"], "condition": condition, "valid": True,
+             "gated_correct": item["item_id"] == "a", "raw_correct": item["item_id"] == "a",
+             "old_match": False, "cross_use": False}
+            for item in items for condition in CONDITIONS]
+    result = report(items, rows)
+    assert result["design_valid_items"] == 2
+    assert result["design_excluded_counts"] == {"T4|revise": 1, "T6|revise": 1}
+    assert result["malformed_prefix_revision_items"] == 1
+    assert result["tables"]["design_valid"]["all"]["none"]["lva"] == .5
+    assert result["tables"]["design_valid_without_malformed_prefix"]["all"]["none"]["lva"] == 1
+    with pytest.raises(ValueError, match="incomplete"):
+        report(items, rows[:-1])

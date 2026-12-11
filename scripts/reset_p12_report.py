@@ -8,6 +8,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from scripts.reset_p4_report import CONDITIONS as DEV_MAIN_CONDITIONS
 from scripts.reset_p11_a_dev import _private_create
 from scripts.reset_p12_unique import completed, digest, load_run, read_json, read_rows
 from seahaze.reset.p12_unique import FAMILIES, build_jobs, item_masks, summarize
@@ -19,6 +20,7 @@ def rescore(scored_files, masks):
     if len(lookup) != len(masks):
         raise ValueError("duplicate P12 item masks")
     grouped = defaultdict(list)
+    coverage = defaultdict(set)
     seen = set()
     for dataset, run, path in scored_files:
         for row in read_rows(path):
@@ -27,6 +29,7 @@ def rescore(scored_files, masks):
             if key not in lookup or row_key in seen:
                 raise ValueError("saved scored rows have unknown or duplicate items")
             seen.add(row_key)
+            coverage[(dataset, run, row["condition"])].add(key[1])
             if not isinstance(row.get("valid"), bool) or not isinstance(row.get("gated_correct"), bool):
                 raise ValueError("saved scored row lacks valid/gated indicators")
             mask = lookup[key]
@@ -36,6 +39,10 @@ def rescore(scored_files, masks):
                     grouped[(dataset, run, "design_and_unique", row["condition"])].append(row)
                 elif mask["target_unique"] not in (0,):
                     raise ValueError("design-valid item lacks uniqueness decision")
+    for (dataset, _, _), actual in coverage.items():
+        expected = {item_id for mask_dataset, item_id in lookup if mask_dataset == dataset}
+        if actual != expected:
+            raise ValueError("saved scored condition does not cover its complete dataset")
     output = {}
     for key, rows in sorted(grouped.items()):
         changed = [row for row in rows if row["operation"] in ("revoke", "revise")]
@@ -94,6 +101,14 @@ def run(args):
         if not separator or not separator2 or dataset not in datasets or not run_name:
             raise ValueError("scored files require dataset:run=path")
         saved.append((dataset, run_name, Path(path)))
+    if not any(dataset == "dev" for dataset, _, _ in saved):
+        raise ValueError("P12 report requires the saved dev main-table rows")
+    dev_conditions = defaultdict(set)
+    for dataset, run_name, path in saved:
+        if dataset == "dev":
+            dev_conditions[run_name].update(row["condition"] for row in read_rows(path))
+    if not any(conditions == set(DEV_MAIN_CONDITIONS) for conditions in dev_conditions.values()):
+        raise ValueError("P12 saved dev main-table conditions incomplete")
     report = {"stage": "p12_uniqueness", "complete": True, "new_core_gate_implemented": True,
               "families": list(FAMILIES), "selfcheck_events": 100, "selfcheck": audit["selfcheck"],
               "events": len(jobs), "input_digests_private": manifest["input_digests_private"],

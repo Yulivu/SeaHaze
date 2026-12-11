@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the P7 thirteen-condition main table on one HF backend and GPU."""
+"""Run the P7 fifteen-condition main table on one HF backend and GPU."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ CONDITIONS = (
     "none", "latest", "ledger", "v4-auto", "VS-inf", "CICM-original-auto",
     "CICM-extended-auto", "InstABoost-auto", "v4-given", "v-steer-given-whole",
     "VS-inf-given", "CICM-extended-given", "v4-random-20261209",
+    "CICM-original-given", "InstABoost-given",
 )
 
 

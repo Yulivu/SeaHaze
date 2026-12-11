@@ -22,6 +22,8 @@ PAIRS = (
     ("v4-auto", "VS-inf"), ("v4-auto", "v4-random-20261209"), ("v4-given", "none"),
     ("v4-given", "v-steer-given-whole"), ("v4-given", "VS-inf-given"),
     ("v4-given", "CICM-extended-given"),
+    ("v4-given", "CICM-original-given"), ("v4-given", "InstABoost-given"),
+    ("CICM-original-given", "none"), ("InstABoost-given", "none"),
 )
 METRICS = ("target_score", "raw_score", "lva", "recurrence_rate", "keep_rate",
            "false_revoke_rate", "cross_use_rate", "composite_score", "invalid_rate")
