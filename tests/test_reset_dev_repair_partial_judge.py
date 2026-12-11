@@ -1,6 +1,7 @@
 import copy
 import hashlib
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -89,3 +90,50 @@ def test_same_value_judge_uses_original_setting_without_mutating_source():
     requests[0]["item_private"]["setting"]["old_value"] = "tampered"
     with pytest.raises(ValueError, match="focus mismatch"):
         runner.make_same_jobs(requests, reps, rows)
+
+
+def test_retry_judge_replays_prior_checkpoint_provenance(tmp_path, monkeypatch):
+    requests, reps, _ = inputs()
+    for i in range(3, 5):
+        request = copy.deepcopy(requests[0])
+        request.update(request_id=f"job-{i}", key_private=["history", str(i)])
+        requests.append(request)
+        reps[("history", str(i))] = copy.deepcopy(reps[("history", "0")])
+    for request in requests:
+        request["prior_failures"] = ["old_present"]
+    prepared, original = tmp_path / "prepared", tmp_path / "original"
+    prepared.write_text("prepared")
+    original.write_text('{}\n')
+    retry0, retry1 = tmp_path / "retry0", tmp_path / "retry1"
+    shard0, shard1 = tmp_path / "shard0", tmp_path / "shard1"
+    for directory in (shard0, shard1):
+        directory.mkdir()
+        (directory / "manifest_private.json").write_text(json.dumps({"model_revision": "synthetic"}))
+    for shard, directory in enumerate((retry0, retry1)):
+        directory.mkdir()
+        manifest = {"stage": "dev_repair_corrected_retry_candidates", "shard": shard,
+                    "physical_gpu": str(shard), "prepared_digest_private": hashlib.sha256(b"prepared").hexdigest(),
+                    "previous_attempts_digest_private": "synthetic", "requests": len(requests[shard::2]),
+                    "template_input": "native_token_ids", "thinking": False, "temperature": 0,
+                    "max_new_tokens": 64, "stopped_events_excluded": 7, "prior_failures_preserved": True,
+                    "original_checkpoint_writes": 0, "judges_complete": False,
+                    "code_commit": "synthetic", "model_revision": "synthetic"}
+        (directory / "manifest_private.json").write_text(json.dumps(manifest))
+    monkeypatch.setattr(runner, "load_pending", lambda args: (requests, "synthetic"))
+    monkeypatch.setattr(runner, "focus_representatives", lambda source: reps)
+    monkeypatch.setattr(runner, "load_attempts", lambda directory, subset:
+                        {(i, 0): {"failure_reason": None, "text_private": "new"} for i in range(len(subset))})
+    args = SimpleNamespace(prepared=prepared, original=original, retry0=retry0, retry1=retry1,
+                           shard0=shard0, shard1=shard1, expected=5)
+    assert len(runner.load_retry_jobs(args)) == 5
+    monkeypatch.setattr(runner, "load_attempts", lambda directory, subset:
+                        {(i, 0): {"failure_reason": None, "text_private": "new"}
+                         for i in range(2 if directory.parent == retry0 else 0)})
+    args.expected = 2
+    assert len(runner.load_retry_jobs(args)) == 2
+    args.expected = 3
+    with pytest.raises(ValueError, match="subset"):
+        runner.load_retry_jobs(args)
+    prepared.write_text("changed")
+    with pytest.raises(ValueError, match="provenance"):
+        runner.load_retry_jobs(args)

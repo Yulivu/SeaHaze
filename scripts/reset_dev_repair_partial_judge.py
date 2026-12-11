@@ -11,7 +11,8 @@ import json
 import os
 from pathlib import Path
 
-from scripts.reset_dev_repair_generate import load_attempts, replay_preparation
+from scripts.reset_dev_repair_generate import check_attempt_limit, load_attempts, replay_preparation
+from scripts.reset_dev_retry_generate import load_pending
 from scripts.reset_dev_same_value_generate import load_requests as load_same_requests
 from scripts.reset_p7_generate_updates import ensure_preload_capacity
 from scripts.reset_p7_judge_run import completed_judgments, judge_checkpoints
@@ -115,6 +116,42 @@ def load_same_jobs(args):
     return make_same_jobs(requests, focus_representatives(source), rows)
 
 
+def load_retry_jobs(args):
+    requests, history_digest = load_pending(args)
+    prepared_digest = hashlib.sha256(args.prepared.read_bytes()).hexdigest()
+    rows, revisions, commits = [], set(), set()
+    for shard, directory in enumerate((args.retry0, args.retry1)):
+        subset = requests[shard::2]
+        manifest = json.loads((directory / "manifest_private.json").read_text(encoding="utf-8"))
+        if (manifest.get("stage") != "dev_repair_corrected_retry_candidates"
+                or manifest.get("prepared_digest_private") != prepared_digest
+                or manifest.get("previous_attempts_digest_private") != history_digest
+                or manifest.get("shard") != shard or manifest.get("physical_gpu") != str(shard)
+                or manifest.get("requests") != len(subset) or manifest.get("template_input") != "native_token_ids"
+                or manifest.get("thinking") is not False or manifest.get("temperature") != 0
+                or manifest.get("max_new_tokens") != 64 or manifest.get("stopped_events_excluded") != 7
+                or manifest.get("prior_failures_preserved") is not True
+                or manifest.get("original_checkpoint_writes") != 0 or manifest.get("judges_complete") is not False
+                or not isinstance(manifest.get("code_commit"), str)
+                or not isinstance(manifest.get("model_revision"), str)):
+            raise ValueError("repair retry generation provenance mismatch")
+        group = load_attempts(directory / "attempts_private", subset)
+        for index, request in enumerate(subset):
+            attempts = {(0, attempt): row for (i, attempt), row in group.items() if i == index}
+            if any(row["failure_reason"] is None for row in attempts.values()):
+                check_attempt_limit(attempts, [request], max_attempts=10,
+                                    prior_failures={0: request["prior_failures"]})
+        rows.append(group)
+        revisions.add(manifest["model_revision"])
+        commits.add(manifest["code_commit"])
+    source_revisions = {json.loads((directory / "manifest_private.json").read_text(encoding="utf-8"))
+                        .get("model_revision") for directory in (args.shard0, args.shard1)}
+    if len(revisions) != 1 or len(commits) != 1 or revisions != source_revisions:
+        raise ValueError("repair retry shard provenance inconsistent")
+    source = [json.loads(line) for line in args.original.read_bytes().splitlines() if line.strip()]
+    return make_jobs(requests, focus_representatives(source), rows, expected=args.expected)
+
+
 def disagreement_jobs(jobs, qwen_dir, gemma_dir, *, expected):
     payload = json.dumps(jobs, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
     digest = hashlib.sha256(payload).hexdigest()
@@ -151,12 +188,20 @@ def run(args):
             or not 0 < args.gpu_memory_utilization <= 0.8 or args.max_model_len <= 64):
         raise ValueError("invalid repair judge resource configuration")
     same_inputs = (args.same_prepared, args.same_generation, args.phrase_table, args.phrase_manifest)
+    retry_inputs = (args.retry0, args.retry1)
     if any(path is not None for path in same_inputs):
         if (any(path is None for path in same_inputs) or args.shard0 is not None or args.shard1 is not None
+                or any(path is not None for path in retry_inputs)
                 or args.family not in {"qwen", "gemma"} or args.expected != 37):
             raise ValueError("invalid same-value judge source configuration")
         jobs = load_same_jobs(args)
         stage = "same_value_repair_candidate_judge"
+    elif any(path is not None for path in retry_inputs):
+        if (any(path is None for path in retry_inputs) or args.shard0 is None or args.shard1 is None
+                or args.family not in {"qwen", "gemma"} or not 1 <= args.expected <= 5):
+            raise ValueError("invalid repair retry judge source configuration")
+        jobs = load_retry_jobs(args)
+        stage = "retry_repair_candidate_judge"
     else:
         if args.shard0 is None or args.shard1 is None:
             raise ValueError("repair generation shards missing")
@@ -235,7 +280,8 @@ def main():
     parser = argparse.ArgumentParser()
     for name in ("prepared", "original", "v1", "v2", "model", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
-    for name in ("shard0", "shard1", "same-prepared", "same-generation", "phrase-table", "phrase-manifest"):
+    for name in ("shard0", "shard1", "same-prepared", "same-generation", "phrase-table", "phrase-manifest",
+                 "retry0", "retry1"):
         parser.add_argument(f"--{name}", type=Path)
     for name in ("code-commit", "model-revision", "physical-gpu", "family"):
         parser.add_argument(f"--{name}", required=True)

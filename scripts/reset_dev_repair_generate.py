@@ -94,6 +94,8 @@ def check_attempt_limit(saved, requests, *, max_attempts, prior_failures=None):
         if any(reason is not None and reasons[i:i + 3] == [reason] * 3
                for i, reason in enumerate(reasons[:-2])):
             raise RuntimeError("repair update stopped after three identical failures")
+        if len(reasons) > max_attempts:
+            raise RuntimeError("repair update attempts exhausted")
         if previous and previous[-1]["failure_reason"] is None:
             continue
         if len(reasons) >= max_attempts:

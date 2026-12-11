@@ -69,3 +69,6 @@ def test_historical_attempt_limit_and_blocked_streak_fail_closed():
     with pytest.raises(RuntimeError, match="attempts exhausted"):
         generation.check_attempt_limit({}, jobs, max_attempts=10,
                                        prior_failures={0: ["old_present", "new_missing"] * 5})
+    with pytest.raises(RuntimeError, match="attempts exhausted"):
+        generation.check_attempt_limit({(0, 0): {"failure_reason": None}}, jobs, max_attempts=10,
+                                       prior_failures={0: ["old_present", "new_missing"] * 5})
