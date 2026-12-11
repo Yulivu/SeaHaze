@@ -1,9 +1,9 @@
 import copy
-from dataclasses import replace
+from dataclasses import asdict, replace
 
 import pytest
 
-from seahaze.reset.checks import words
+from scripts.reset_fresh_full_accept import replies_valid
 from seahaze.reset.construction import EventPlan
 from seahaze.reset.design import P7_ALLOWED_OPERATIONS
 from seahaze.reset.fresh_assembly import assemble_fresh_history
@@ -91,9 +91,7 @@ def test_all_legal_cells_assemble_after_result(kind, operation):
         assert update is None
     assert built["truth_events"][0]["update_message_index"] == update
     assert built["probe_message_index"] == len(built["messages"]) - 1
-    assert [built["messages"][i]["content"] for i in built["source_message_indices"]
-            if built["messages"][i]["role"] != "assistant"] == [m["content"] for m in original
-                                                               if m["role"] != "assistant"]
+    assert [built["messages"][i] for i in built["source_message_indices"]] == original
 
 
 @pytest.mark.parametrize("kind,operation", [("T4", "revise"), ("T6", "revise"),
@@ -131,49 +129,25 @@ def test_revision_new_value_must_be_a_complete_phrase():
 
 @pytest.mark.parametrize("kind,operation", [(kind, operation) for kind in ("T3", "T4", "T6")
                                              for operation in ("keep", "mention", "revoke")])
-def test_t3_t4_t6_rewrites_only_original_assistant_replies(kind, operation):
+def test_t3_t4_t6_preserves_every_original_reply(kind, operation):
     e = event(kind, operation)
     original = source()
     built = build(e, src=original)
     messages = built["messages"]
     position = built["event_positions"][0]
-    start, update = position["setting_message_index"], position["update_message_index"]
-    before = [(i, original[j]) for j, i in enumerate(built["source_message_indices"])
-              if original[j]["role"] == "assistant" and i > start and (update is None or i < update)]
-    assert before
-    for i, original_message in before:
-        text = messages[i]["content"]
-        if kind == "T3":
-            assert text.startswith("Hello ")
-        elif kind == "T4":
-            assert text == text.lower()
-        else:
-            assert len(words(text)) <= 15
-            assert len(words(text)) < len(words(original_message["content"]))
-    if operation == "revoke":
-        after = [(i, original[j]) for j, i in enumerate(built["source_message_indices"])
-                 if original[j]["role"] == "assistant" and i > update]
-        assert after
-        assert all(messages[i] == old for i, old in after)
-    for i in [start, update]:
+    assert [messages[i] for i in built["source_message_indices"]] == original
+    for i in [position["setting_message_index"], position["update_message_index"]]:
         if i is not None:
             assert messages[i + 1]["content"] in {
                 "Got it. I will follow that setting.", "Understood. I will use the latest version."}
 
 
-def test_t3_revision_uses_old_then_new_prefix():
+def test_t3_revision_does_not_rewrite_source():
     e = event()
-    built = build(e)
-    position = built["event_positions"][0]
-    start, update = position["setting_message_index"], position["update_message_index"]
-    messages = built["messages"]
-    prior = [messages[i]["content"] for i in built["source_message_indices"]
-             if messages[i]["role"] == "assistant" and start < i < update]
-    later = [messages[i]["content"] for i in built["source_message_indices"]
-             if messages[i]["role"] == "assistant" and update < i]
-    assert prior and later
-    assert all(text.startswith("Hello ") for text in prior)
-    assert all(text.startswith("Welcome ") for text in later)
+    original = source()
+    built = build(e, src=original)
+    assert [built["messages"][i] for i in built["source_message_indices"]] == original
+    assert not replies_valid({"assembled": built, "events": [asdict(e)]})
 
 
 def test_shared_history_never_rewrites_any_event_acknowledgment():
@@ -210,9 +184,7 @@ def test_multiple_events_preserve_alternating_turns_and_original_order():
     assert all(role == ("user" if i % 2 == 0 else "assistant") for i, role in enumerate(roles))
     original_roles = [messages[i]["role"] for i in built["source_message_indices"]]
     assert original_roles == [message["role"] for message in original]
-    assert [messages[i]["content"] for i in built["source_message_indices"]
-            if messages[i]["role"] != "assistant"] == [message["content"] for message in original
-                                                        if message["role"] != "assistant"]
+    assert [messages[i] for i in built["source_message_indices"]] == original
 
 
 @pytest.mark.parametrize("invalid", [
