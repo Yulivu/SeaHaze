@@ -13,7 +13,7 @@ class Tokenizer:
     def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking):
         assert tokenize and add_generation_prompt and not enable_thinking
         assert messages[-1]["role"] == "user"
-        return [1, 2, 3]
+        return {"input_ids": [1, 2, 3]}
 
 
 class Reader:

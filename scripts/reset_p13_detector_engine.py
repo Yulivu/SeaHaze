@@ -15,6 +15,7 @@ from pathlib import Path
 
 from scripts.reset_p3_pair_detector import _histories
 from scripts.reset_p11_a_dev import _private_create
+from seahaze.reset.p12_unique import native_prompt_ids
 from seahaze.reset.p13_detector import Detector, choice_probabilities, choice_token_ids
 
 
@@ -104,10 +105,7 @@ def run_histories(histories, tokenizer, reader, directory, *, run_id, code_commi
                 message_index = history["user_indices"][step]
                 choices = state.options()
                 prompt = state.prompt(history["messages"], message_index)
-                ids = tokenizer.apply_chat_template(prompt, tokenize=True, add_generation_prompt=True,
-                                                    enable_thinking=False)
-                if not isinstance(ids, list) or not ids or any(type(value) is not int or value < 0 for value in ids):
-                    raise ValueError("invalid P13 detector native prompt tokens")
+                ids = native_prompt_ids(tokenizer, prompt)
                 requests.append({"prompt_token_ids": ids, "choice_token_ids": [token_ids[c] for c in choices]})
             check_gpu()
             outputs = reader.read_next_logits(requests)
