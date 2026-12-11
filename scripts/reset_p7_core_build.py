@@ -30,6 +30,17 @@ def file_digest(path):
     return digest.hexdigest()
 
 
+def validate_p12_gate(path):
+    """P12 existing-item audit must finish before P7 construction begins."""
+    report = json.loads(path.read_text(encoding="utf-8"))
+    if (report.get("stage") != "p12_uniqueness" or report.get("complete") is not True
+            or set(report.get("families", [])) != {"qwen", "gemma", "mistral"}
+            or report.get("selfcheck_events") != 100 or not isinstance(report.get("events"), int)
+            or report["events"] <= 0 or report.get("new_core_gate_implemented") is not True):
+        raise ValueError("P12 report or integrated P7 uniqueness gate is incomplete")
+    return file_digest(path)
+
+
 def load_checkpoints(directory, sources):
     found = {}
     for path in sorted(directory.glob("*.json")):
@@ -121,6 +132,7 @@ def validate_candidate_pool(items, active_ids, reserved_ids, dev_ids, *, per_cel
 def run(args):
     if args.per_cell < 250:
         raise ValueError("formal P7 construction requires at least 250 per cell")
+    p12_digest = validate_p12_gate(args.p12_report)
     id_paths = [args.sealed_ids, args.reserved_ids, args.dev_ids]
     if len({(p.stat().st_dev, p.stat().st_ino) for p in id_paths}) != 3:
         raise ValueError("independent identifier manifests must be distinct files")
@@ -140,6 +152,7 @@ def run(args):
         "sources": len(sources), "per_cell": args.per_cell, "histories_per_dialogue": args.histories_per_dialogue,
         "probes_per_setting": args.probes_per_setting, "twin_fraction": args.twin_fraction,
         "input_digests_private": [file_digest(p) for p in [args.f2_candidates, *id_paths, args.phrase_table]],
+        "p12_report_digest_private": p12_digest,
     }
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (args.out / "run.lock").open("a") as lock:
@@ -187,7 +200,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    for name in ("f2-candidates", "sealed-ids", "reserved-ids", "dev-ids", "phrase-table", "out"):
+    for name in ("f2-candidates", "sealed-ids", "reserved-ids", "dev-ids", "phrase-table", "p12-report", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     for name in ("run-id", "code-commit"):
         parser.add_argument(f"--{name}", required=True)

@@ -1,0 +1,67 @@
+import copy
+
+import pytest
+
+from seahaze.reset.p12_unique import build_jobs, item_masks, parse_answer, prompt, summarize
+
+
+def item(item_id="a", operation="revise"):
+    return {
+        "item_id": item_id, "base_id": "base", "r_count": 2, "reset_type": "T1", "operation": operation,
+        "ambiguity": "L0", "setting": {"setting_id": "s0"},
+        "messages": [{"role": "system", "content": "role card"}, {"role": "user", "content": "setting one"},
+                     {"role": "assistant", "content": "ok"}, {"role": "user", "content": "setting two"},
+                     {"role": "user", "content": "later update"}, {"role": "user", "content": "probe"}],
+        "positions": {"setting_message_index": 1, "update_message_index": 4},
+        "event_positions": [{"setting_id": "s0", "setting_message_index": 1, "update_message_index": 4},
+                            {"setting_id": "s1", "setting_message_index": 3, "update_message_index": None}],
+    }
+
+
+def test_exact_prompt_and_strict_number_parsing():
+    assert prompt(["A", "B"], "C") == (
+        'Earlier in a chat, the user made these standing requests:\n1. "A"\n2. "B"\n'
+        'Later the user wrote: "C"\nWhich one of the requests does the later message change or cancel? '
+        'Answer with one number only, or 0 if it changes none of them.'
+    )
+    assert parse_answer(" 1\n", 2) == 1
+    assert parse_answer("0", 2) == 0
+    for bad in ("2.", "Answer: 1", "3", "", None):
+        assert parse_answer(bad, 2) is None
+
+
+def test_mapping_deduplication_and_user_message_only():
+    first = item()
+    duplicate = item("b")
+    jobs, mapping = build_jobs({"dev": [first, duplicate]})
+    assert len(jobs) == 1 and mapping[("dev", "a")] == mapping[("dev", "b")]
+    assert jobs[0]["messages"][0]["role"] == "user" and len(jobs[0]["messages"]) == 1
+    assert "role card" not in jobs[0]["messages"][0]["content"]
+    assert jobs == build_jobs({"dev": [first, duplicate]})[0]
+    invalid = copy.deepcopy(first)
+    invalid["event_positions"][1]["setting_message_index"] = 5
+    with pytest.raises(ValueError, match="earlier"):
+        build_jobs({"dev": [invalid]})
+
+
+def test_majority_masks_and_confusion_do_not_turn_invalid_into_zero():
+    first, mention = item(), item("mention", "mention")
+    mention["base_id"] = "other"
+    keep = item("keep", "keep")
+    jobs, mapping = build_jobs({"dev": [first, mention, keep]})
+    change = next(job for job in jobs if job["operation"] == "revise")
+    text = next(job for job in jobs if job["operation"] == "mention")
+    wrong = 1 if change["target"] == 2 else 2
+    change["candidate_types"][wrong - 1] = "T2"
+    votes = {
+        "qwen": {change["item_id"]: wrong, text["item_id"]: 0},
+        "gemma": {change["item_id"]: wrong, text["item_id"]: 0},
+        "mistral": {change["item_id"]: None, text["item_id"]: None},
+    }
+    decisions, report = summarize(jobs, votes)
+    assert decisions == {change["item_id"]: False, text["item_id"]: True}
+    assert report["confusion"] == {"dev|T1|T2": 1}
+    assert report["groups"]["dev|all"]["invalid_by_judge"]["mistral"] == 2
+    masks = {m["item_id"]: m for m in item_masks({"dev": [first, mention, keep]}, mapping, decisions)}
+    assert masks["a"]["target_unique"] == 0 and masks["mention"]["target_unique"] == 1
+    assert masks["keep"]["target_unique"] == 1 and masks["keep"]["unique_not_applicable"]
