@@ -1,9 +1,15 @@
+import hashlib
 import json
 from types import SimpleNamespace
 
 import pytest
 
-from scripts.reset_p7_generate_updates import completed_updates, ensure_preload_capacity, generate_checkpoints
+from scripts.reset_p7_generate_updates import (
+    completed_updates,
+    ensure_preload_capacity,
+    generate_checkpoints,
+    validate_candidate_summary,
+)
 from seahaze.reset.core_p7_updates import collect_requests
 from tests.test_reset_p7_core_updates import candidate
 
@@ -56,3 +62,19 @@ def test_preload_budget_keeps_physical_headroom(monkeypatch):
     with pytest.raises(RuntimeError, match="headroom"):
         ensure_preload_capacity("0", 0.8)
     ensure_preload_capacity("0", 0.79)
+
+
+def test_update_run_requires_matching_successful_candidate_gate(tmp_path):
+    items = tmp_path / "candidates.jsonl"
+    items.write_text('{"synthetic": true}\n')
+    summary_path = tmp_path / "summary.json"
+    summary = {"stage": "p7_candidate_pool", "pass": True, "candidate_file": items.name,
+               "candidate_items": 1, "per_cell": 250, "candidate_shortfalls": {},
+               "candidate_digest_private": hashlib.sha256(items.read_bytes()).hexdigest()}
+    summary_path.write_text(json.dumps(summary))
+    validate_candidate_summary(items, summary_path, 1)
+    for field, value in (("pass", False), ("candidate_items", 2), ("per_cell", 249),
+                         ("candidate_shortfalls", {"T1:keep": 1}), ("candidate_digest_private", "wrong")):
+        summary_path.write_text(json.dumps({**summary, field: value}))
+        with pytest.raises(ValueError, match="gate"):
+            validate_candidate_summary(items, summary_path, 1)

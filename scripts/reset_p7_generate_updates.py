@@ -49,6 +49,16 @@ def completed_updates(directory: Path, keys: list[tuple[str, str]]) -> dict:
     return results
 
 
+def validate_candidate_summary(items_path: Path, summary_path: Path, item_count: int) -> None:
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if (summary.get("stage") != "p7_candidate_pool" or summary.get("pass") is not True
+            or summary.get("candidate_file") != items_path.name or summary.get("candidate_items") != item_count
+            or not isinstance(summary.get("per_cell"), int) or summary["per_cell"] < 250
+            or summary.get("candidate_shortfalls") != {}
+            or summary.get("candidate_digest_private") != hashlib.sha256(items_path.read_bytes()).hexdigest()):
+        raise ValueError("P7 candidate pool gate failed or does not match input")
+
+
 def generate_checkpoints(items, provider, directory, *, max_attempts, seed, check_gpu):
     """Fill only missing event checkpoints; incomplete files are preserved."""
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -87,6 +97,7 @@ def run(args):
     items = [json.loads(line) for line in raw.splitlines() if line.strip()]
     if not items:
         raise ValueError("empty P7 candidate set")
+    validate_candidate_summary(args.items, args.candidate_summary, len(items))
     requests = collect_requests(items)
     manifest = {
         "run_id": args.run_id, "code_commit": args.code_commit, "model_revision": args.model_revision,
@@ -144,7 +155,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    for name in ("items", "model", "out"):
+    for name in ("items", "candidate-summary", "model", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     for name in ("model-revision", "code-commit", "run-id"):
         parser.add_argument(f"--{name}", required=True)
