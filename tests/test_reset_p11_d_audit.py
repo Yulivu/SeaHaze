@@ -81,3 +81,17 @@ def test_expected_requirement_rejects_same_values_and_unknown_language():
     r["item"]["setting"]["new_value"] = "xx"
     with pytest.raises(ValueError, match="language"):
         expected_requirement(r["item"])
+
+
+@pytest.mark.parametrize(("kind", "check", "value", "expected"), [
+    ("T2", "name", "friend", "separate word"),
+    ("T3", "start", "hello", "starts with"),
+    ("T4", "lowercase", "lowercase", "no uppercase"),
+    ("T5", "language", "fr", "French"),
+    ("T6", "max_words", "40", "at most 40 words"),
+    ("T8", "value", "old fact", "contains"),
+])
+def test_expected_requirement_covers_supported_item_kinds(kind, check, value, expected):
+    item = record(kind, "keep", 0)["item"]
+    item["setting"].update(operation="keep", check_kind=check, old_value=value)
+    assert expected in expected_requirement(item)

@@ -13,6 +13,15 @@ def split_ids(jobs, first, second):
     ids = {job["item_id"] for job in jobs}
     if len(ids) != len(jobs) or set(first) != ids or set(second) != ids:
         raise ValueError("first two judge coverages must be complete")
+    for job in jobs:
+        count, target = job.get("r_count"), job.get("target")
+        if (job.get("operation") not in {"revoke", "revise", "mention"}
+                or type(count) is not int or count < 1
+                or type(target) is not int or not 1 <= target <= count):
+            raise ValueError("invalid conditional-judge truth metadata")
+        for vote in (first[job["item_id"]], second[job["item_id"]]):
+            if vote is not None and (type(vote) is not int or not 0 <= vote <= count):
+                raise ValueError("invalid conditional-judge first-stage vote")
     return {job["item_id"] for job in jobs
             if (first[job["item_id"]] == truth(job)) != (second[job["item_id"]] == truth(job))}
 
