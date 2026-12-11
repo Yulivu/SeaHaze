@@ -85,6 +85,32 @@ class SharedIdleGuard:
                 return
 
 
+class SharedComputeGuard:
+    """Monitor free memory without synchronously spawning nvidia-smi per block."""
+
+    def __init__(self, index, nvml):
+        self.nvml = nvml
+        nvml.nvmlInit()
+        self.device = nvml.nvmlDeviceGetHandleByIndex(index)
+        self.stopped = threading.Event()
+        self.done = threading.Event()
+        self.thread = threading.Thread(target=self.watch, daemon=True)
+
+    def safe(self):
+        memory = self.nvml.nvmlDeviceGetMemoryInfo(self.device)
+        return memory.total > 0 and memory.free / memory.total >= 0.15
+
+    def watch(self):
+        while not self.done.wait(0.25):
+            try:
+                if not self.safe():
+                    self.stopped.set()
+                    return
+            except Exception:
+                self.stopped.set()
+                return
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--physical-gpu", type=int, required=True, choices=(0, 1))
@@ -109,12 +135,13 @@ def main():
                              min_free=0.20):
         raise RuntimeError("GPU capacity or sharing gate failed")
     guard = None
-    if args.allow_shared_idle:
+    if args.allow_shared_idle or args.allow_shared_compute:
         import pynvml
 
-        guard = SharedIdleGuard(args.physical_gpu, pynvml)
+        guard_type = SharedIdleGuard if args.allow_shared_idle else SharedComputeGuard
+        guard = guard_type(args.physical_gpu, pynvml)
         if not guard.safe():
-            raise RuntimeError("GPU shared service not idle")
+            raise RuntimeError("GPU sharing or memory gate failed")
         guard.thread.start()
     import torch
 

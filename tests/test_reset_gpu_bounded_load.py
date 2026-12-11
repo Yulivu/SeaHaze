@@ -71,3 +71,32 @@ def test_shared_idle_guard_yields_to_other_process(monkeypatch):
     nvml.active = False
     nvml.extra = True
     assert not guard.safe()
+
+
+def test_shared_compute_guard_checks_memory_and_fails_closed():
+    class NVML:
+        free = 15
+        fail = False
+
+        def nvmlInit(self):
+            pass
+
+        def nvmlDeviceGetHandleByIndex(self, index):
+            return index
+
+        def nvmlDeviceGetMemoryInfo(self, device):
+            if self.fail:
+                raise RuntimeError("NVML unavailable")
+            return SimpleNamespace(free=self.free, total=100)
+
+    nvml = NVML()
+    guard = load.SharedComputeGuard(1, nvml)
+    assert guard.safe()
+    nvml.free = 14
+    assert not guard.safe()
+    nvml.free = 50
+    nvml.fail = True
+    guard.thread.start()
+    assert guard.stopped.wait(1)
+    guard.done.set()
+    guard.thread.join()
