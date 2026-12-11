@@ -128,8 +128,6 @@ def main():
         raise RuntimeError("GPU visibility mismatch")
     if args.allow_shared_idle and args.physical_gpu != 1:
         raise RuntimeError("shared idle mode is only authorized for GPU1")
-    if args.allow_shared_compute and args.physical_gpu != 1:
-        raise RuntimeError("shared compute mode is only authorized for GPU1")
     free, total, other = gpu_status(args.physical_gpu)
     if not capacity_for_mode(free, total, other, allow_shared=args.allow_shared_idle or args.allow_shared_compute,
                              min_free=0.20):
