@@ -28,6 +28,7 @@ from seahaze.reset.core_p7_checks import (
 )
 from seahaze.reset.core_p7_ids import read_id_manifest, verify_f2_split
 from seahaze.reset.core_p7_source import recover_sources
+from seahaze.reset.p12_gate import require_three_passing_selfchecks
 from seahaze.reset.p12_unique import FAMILIES, build_p7_event_jobs, summarize
 
 
@@ -97,9 +98,21 @@ def run(args):
     gemma = read_judge(args.gemma_judge_dir, "gemma", jobs, expected)
     core_mapping = {str(item["item_id"]): all_item_events[str(item["item_id"])] for item in core}
     decisions, judge_report = aggregate_judges(core, jobs, core_mapping, qwen, gemma)
-    event_unique, unique_report = read_p12_core(args.p12_core_dir, resolved, jobs,
-                                                [*expected, file_digest(args.p12_report)])
-    unique_results = p12_history_masks(core, core_mapping, event_unique)
+    without_uniqueness = getattr(args, "without_uniqueness", False)
+    if without_uniqueness:
+        if args.p12_core_dir is not None or args.p12_report is not None:
+            raise ValueError("P7 uniqueness modes cannot be mixed")
+        candidate_summary = json.loads(args.candidate_summary.read_text(encoding="utf-8"))
+        if candidate_summary.get("uniqueness_mode") != "not_applied":
+            raise ValueError("P7 candidate uniqueness mode mismatch")
+        unique_results, unique_report = None, {"applied": False}
+    else:
+        if args.p12_core_dir is None or args.p12_report is None:
+            raise ValueError("P7 gated mode requires P12 evidence")
+        require_three_passing_selfchecks(json.loads(args.p12_report.read_text(encoding="utf-8")))
+        event_unique, unique_report = read_p12_core(args.p12_core_dir, resolved, jobs,
+                                                    [*expected, file_digest(args.p12_report)])
+        unique_results = p12_history_masks(core, core_mapping, event_unique)
     base_manifest = json.loads((args.base_dir / "manifest_private.json").read_text(encoding="utf-8"))
     base_summary = json.loads((args.base_dir / "summary_private.json").read_text(encoding="utf-8"))
     base_expected = [*expected, file_digest(args.f2_candidates), *(file_digest(path) for path in paths)]
@@ -166,9 +179,11 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser()
     for name in ("items", "candidate-summary", "update-dir", "core-dir", "qwen-judge-dir", "gemma-judge-dir",
-                 "base-dir", "f2-candidates", "sealed-ids", "reserved-ids", "dev-ids", "p12-report",
-                 "p12-core-dir", "out"):
+                 "base-dir", "f2-candidates", "sealed-ids", "reserved-ids", "dev-ids", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--p12-report", type=Path)
+    parser.add_argument("--p12-core-dir", type=Path)
+    parser.add_argument("--without-uniqueness", action="store_true")
     parser.add_argument("--f2-seed", type=int, required=True)
     parser.add_argument("--code-commit", required=True)
     return run(parser.parse_args())

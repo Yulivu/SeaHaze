@@ -1,10 +1,11 @@
 import copy
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from scripts.reset_p7_build_candidates import build_source_candidates
-from scripts.reset_p7_core_build import build_checkpoints, load_checkpoints, validate_candidate_pool
+from scripts.reset_p7_core_build import build_checkpoints, load_checkpoints, run, validate_candidate_pool
 from seahaze.reset.phrases import load_phrase_table
 from tests.test_reset_p7_core_source import synthetic_candidate
 
@@ -69,3 +70,12 @@ def test_multi_source_pool_passes_structural_validation_even_when_quotas_are_sho
     result = validate_candidate_pool(items, {source["base_id"] for source in source_list},
                                      {f"reserved-{i}" for i in range(300)}, {"dev"}, per_cell=2)
     assert result["distinct_histories"] <= 5 * len(source_list)
+
+
+def test_no_uniqueness_mode_never_skips_independent_id_files(tmp_path):
+    same = tmp_path / "synthetic-ids"
+    same.write_text('"synthetic"\n')
+    args = SimpleNamespace(per_cell=250, p12_report=None, without_uniqueness=True,
+                           sealed_ids=same, reserved_ids=same, dev_ids=same)
+    with pytest.raises(ValueError, match="independent identifier"):
+        run(args)

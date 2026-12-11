@@ -16,6 +16,7 @@ from scripts.reset_p11_a_dev import _private_create, validate_items
 from seahaze.reset.design import filter_p7_rows, p7_design_valid
 from seahaze.reset.metrics import paired_by_base
 from seahaze.reset.p7_reporting import metric_intervals
+from seahaze.reset.p12_gate import require_three_passing_selfchecks
 
 PAIRS = (
     ("v4-auto", "none"), ("v4-auto", "ledger"), ("v4-auto", "CICM-extended-auto"),
@@ -110,6 +111,7 @@ def run(args):
             or manifest.get("items_digest_private") != hashlib.sha256(raw).hexdigest()):
         raise ValueError("incompatible P7 HF run manifest")
     p12_report = json.loads((args.p12_report_dir / "report_private.json").read_text(encoding="utf-8"))
+    require_three_passing_selfchecks(p12_report)
     masks_path = args.p12_report_dir / "masks_private.json"
     masks_raw = masks_path.read_bytes()
     if (p12_report.get("stage") != "p12_uniqueness" or p12_report.get("complete") is not True

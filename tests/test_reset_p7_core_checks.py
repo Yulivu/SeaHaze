@@ -117,3 +117,16 @@ def test_p12_checks_every_history_event_and_requires_coverage():
     assert not any(row["target_unique"] for row in p12_history_masks(items, mapping, {event: False}))
     with pytest.raises(ValueError, match="incomplete"):
         p12_history_masks(items, mapping, {})
+
+
+def test_no_uniqueness_mode_keeps_it_unknown_without_skipping_other_checks():
+    rows = [item("T1", "keep", i) for i in range(2)]
+    votes = [{"item_id": row["item_id"], "judge_pass": i == 0} for i, row in enumerate(rows)]
+    base = {"cells": {"T1:keep": {"flagged": False, "sample_shortfall": 0}}}
+    masks, report = combine_check_masks(rows, votes, base, uniqueness_results=None, minimum_per_cell=1)
+    assert [row["target_unique"] for row in masks] == [None, None]
+    assert [row["through_checks"] for row in masks] == [True, False]
+    assert report["uniqueness_applied"] is False
+    base["cells"]["T1:keep"]["sample_shortfall"] = 1
+    masks, _ = combine_check_masks(rows, votes, base, uniqueness_results=None, minimum_per_cell=1)
+    assert [row["through_checks"] for row in masks] == [None, False]

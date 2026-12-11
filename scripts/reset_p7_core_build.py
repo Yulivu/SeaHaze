@@ -19,6 +19,7 @@ from seahaze.reset.core_p7_ids import read_id_manifest, verify_f2_split
 from seahaze.reset.core_p7_source import recover_sources
 from seahaze.reset.core_p7_updates import collect_requests
 from seahaze.reset.design import is_valid_p7_type_operation
+from seahaze.reset.p12_gate import require_three_passing_selfchecks
 from seahaze.reset.phrases import load_phrase_table
 
 
@@ -33,6 +34,7 @@ def file_digest(path):
 def validate_p12_gate(path):
     """P12 existing-item audit must finish before P7 construction begins."""
     report = json.loads(path.read_text(encoding="utf-8"))
+    require_three_passing_selfchecks(report)
     if (report.get("stage") != "p12_uniqueness" or report.get("complete") is not True
             or set(report.get("families", [])) != {"qwen", "gemma", "mistral"}
             or report.get("selfcheck_events") != 100 or not isinstance(report.get("events"), int)
@@ -132,7 +134,10 @@ def validate_candidate_pool(items, active_ids, reserved_ids, dev_ids, *, per_cel
 def run(args):
     if args.per_cell < 250:
         raise ValueError("formal P7 construction requires at least 250 per cell")
-    p12_digest = validate_p12_gate(args.p12_report)
+    without_uniqueness = getattr(args, "without_uniqueness", False)
+    if without_uniqueness == (args.p12_report is not None):
+        raise ValueError("choose exactly one P7 uniqueness mode")
+    p12_digest = None if without_uniqueness else validate_p12_gate(args.p12_report)
     id_paths = [args.sealed_ids, args.reserved_ids, args.dev_ids]
     if len({(p.stat().st_dev, p.stat().st_ino) for p in id_paths}) != 3:
         raise ValueError("independent identifier manifests must be distinct files")
@@ -153,6 +158,7 @@ def run(args):
         "probes_per_setting": args.probes_per_setting, "twin_fraction": args.twin_fraction,
         "input_digests_private": [file_digest(p) for p in [args.f2_candidates, *id_paths, args.phrase_table]],
         "p12_report_digest_private": p12_digest,
+        "uniqueness_mode": "not_applied" if without_uniqueness else "p12_gated",
     }
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (args.out / "run.lock").open("a") as lock:
@@ -192,6 +198,7 @@ def run(args):
         else:
             raise RuntimeError("candidate output attempts exhausted")
         summary.update({"stage": "p7_candidate_pool", "per_cell": args.per_cell, "candidate_file": output.name,
+                        "uniqueness_mode": manifest["uniqueness_mode"],
                         "candidate_digest_private": file_digest(output)})
         _private_create(args.out / "summary_private.json", summary)
         print(json.dumps({k: v for k, v in summary.items() if k != "candidate_digest_private"}), flush=True)
@@ -200,8 +207,11 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    for name in ("f2-candidates", "sealed-ids", "reserved-ids", "dev-ids", "phrase-table", "p12-report", "out"):
+    for name in ("f2-candidates", "sealed-ids", "reserved-ids", "dev-ids", "phrase-table", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--p12-report", type=Path)
+    mode.add_argument("--without-uniqueness", action="store_true")
     for name in ("run-id", "code-commit"):
         parser.add_argument(f"--{name}", required=True)
     parser.add_argument("--f2-seed", type=int, required=True)

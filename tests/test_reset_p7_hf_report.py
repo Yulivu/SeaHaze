@@ -1,5 +1,11 @@
+import hashlib
+import json
+from types import SimpleNamespace
+
+import pytest
+
 from scripts.reset_p7_hf_main import CONDITIONS
-from scripts.reset_p7_hf_report import PAIRS, markdown, tables
+from scripts.reset_p7_hf_report import PAIRS, markdown, run, tables
 
 
 def row(condition, *, kind="T1", operation="keep", base="base", item="item"):
@@ -38,3 +44,24 @@ def test_nonunique_is_excluded_by_default():
     assert tables(scored + nonunique, draws=5, include_invalid=False)["all"]["conditions"]["none"]["n"] == 1
     assert tables(scored + nonunique, draws=5, include_invalid=False,
                   include_nonunique=True)["all"]["conditions"]["none"]["n"] == 2
+
+
+def test_historical_hf_report_cannot_consume_failed_p12_selfchecks(tmp_path, monkeypatch):
+    import scripts.reset_p7_hf_report as report
+
+    raw = b'{"item_id":"synthetic"}\n'
+    items = tmp_path / "items"
+    items.write_bytes(raw)
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    manifest = {"backend": "huggingface", "conditions": list(CONDITIONS), "items": 1,
+                "max_new_tokens": 64, "thinking": False, "temperature": 0,
+                "items_digest_private": hashlib.sha256(raw).hexdigest()}
+    (run_dir / "manifest_private.json").write_text(json.dumps(manifest))
+    p12 = tmp_path / "p12"
+    p12.mkdir()
+    (p12 / "report_private.json").write_text("{}")
+    monkeypatch.setattr(report, "validate_items", lambda _: None)
+    args = SimpleNamespace(items=items, run_dir=run_dir, p12_report_dir=p12)
+    with pytest.raises(ValueError, match="self-check gate"):
+        run(args)

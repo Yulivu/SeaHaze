@@ -204,18 +204,19 @@ def p12_history_masks(items, item_events, event_decisions):
 
 def combine_check_masks(items, judge_results, base_report, *, uniqueness_results, minimum_per_cell=30):
     judges = {row["item_id"]: row for row in judge_results}
-    uniqueness = {row["item_id"]: row for row in uniqueness_results}
+    uniqueness = None if uniqueness_results is None else {row["item_id"]: row for row in uniqueness_results}
     item_ids = [item["item_id"] for item in items]
     if (len(set(item_ids)) != len(item_ids) or len(judges) != len(judge_results)
-            or set(judges) != set(item_ids) or len(uniqueness) != len(uniqueness_results)
-            or set(uniqueness) != set(item_ids)):
+            or set(judges) != set(item_ids)
+            or (uniqueness is not None and (len(uniqueness) != len(uniqueness_results)
+                                             or set(uniqueness) != set(item_ids)))):
         raise ValueError("combined-check judge or P12 coverage mismatch")
     masks, totals, passed, unknown = [], Counter(), Counter(), Counter()
     for item in items:
         item_id = item["item_id"]
         cell = (item["reset_type"], item["operation"])
         if (not is_valid_p7_type_operation(*cell) or not isinstance(judges[item_id].get("judge_pass"), bool)
-                or not isinstance(uniqueness[item_id].get("target_unique"), bool)):
+                or (uniqueness is not None and not isinstance(uniqueness[item_id].get("target_unique"), bool))):
             raise ValueError("combined-check invalid cell or judge decision")
         metrics = base_report.get("cells", {}).get(f"{cell[0]}:{cell[1]}")
         if not isinstance(metrics, dict) or not isinstance(metrics.get("sample_shortfall"), int):
@@ -224,16 +225,17 @@ def combine_check_masks(items, judge_results, base_report, *, uniqueness_results
         if not isinstance(flag, bool):
             raise ValueError("combined-check base-rate flag invalid")
         judge_pass = judges[item_id]["judge_pass"]
-        unique = uniqueness[item_id]["target_unique"]
+        unique = None if uniqueness is None else uniqueness[item_id]["target_unique"]
         base_unknown = metrics["sample_shortfall"] > 0
-        through = False if not judge_pass or not unique or flag else None if base_unknown else True
+        through = False if not judge_pass or unique is False or flag else None if base_unknown else True
         totals[cell] += 1
         passed[cell] += through is True
         unknown[cell] += through is None
         masks.append({"item_id": item_id, "judge_pass": judge_pass, "target_unique": unique, "base_rate_flagged": flag,
                       "base_rate_sample_incomplete": base_unknown, "through_checks": through})
     cells = sorted((kind, op) for kind, operations in P7_ALLOWED_OPERATIONS.items() for op in operations)
-    report = {"items": len(items), "through_checks": sum(row["through_checks"] is True for row in masks),
+    report = {"items": len(items), "uniqueness_applied": uniqueness is not None,
+              "through_checks": sum(row["through_checks"] is True for row in masks),
               "unknown": sum(row["through_checks"] is None for row in masks),
               "by_cell": {f"{kind}:{op}": {"before": totals[(kind, op)], "after_checks": passed[(kind, op)],
                                             "unknown": unknown[(kind, op)]} for kind, op in cells},
