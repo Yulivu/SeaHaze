@@ -61,6 +61,22 @@ def test_exact_template_output_and_thinking_disabled():
                         "enable_thinking": False, "preserve_thinking": False} for call in tokenizer.calls)
 
 
+def test_assistant_first_source_and_consecutive_user_turns_are_checked_exactly():
+    kwargs, _ = setup()
+    kwargs["source_messages"] = [{"role": "system", "content": "Persona."},
+                                 {"role": "assistant", "content": "First greeting."},
+                                 {"role": "user", "content": "First user."},
+                                 {"role": "assistant", "content": "Second answer."},
+                                 {"role": "user", "content": "Last user."}]
+    assembled = assemble_fresh_history(**kwargs)
+    prompt = render_checked_fresh_prompt(tokenizer=Tokenizer(), assembled=assembled, **kwargs)
+    assert "First greeting." in prompt and "Last user." in prompt
+    kwargs["probe"] = " Probe. "
+    assembled = assemble_fresh_history(**kwargs)
+    with pytest.raises(ValueError, match="content or structure"):
+        render_checked_fresh_prompt(tokenizer=Tokenizer("strip"), assembled=assembled, **kwargs)
+
+
 @pytest.mark.parametrize("mode", ["reverse", "drop", "duplicate", "slot", "error", "not_text"])
 def test_unsafe_template_is_rejected(mode):
     kwargs, history = setup()

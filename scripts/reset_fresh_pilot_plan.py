@@ -10,6 +10,7 @@ import os
 import re
 from pathlib import Path
 
+from seahaze.reset.fresh_assembly import has_fresh_turn_boundaries
 from seahaze.reset.fresh_pilot import plan_pilot
 from seahaze.reset.fresh_source import load_fresh_dev3_sources
 
@@ -35,20 +36,18 @@ def create_plan(*, source_path, id_path, out, seed, code_commit):
     sources, rejected = load_fresh_dev3_sources(source_path=source_path, id_path=id_path, selected_ids=ids)
     if id_path.read_bytes() != raw:
         raise ValueError("fresh dev3 ID file changed during planning")
-    eligible = [source_id for source_id, messages in sources.items()
-                if messages[1]["role"] == "user" and messages[-1]["role"] == "assistant"
-                and all(messages[i]["role"] != messages[i + 1]["role"] for i in range(1, len(messages) - 1))]
+    eligible = [source_id for source_id, messages in sources.items() if has_fresh_turn_boundaries(messages)]
     assignments, reserve = plan_pilot(eligible, seed=seed)
     manifest = {"stage": "fresh_pilot_plan_only", "code_commit": code_commit, "seed": seed,
                 "dev3_id_digest_private": hashlib.sha256(raw).hexdigest(), "dev3_ids": len(ids),
                 "source_rejected": len(rejected), "source_usable": len(sources),
-                "alternating_complete_turns": len(eligible), "primary_items": len(assignments),
+                "alternating_both_roles": len(eligible), "primary_items": len(assignments),
                 "reserve_sources": len(reserve)}
     out.mkdir(mode=0o700, parents=False, exist_ok=False)
     write_private(out / "plan_private.json", {"assignments": assignments, "reserve": reserve})
     write_private(out / "READY_private.json", manifest)
     return {key: manifest[key] for key in ("dev3_ids", "source_rejected", "source_usable",
-                                          "alternating_complete_turns", "primary_items", "reserve_sources")}
+                                          "alternating_both_roles", "primary_items", "reserve_sources")}
 
 
 def main():

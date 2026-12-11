@@ -7,6 +7,7 @@ import argparse
 import json
 from pathlib import Path
 
+from seahaze.reset.fresh_assembly import has_fresh_turn_boundaries
 from seahaze.reset.fresh_source import load_fresh_dev3_sources
 
 
@@ -20,7 +21,8 @@ def inspect_sources(*, source_path, id_path):
             "usable_alternating_turns": len(alternating),
             "alternating_starts_user": sum(messages[1]["role"] == "user" for messages in alternating),
             "alternating_complete_turns": sum(messages[1]["role"] == "user" and messages[-1]["role"] == "assistant"
-                                              for messages in alternating)}
+                                              for messages in alternating),
+            "alternating_both_roles": sum(has_fresh_turn_boundaries(messages) for messages in alternating)}
 
 
 def main():

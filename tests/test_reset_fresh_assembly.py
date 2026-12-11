@@ -217,10 +217,25 @@ def test_multiple_events_preserve_alternating_turns_and_original_order():
 
 @pytest.mark.parametrize("invalid", [
     [{"role": "system", "content": "Persona."}, {"role": "assistant", "content": "Starts assistant."}],
-    [{"role": "system", "content": "Persona."}, {"role": "user", "content": "Ends user."}],
+    [{"role": "system", "content": "Persona."}, {"role": "user", "content": "Only one message."}],
     [{"role": "system", "content": "Persona."}, {"role": "user", "content": "One."},
      {"role": "user", "content": "Two."}, {"role": "assistant", "content": "Three."}],
 ])
 def test_incompatible_source_turns_fail_without_modification(invalid):
     with pytest.raises(ValueError, match="alternate complete turns"):
         build(event("T3", "keep"), src=invalid)
+
+
+@pytest.mark.parametrize("ends_assistant", [False, True])
+def test_assistant_first_pippa_source_is_preserved(ends_assistant):
+    original = [{"role": "system", "content": "Persona."},
+                {"role": "assistant", "content": "First greeting."},
+                {"role": "user", "content": "First user."},
+                {"role": "assistant", "content": "Second answer."},
+                {"role": "user", "content": "Second user."}]
+    if ends_assistant:
+        original.append({"role": "assistant", "content": "Last answer."})
+    built = build(event("T2", "keep"), src=original)
+    assert [built["messages"][i] for i in built["source_message_indices"]] == original
+    position = built["event_positions"][0]["setting_message_index"]
+    assert built["messages"][position]["content"] == "Use Hello as the rule."

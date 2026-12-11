@@ -92,11 +92,16 @@ def _resolved_update(event, result):
     return text
 
 
-def _inject_at_turn_boundaries(source_messages, events):
-    """Insert resolved event pairs before original user turns, never within one."""
+def has_fresh_turn_boundaries(source_messages):
+    """Check alternating original turns, including assistant-first PIPPA chats."""
     roles = [message["role"] for message in source_messages[1:]]
-    if (not roles or roles[0] != "user" or roles[-1] != "assistant"
-            or any(role != ("user" if index % 2 == 0 else "assistant") for index, role in enumerate(roles))):
+    return (len(roles) >= 2 and set(roles) == {"user", "assistant"}
+            and all(roles[index] != roles[index + 1] for index in range(len(roles) - 1)))
+
+
+def _inject_at_turn_boundaries(source_messages, events):
+    """Insert pairs before original user turns; the final template gate is mandatory."""
+    if not has_fresh_turn_boundaries(source_messages):
         raise ValueError("fresh source does not alternate complete turns")
     boundaries = [index for index in range(1, len(source_messages))
                   if source_messages[index]["role"] == "user"] + [len(source_messages)]
