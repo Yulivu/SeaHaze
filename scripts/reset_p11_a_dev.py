@@ -32,6 +32,16 @@ def ensure_gpu_headroom(physical_gpu: str) -> None:
         raise RuntimeError("GPU memory headroom below 15 percent")
 
 
+def ensure_preload_capacity(physical_gpu: str, utilization: float) -> None:
+    result = subprocess.check_output(
+        ["nvidia-smi", f"--id={physical_gpu}", "--query-gpu=memory.total,memory.free",
+         "--format=csv,noheader,nounits"], text=True,
+    )
+    total, free = (int(value.strip()) for value in result.strip().split(","))
+    if total <= 0 or not 0 < utilization <= 0.80 or free - total * utilization < total * 0.15:
+        raise RuntimeError("P11 model allocation would violate GPU headroom")
+
+
 def _private_create(path: Path, value: dict) -> None:
     with path.open("x", encoding="utf-8") as handle:
         os.chmod(path, 0o600)
@@ -142,6 +152,7 @@ def run(args: argparse.Namespace) -> int:
             print(json.dumps({"phase": "complete", "items": len(items)}), flush=True)
             return 0
         ensure_gpu_headroom(args.physical_gpu)
+        ensure_preload_capacity(args.physical_gpu, args.gpu_memory_utilization)
         provider = VLLMTextProvider(LocalRuntimeConfig(
             model_path=str(args.model), max_model_len=args.max_model_len,
             gpu_memory_utilization=args.gpu_memory_utilization,

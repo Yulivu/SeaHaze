@@ -34,6 +34,7 @@ def test_resume_preserves_pairs_and_same_backend_conditions(tmp_path, monkeypatc
     monkeypatch.setenv("RESET_ALLOW_LOCAL_MODEL", "1")
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
     monkeypatch.setattr(p11, "ensure_gpu_headroom", lambda _gpu: None)
+    monkeypatch.setattr(p11, "ensure_preload_capacity", lambda _gpu, _util: None)
     batches = []
 
     class FakeProvider:
@@ -111,3 +112,13 @@ def test_gpu_headroom_is_enforced(monkeypatch):
         p11.ensure_gpu_headroom("0")
     monkeypatch.setattr(p11.subprocess, "check_output", lambda *a, **k: "1000, 150\n")
     p11.ensure_gpu_headroom("0")
+
+
+def test_preload_counts_other_processes_against_physical_headroom(monkeypatch):
+    monkeypatch.setattr(p11.subprocess, "check_output", lambda *a, **k: "1000, 449\n")
+    with pytest.raises(RuntimeError, match="allocation"):
+        p11.ensure_preload_capacity("1", 0.30)
+    monkeypatch.setattr(p11.subprocess, "check_output", lambda *a, **k: "1000, 450\n")
+    p11.ensure_preload_capacity("1", 0.30)
+    with pytest.raises(RuntimeError, match="allocation"):
+        p11.ensure_preload_capacity("1", 0.81)
