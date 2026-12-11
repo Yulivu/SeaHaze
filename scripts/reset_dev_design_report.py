@@ -8,7 +8,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from scripts.reset_p2_metrics import _metric
+from scripts.reset_p2_metrics import _clue_phrases, _metric, _score
 from scripts.reset_p4_report import CONDITIONS, SUBSETS
 from scripts.reset_p11_a_dev import _private_create, validate_items
 from seahaze.reset.checks import norm
@@ -18,6 +18,26 @@ from seahaze.reset.design import p7_design_valid
 def read_rows(path):
     with path.open(encoding="utf-8") as handle:
         return [json.loads(line) for line in handle if line.strip()]
+
+
+def recover_scores(items, responses, stored, clues):
+    by_id = {str(item["item_id"]): item for item in items}
+    saved = {(str(row["item_id"]), row["condition"]): row for row in stored}
+    if len(saved) != len(stored):
+        raise ValueError("duplicate saved scores")
+    output, seen = [], set()
+    for response in responses:
+        key = (str(response["item_id"]), response["condition"])
+        if key in seen or key not in saved or key[0] not in by_id:
+            raise ValueError("saved response and score coverage mismatch")
+        seen.add(key)
+        row = _score(by_id[key[0]], response, clues)
+        if any(row[field] != saved[key][field] for field in ("valid", "raw_correct", "gated_correct")):
+            raise ValueError("recomputed score disagrees with saved score")
+        output.append(row)
+    if seen != set(saved):
+        raise ValueError("saved response and score coverage mismatch")
+    return output
 
 
 def report(items, rows):
@@ -61,9 +81,15 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--items", type=Path, required=True)
     parser.add_argument("--scored", type=Path, action="append", required=True)
+    parser.add_argument("--responses", type=Path, action="append", required=True)
+    parser.add_argument("--phrase-table", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    result = report(read_rows(args.items), [row for path in args.scored for row in read_rows(path)])
+    items = read_rows(args.items)
+    responses = [row for path in args.responses for row in read_rows(path)]
+    stored = [row for path in args.scored for row in read_rows(path)]
+    clues = _clue_phrases(json.loads(args.phrase_table.read_text(encoding="utf-8")))
+    result = report(items, recover_scores(items, responses, stored, clues))
     _private_create(args.out, result)
     print(json.dumps({key: value for key, value in result.items() if key != "tables"}), flush=True)
 

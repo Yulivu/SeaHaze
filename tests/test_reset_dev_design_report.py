@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.reset_dev_design_report import report
+from scripts.reset_dev_design_report import recover_scores, report
 from scripts.reset_p4_report import CONDITIONS
 
 
@@ -24,3 +24,15 @@ def test_dev_matrix_filter_and_malformed_prefix_are_separate():
     assert result["tables"]["design_valid_without_malformed_prefix"]["all"]["none"]["lva"] == 1
     with pytest.raises(ValueError, match="incomplete"):
         report(items, rows[:-1])
+
+
+def test_saved_raw_rescore_must_agree_with_existing_gate():
+    item = {"item_id": "a", "base_id": "a", "reset_type": "T3", "operation": "revise",
+            "ambiguity": "L0", "setting": {"setting_id": "s", "reset_type": "T3", "operation": "revise",
+            "ambiguity": "L0", "check_kind": "start", "old_value": "old", "new_value": "new"},
+            "messages": [{"role": "system", "content": "synthetic"}]}
+    response = {"item_id": "a", "condition": "none", "reply_private": "new reply"}
+    stored = {"item_id": "a", "condition": "none", "valid": True, "raw_correct": True, "gated_correct": True}
+    assert recover_scores([item], [response], [stored], [])[0]["old_match"] is False
+    with pytest.raises(ValueError, match="disagrees"):
+        recover_scores([item], [response], [{**stored, "gated_correct": False}], [])
