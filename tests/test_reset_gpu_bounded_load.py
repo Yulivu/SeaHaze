@@ -11,6 +11,9 @@ def test_capacity_requires_headroom_and_no_other_process():
     assert not load.safe_capacity(80, 100, 1)
     assert not load.safe_capacity(0, 0, 0)
     assert not load.safe_capacity(19, 100, 0, min_free=0.20)
+    assert load.capacity_for_mode(20, 100, 1, allow_shared=True, min_free=0.20)
+    assert not load.capacity_for_mode(14, 100, 1, allow_shared=True)
+    assert not load.capacity_for_mode(90, 100, 1)
 
 
 def test_until_handoff_has_no_deadline():
