@@ -37,9 +37,9 @@ def eligible_items(items, tokenizer, prepare):
 
 
 def run(args):
-    if (os.environ.get("CUDA_VISIBLE_DEVICES") != "0" or os.getpid() != os.getpgrp()
+    if (os.environ.get("CUDA_VISIBLE_DEVICES") != args.gpu or os.getpid() != os.getpgrp()
             or os.getpid() != os.getsid(0) or os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1"):
-        raise RuntimeError("given-position worker needs its own authorized GPU0 session")
+        raise RuntimeError("given-position worker needs its own authorized GPU session")
     os.umask(0o077)
     raw = args.items.read_bytes()
     items = [json.loads(line) for line in raw.splitlines() if line.strip()]
@@ -81,11 +81,11 @@ def run(args):
         })
     p13.CONDITIONS = given.CONDITIONS
     p13.Backend = lambda model: given.GivenBackend(model, calibration_dir=args.out)
-    guard = MemoryGuard("0")
+    guard = MemoryGuard(args.gpu)
     guard.thread.start()
     try:
         return p13.run(SimpleNamespace(
-            execute=True, physical_gpu="0", model=args.model, model_revision=args.model.name,
+            execute=True, physical_gpu=args.gpu, model=args.model, model_revision=args.model.name,
             items=chosen_path, out=args.out / "run", expected_total=len(selected), expected_changed=len(selected),
             seed=20261212, run_id="dev3-given-eight", code_commit=args.code_commit,
         ))
@@ -97,6 +97,7 @@ def main():
     parser = argparse.ArgumentParser()
     for name in ("items", "model", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--gpu", choices=("0", "1"), default="0")
     parser.add_argument("--code-commit", required=True)
     run(parser.parse_args())
 

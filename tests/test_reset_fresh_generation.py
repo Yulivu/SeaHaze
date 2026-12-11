@@ -30,6 +30,26 @@ class LocalFake(VLLMTextProvider):
         return [self.response for _ in jobs]
 
 
+def test_retry_temperature_is_forwarded_to_local_generator():
+    class SampledFake(LocalFake):
+        def generate(self, jobs, *, max_new_tokens, seed, temperature):
+            self.calls.append((max_new_tokens, seed, temperature))
+            return [self.response for _ in jobs]
+
+    provider = SampledFake()
+    results = generate_fresh_event_results([event()], provider=provider, seed=17, temperature=0.7)
+    assert results["s0"]["success"] is True
+    assert provider.calls == [(64, 17, 0.7)]
+
+
+def test_l0_retry_variants_change_only_the_failed_update():
+    e = event(ambiguity=Ambiguity.L0)
+    first = generate_fresh_event_results([e], seed=1, l0_variant=1)["s0"]
+    second = generate_fresh_event_results([e], seed=2, l0_variant=2)["s0"]
+    assert first["success"] and second["success"]
+    assert first["text_private"] != second["text_private"]
+
+
 def test_model_event_runs_once_without_a_history_and_can_then_be_assembled():
     e, provider = event(), LocalFake()
     results = generate_fresh_event_results([e], provider=provider, seed=10)

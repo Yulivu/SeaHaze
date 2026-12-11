@@ -149,8 +149,8 @@ def smoke(backend, check_gpu):
 def run(args):
     if not args.execute or os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1":
         raise RuntimeError("P13 local model execution not authorized")
-    if args.physical_gpu != "0" or os.environ.get("CUDA_VISIBLE_DEVICES") != "0":
-        raise RuntimeError("P13 changed generation requires physical GPU0")
+    if args.physical_gpu not in {"0", "1"} or os.environ.get("CUDA_VISIBLE_DEVICES") != args.physical_gpu:
+        raise RuntimeError("P13 changed generation requires its selected physical GPU")
     if args.model.name != args.model_revision:
         raise ValueError("P13 model revision mismatch")
     raw = args.items.read_bytes()
@@ -209,7 +209,7 @@ def main():
         parser.add_argument(f"--{name}", type=Path, required=True)
     for name in ("run-id", "code-commit", "model-revision"):
         parser.add_argument(f"--{name}", required=True)
-    parser.add_argument("--physical-gpu", choices=("0",), required=True)
+    parser.add_argument("--physical-gpu", choices=("0", "1"), required=True)
     parser.add_argument("--expected-total", type=int, default=395)
     parser.add_argument("--expected-changed", type=int, default=146)
     parser.add_argument("--seed", type=int, default=20261209)

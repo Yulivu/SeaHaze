@@ -64,8 +64,11 @@ class VLLMTextProvider:
         *,
         max_new_tokens: int = 64,
         seed: int | None = None,
+        temperature: float = 0,
     ) -> list[APIResult]:
-        kwargs = {"temperature": 0, "max_tokens": max_new_tokens}
+        if not 0 <= temperature <= 2:
+            raise ValueError("generation temperature must be between 0 and 2")
+        kwargs = {"temperature": temperature, "max_tokens": max_new_tokens}
         if seed is not None:
             kwargs["seed"] = seed
         params = self.SamplingParams(**kwargs)

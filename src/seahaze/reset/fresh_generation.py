@@ -13,9 +13,10 @@ from seahaze.reset.types import Ambiguity
 from seahaze.reset.updates import update_prompt
 
 
-def generate_fresh_event_results(events, *, provider=None, seed):
+def generate_fresh_event_results(events, *, provider=None, seed, temperature=0, l0_variant=0):
     """Generate at most once per model-backed event, returning private results."""
-    if not isinstance(events, list) or not events or type(seed) is not int:
+    if (not isinstance(events, list) or not events or type(seed) is not int
+            or type(l0_variant) is not int or not 0 <= l0_variant <= 10):
         raise ValueError("fresh generation requires events and an integer seed")
     for event in events:
         _validate_event(event)
@@ -34,6 +35,11 @@ def generate_fresh_event_results(events, *, provider=None, seed):
         if event.operation not in _CHANGED or event.ambiguity != Ambiguity.L0:
             continue
         text = event.metadata.get("l0_update_text") if isinstance(event.metadata, dict) else None
+        if l0_variant and isinstance(text, str):
+            prefixes = ("To clarify: ", "Please note: ", "For clarity: ", "As a reminder: ",
+                        "Let me be clear: ", "A quick clarification: ", "Please understand: ",
+                        "For the record: ", "To be clear: ", "One clarification: ")
+            text = prefixes[l0_variant - 1] + text
         candidate = {"success": True, "source": "deterministic_l0", "text_private": text}
         try:
             _resolved_update(event, candidate)
@@ -49,7 +55,10 @@ def generate_fresh_event_results(events, *, provider=None, seed):
                        "ambiguity": event.ambiguity.value, "old_value": event.old_value,
                        "new_value": event.new_value}
             jobs.append({"item_id": event.setting_id, "messages": update_prompt({"setting": setting})})
-        completions = provider.generate(jobs, max_new_tokens=64, seed=seed)
+        kwargs = {"max_new_tokens": 64, "seed": seed}
+        if temperature:
+            kwargs["temperature"] = temperature
+        completions = provider.generate(jobs, **kwargs)
         if len(completions) != len(jobs):
             raise ValueError("fresh generation result coverage mismatch")
         for event, completion in zip(model_events, completions, strict=True):
