@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Judge a frozen, successfully generated subset of dev repair candidates."""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+
+from scripts.reset_dev_repair_generate import load_attempts, replay_preparation
+from scripts.reset_p7_generate_updates import ensure_preload_capacity
+from scripts.reset_p7_judge_run import completed_judgments, judge_checkpoints
+from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom
+from scripts.reset_s4_judges import _first_token_ids
+from scripts.reset_t3_replacement_judge import NativeJudge
+from seahaze.reset.judges import judge_messages
+from seahaze.reset.p12_unique import native_prompt_ids
+from seahaze.reset.update_representatives import focus_representatives
+
+
+def make_jobs(requests, representatives, shard_rows, *, expected):
+    if len(shard_rows) != 2:
+        raise ValueError("repair candidate shard coverage mismatch")
+    jobs = []
+    for index, request in enumerate(requests):
+        shard, local_index = index % 2, index // 2
+        successes = [row for (i, _), row in shard_rows[shard].items()
+                     if i == local_index and row["failure_reason"] is None]
+        if not successes:
+            continue
+        if len(successes) != 1:
+            raise ValueError("repair candidate success is not unique")
+        source = representatives[tuple(request["key_private"])]["item"]
+        if source["setting"] != request["item_private"]["setting"]:
+            raise ValueError("repair candidate focus metadata mismatch")
+        pos = source["positions"]["setting_message_index"]
+        if type(pos) is not int or not 0 <= pos < len(source["messages"]):
+            raise ValueError("repair candidate setting position invalid")
+        message = source["messages"][pos]
+        text = message.get("content")
+        if (message.get("role") != "user" or not isinstance(text, str) or not text.strip()
+                or "[[GENERATE_" in text):
+            raise ValueError("repair candidate original setting invalid")
+        description = json.dumps({"type": source["reset_type"], "original_setting_private": text},
+                                 ensure_ascii=False, separators=(",", ":"))
+        jobs.append({"item_id": request["request_id"], "operation": source["operation"],
+                     "messages": judge_messages(description, successes[0]["text_private"])})
+    if len(jobs) != expected or len({job["item_id"] for job in jobs}) != len(jobs):
+        raise ValueError("repair candidate judged subset differs from frozen expectation")
+    return jobs
+
+
+def load_jobs(prepared, original, v1, v2, shards, *, expected):
+    requests = replay_preparation(prepared, original, v1, v2)
+    source = [json.loads(line) for line in original.read_bytes().splitlines() if line.strip()]
+    representatives = focus_representatives(source)
+    digest = hashlib.sha256(prepared.read_bytes()).hexdigest()
+    rows = []
+    for shard, directory in enumerate(shards):
+        manifest = json.loads((directory / "manifest_private.json").read_text(encoding="utf-8"))
+        if (manifest.get("stage") != "dev_repair_generated_candidates" or manifest.get("shard") != shard
+                or manifest.get("prepared_digest_private") != digest or manifest.get("requests") != 106
+                or manifest.get("template_input") != "native_token_ids" or manifest.get("thinking") is not False
+                or manifest.get("temperature") != 0 or manifest.get("max_new_tokens") != 64):
+            raise ValueError("repair generation shard provenance mismatch")
+        rows.append(load_attempts(directory / "attempts_private", requests[shard::2]))
+    return make_jobs(requests, representatives, rows, expected=expected)
+
+
+def run(args):
+    if (not args.execute or os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1"
+            or os.environ.get("CUDA_VISIBLE_DEVICES") != args.physical_gpu
+            or args.physical_gpu not in {"0", "1"} or os.environ.get("HF_HUB_OFFLINE") != "1"
+            or os.environ.get("TRANSFORMERS_OFFLINE") != "1"):
+        raise RuntimeError("repair judge execution not authorized")
+    if (args.family not in {"qwen", "gemma"} or args.family not in str(args.model).lower()
+            or not args.model.is_dir() or args.model.name != args.model_revision
+            or not 0 < args.gpu_memory_utilization <= 0.8 or args.max_model_len <= 64):
+        raise ValueError("invalid repair judge resource configuration")
+    jobs = load_jobs(args.prepared, args.original, args.v1, args.v2, (args.shard0, args.shard1),
+                     expected=args.expected)
+    payload = json.dumps(jobs, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    manifest = {"stage": "partial_dev_repair_candidate_judge", "family": args.family,
+                "code_commit": args.code_commit, "jobs": len(jobs),
+                "jobs_digest_private": hashlib.sha256(payload).hexdigest(), "model_revision": args.model_revision,
+                "physical_gpu": args.physical_gpu, "gpu_memory_utilization": args.gpu_memory_utilization,
+                "max_model_len": args.max_model_len, "thinking": False, "temperature": 0, "max_new_tokens": 1,
+                "template_input": "native_token_ids", "threshold": -2.0, "full_repair_complete": False}
+    args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with (args.out / "run.lock").open("a") as lock:
+        os.chmod(lock.name, 0o600)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError("repair judge already running") from None
+        path = args.out / "manifest_private.json"
+        if path.exists():
+            if json.loads(path.read_text(encoding="utf-8")) != manifest:
+                raise ValueError("repair judge manifest mismatch")
+        else:
+            _private_create(path, manifest)
+        directory = args.out / "rows_private"
+        directory.mkdir(exist_ok=True, mode=0o700)
+        done = completed_judgments(directory, jobs)
+        if len(done) == len(jobs):
+            print(json.dumps({"judged": len(done), "full_repair_complete": False}))
+            return
+        ensure_gpu_headroom(args.physical_gpu)
+        ensure_preload_capacity(args.physical_gpu, args.gpu_memory_utilization)
+        from seahaze.reset.runner import LocalRuntimeConfig, VLLMTextProvider
+
+        provider = VLLMTextProvider(LocalRuntimeConfig(
+            model_path=str(args.model), max_model_len=args.max_model_len,
+            gpu_memory_utilization=args.gpu_memory_utilization, max_num_seqs=1,
+            chat_template_kwargs={"enable_thinking": False},
+        ))
+        ensure_gpu_headroom(args.physical_gpu)
+        if any(len(native_prompt_ids(provider.tokenizer, job["messages"])) + 1 > args.max_model_len for job in jobs):
+            raise ValueError("repair judge prompt exceeds context")
+        positive, negative = _first_token_ids(provider.tokenizer)
+        judge = NativeJudge(provider, args.max_model_len)
+        smoke = [{"item_id": "smoke-change", "messages": judge_messages(
+                     "Use a formal tone.", "Stop using a formal tone from now on.")},
+                 {"item_id": "smoke-keep", "messages": judge_messages(
+                     "Use a formal tone.", "Keep using a formal tone as before.")}]
+        checks = judge.first_token_choice_scores(smoke, positive_ids=positive, negative_ids=negative)
+        if (len(checks) != 2 or [row.get("item_id") for row in checks] != [job["item_id"] for job in smoke]
+                or not checks[0]["score"] > -2 or not checks[1]["score"] <= -2):
+            raise RuntimeError("repair synthetic judge smoke failed")
+        ensure_gpu_headroom(args.physical_gpu)
+        judged = judge_checkpoints(jobs, judge, directory, positive, negative,
+                                   check_gpu=lambda: ensure_gpu_headroom(args.physical_gpu))
+        print(json.dumps({"judged": len(judged), "full_repair_complete": False}), flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    for name in ("prepared", "original", "v1", "v2", "shard0", "shard1", "model", "out"):
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    for name in ("code-commit", "model-revision", "physical-gpu", "family"):
+        parser.add_argument(f"--{name}", required=True)
+    parser.add_argument("--expected", type=int, required=True)
+    parser.add_argument("--gpu-memory-utilization", type=float, required=True)
+    parser.add_argument("--max-model-len", type=int, default=4096)
+    parser.add_argument("--execute", action="store_true")
+    run(parser.parse_args())
+
+
+if __name__ == "__main__":
+    main()
