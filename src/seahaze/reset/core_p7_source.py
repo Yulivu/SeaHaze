@@ -43,19 +43,22 @@ def restore_base_messages(item: dict) -> list[dict]:
     return restored
 
 
-def recover_sources(items: list[dict], *, dev_base_ids: set[str], reserved_base_ids: set[str]) -> list[dict]:
+def recover_sources(items, *, dev_base_ids: set[str], reserved_base_ids: set[str]) -> list[dict]:
     """Verify non-overlap first, then recover one consistent base per dialogue."""
-    if not items or not dev_base_ids or len(reserved_base_ids) != 300:
-        raise ValueError("missing source, dev or reserved identifiers")
-    source_ids = {str(item["base_id"]) for item in items}
-    if (source_ids | dev_base_ids) & reserved_base_ids or source_ids & dev_base_ids:
+    if not dev_base_ids or len(reserved_base_ids) != 300:
+        raise ValueError("missing dev or reserved identifiers")
+    if dev_base_ids & reserved_base_ids:
         raise ValueError("source, dev and reserved dialogue IDs overlap")
     by_base = {}
     for item in items:
         base_id = str(item["base_id"])
+        if base_id in reserved_base_ids or base_id in dev_base_ids:
+            raise ValueError("source, dev and reserved dialogue IDs overlap")
         messages = restore_base_messages(item)
         value = {"base_id": base_id, "history_tokens": item["history_tokens"], "messages": messages}
         if base_id in by_base and by_base[base_id] != value:
             raise ValueError("F2 source reconstructs to inconsistent base histories")
         by_base[base_id] = value
+    if not by_base:
+        raise ValueError("missing source identifiers")
     return [by_base[base_id] for base_id in sorted(by_base)]

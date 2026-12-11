@@ -106,3 +106,21 @@ def test_p7_twins_record_their_actual_event_ambiguity():
         event = next(entry for entry in item["p7_history_settings"] if entry["setting_id"] == focus)
         assert event["ambiguity"] == "L0"
         assert rewrite_p7_history(item)["p7_history_version"] == "v2"
+
+
+def test_p7_deficit_weighting_prioritizes_legal_cells_without_changing_p5():
+    rng = random.Random(71)
+    weights = {("T3", "revise"): 5, ("T3", "keep"): 0, ("T3", "mention"): 0, ("T3", "revoke"): 0}
+    for _ in range(30):
+        assert sample_operations(rng, 1, reset_types=[ResetType.T3], cell_weights=weights) == [Operation.REVISE]
+    with pytest.raises(ValueError, match="require P7"):
+        sample_operations(rng, 1, cell_weights=weights)
+    table = load_phrase_table(Path("data/reset/phrase_table_draft_v1.json"))
+    messages = [{"role": "system", "content": "role"}, {"role": "user", "content": "hello"},
+                {"role": "assistant", "content": "hello"}]
+    for seed in range(20):
+        items = build_probe_items(base_id="weighted", messages=messages, history_tokens=8000,
+                                  phrase_table=table, seed=seed, twin_fraction=0, p7_design=True,
+                                  p7_cell_weights=weights)
+        if items[0]["r_count"] == 1:
+            assert items[0]["reset_type"] == "T3" and items[0]["operation"] == "revise"

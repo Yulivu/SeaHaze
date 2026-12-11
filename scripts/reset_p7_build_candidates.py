@@ -7,17 +7,21 @@ required. No reserved dialogue content is accepted by this module.
 
 from __future__ import annotations
 
+from collections import Counter
+
 from scripts.reset_p7_core_helpers import augment_history_items_p7
 from seahaze.reset.core_p7_source import recover_sources
+from seahaze.reset.design import P7_ALLOWED_OPERATIONS
 from seahaze.reset.items import build_probe_items
 
 
 def build_candidates(f2_items, *, dev_base_ids, reserved_base_ids, phrase_table, seed=20261210,
-                     histories_per_dialogue=3, probes_per_setting=3, twin_fraction=0.3):
-    if not 1 <= histories_per_dialogue <= 5 or not 0 <= twin_fraction <= 1:
+                     histories_per_dialogue=3, probes_per_setting=3, twin_fraction=0.3, per_cell=250):
+    if not 1 <= histories_per_dialogue <= 5 or not 0 <= twin_fraction <= 1 or per_cell < 1:
         raise ValueError("invalid P7 history or twin allocation")
     sources = recover_sources(f2_items, dev_base_ids=dev_base_ids, reserved_base_ids=reserved_base_ids)
     output = []
+    counts = Counter()
     dropped_twins = 0
     for source in sources:
         count = 0
@@ -27,6 +31,8 @@ def build_candidates(f2_items, *, dev_base_ids, reserved_base_ids, phrase_table,
             candidates = build_probe_items(
                 base_id=history_id, messages=source["messages"], history_tokens=source["history_tokens"],
                 phrase_table=phrase_table, seed=seed + history_index, twin_fraction=twin_fraction, p7_design=True,
+                p7_cell_weights={(kind, op): max(0, per_cell - counts[(kind, op)])
+                                 for kind, operations in P7_ALLOWED_OPERATIONS.items() for op in operations},
             )
             twins = [item for item in candidates if item.get("twin_of")]
             future_primary = histories_per_dialogue - history_index - 1
@@ -51,7 +57,11 @@ def build_candidates(f2_items, *, dev_base_ids, reserved_base_ids, phrase_table,
                 chosen, probes_per_setting=probes_per_setting, minimum_probes=1, seed=seed + history_index,
             )
             output.extend(augmented)
+            counts.update((item["reset_type"], item["operation"]) for item in augmented)
         if count > 5:
             raise ValueError("P7 dialogue exceeded the five-history limit")
+    shortfalls = {f"{kind}:{op}": max(0, per_cell - counts[(kind, op)])
+                  for kind, operations in P7_ALLOWED_OPERATIONS.items() for op in operations
+                  if counts[(kind, op)] < per_cell}
     return output, {"source_dialogues": len(sources), "candidate_items": len(output),
-                    "twins_excluded_by_history_limit": dropped_twins}
+                    "candidate_shortfalls": shortfalls, "twins_excluded_by_history_limit": dropped_twins}

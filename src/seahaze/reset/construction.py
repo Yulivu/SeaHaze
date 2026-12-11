@@ -57,6 +57,7 @@ def sample_r_count(rng: random.Random) -> int:
 
 def sample_operations(
     rng: random.Random, count: int, *, reset_types: list[ResetType] | None = None,
+    cell_weights: dict[tuple[str, str], float] | None = None,
 ) -> list[Operation]:
     if count < 1:
         raise ValueError("count must be positive")
@@ -69,10 +70,16 @@ def sample_operations(
             candidates = [operation for operation in OPERATIONS if operation.value in allowed]
             if not candidates:
                 raise ValueError("reset type has no legal P7 standing operations")
-            operations.append(rng.choice(candidates))
+            weights = [max(0.0, float(cell_weights.get((reset_type.value, op.value), 0))) for op in candidates] if (
+                cell_weights is not None
+            ) else []
+            choice = rng.choices(candidates, weights=weights, k=1)[0] if sum(weights) else rng.choice(candidates)
+            operations.append(choice)
         if count > 1 and Operation.KEEP not in operations:
             operations[rng.randrange(count)] = Operation.KEEP
         return operations
+    if cell_weights is not None:
+        raise ValueError("cell weights require P7 reset types")
     if count == 1:
         return [rng.choice(OPERATIONS)]
     operations = [rng.choice(OPERATIONS) for _ in range(count)]

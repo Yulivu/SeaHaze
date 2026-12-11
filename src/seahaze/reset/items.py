@@ -181,11 +181,17 @@ def build_probe_items(
     twin_fraction: float = 0.3,
     type_weights: dict[str, float] | None = None,
     p7_design: bool = False,
+    p7_cell_weights: dict[tuple[str, str], float] | None = None,
 ) -> list[dict[str, Any]]:
     rng = random.Random(f"{seed}:{base_id}")
+    if p7_cell_weights is not None and (not p7_design or type_weights is not None):
+        raise ValueError("P7 cell weights require P7 design without separate type weights")
+    if p7_cell_weights is not None:
+        type_weights = {kind: sum(max(0.0, float(p7_cell_weights.get((kind, op), 0))) for op in operations)
+                        for kind, operations in P7_ALLOWED_OPERATIONS.items()}
     r_count = sample_r_count(rng)
     types = _sample_p7_types(rng, r_count, type_weights) if p7_design else _sample_types(rng, r_count, type_weights)
-    operations = sample_operations(rng, r_count, reset_types=types if p7_design else None)
+    operations = sample_operations(rng, r_count, reset_types=types if p7_design else None, cell_weights=p7_cell_weights)
     positions = sample_positions(rng, r_count)
     events = []
     typed_values = []
