@@ -13,6 +13,7 @@ from scripts.reset_p4_report import CONDITIONS, SUBSETS
 from scripts.reset_p11_a_dev import _private_create, validate_items
 from seahaze.reset.checks import norm
 from seahaze.reset.design import p7_design_valid
+from seahaze.reset.revision_values import revision_value_status
 
 
 def read_rows(path):
@@ -63,12 +64,16 @@ def report(items, rows):
             new = norm(str(item["setting"].get("new_value") or ""))
             if not old or not new or old.startswith(new) or new.startswith(old):
                 bad_prefix_ids.add(str(item["item_id"]))
+    revision_status = Counter(revision_value_status(item) for item in items if p7_design_valid(item))
     output = {"total_items": len(items), "design_valid_items": sum(p7_design_valid(item) for item in items),
               "design_excluded_counts": dict(sorted(excluded.items())),
-              "malformed_prefix_revision_items": len(bad_prefix_ids), "tables": {}}
+              "malformed_prefix_revision_items": len(bad_prefix_ids),
+              "design_valid_revision_status": dict(sorted(revision_status.items())), "tables": {}}
     for name, include in (("design_valid", lambda item: p7_design_valid(item)),
                           ("design_valid_without_malformed_prefix", lambda item: p7_design_valid(item)
-                           and str(item["item_id"]) not in bad_prefix_ids)):
+                           and str(item["item_id"]) not in bad_prefix_ids),
+                          ("design_valid_without_same_or_unknown_revision", lambda item: p7_design_valid(item)
+                           and revision_value_status(item) in {"not_applicable", "different"})):
         kept = [row for (item_id, _), row in keyed.items() if include(by_id[item_id])]
         tables = {}
         for subset, predicate in SUBSETS.items():
