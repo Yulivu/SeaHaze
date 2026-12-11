@@ -50,6 +50,8 @@ def test_noop_copy_and_p12_filter(monkeypatch):
     scored = report.score_rows(items, rows, masks, Tokenizer(), [])
     tables = report.tables(scored["prefix_64"], draws=10)
     assert tables["all"]["conditions"]["none"]["n"] == 1
+    assert tables["all"]["conditions"]["none"]["lengths"]["mean_scored_tokens"] == 1
+    assert tables["all"]["conditions"]["none"]["lengths"]["repeated_degenerate"] == 0
     assert tables["all"]["paired"]["v4-given minus none"]["keep"]["items"] == 1
     rows[(0, "v4-given")]["output_token_ids_private"] = [66]
     rows[(0, "v4-given")]["reply_private"] = "B"

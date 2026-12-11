@@ -7,12 +7,14 @@ import argparse
 import hashlib
 import json
 import random
+import statistics
 from pathlib import Path
 
 from scripts.reset_p2_metrics import _clue_phrases, _score
 from scripts.reset_p4_report import SUBSETS
 from scripts.reset_p7_eight_main import CONDITIONS, MAX_NEW, load_rows, select_items
 from scripts.reset_p11_a_dev import _private_create
+from seahaze.reset.checks import validity_details
 from seahaze.reset.metrics import paired_by_base
 from seahaze.reset.p7_reporting import metric_intervals
 
@@ -41,9 +43,11 @@ def score_rows(items, rows, masks, tokenizer, clues):
             for label, text in (("full_256", reply),
                                 ("prefix_64", tokenizer.decode(ids[:64], skip_special_tokens=True))):
                 scored = _score(item, {"condition": condition, "reply_private": text}, clues)
+                reason = validity_details(text)["reason"]
                 scored.update(design_valid=1, target_unique=mask["target_unique"],
                               generated_tokens=len(ids), scored_tokens=min(len(ids), 64) if label == "prefix_64"
-                              else len(ids), hit_256_cap=len(ids) == MAX_NEW)
+                              else len(ids), hit_256_cap=len(ids) == MAX_NEW,
+                              repeat_degenerate=reason in {"repeated_trigram", "dominant_word"})
                 result[label].append(scored)
     return result
 
@@ -55,8 +59,20 @@ def tables(scored, *, draws):
     result = {}
     for subset, predicate in SUBSETS.items():
         rows = [row for row in selected if predicate(row)]
-        metrics = {condition: metric_intervals([row for row in rows if row["condition"] == condition], draws=draws)
-                   for condition in CONDITIONS}
+        metrics = {}
+        for condition in CONDITIONS:
+            condition_rows = [row for row in rows if row["condition"] == condition]
+            metric = metric_intervals(condition_rows, draws=draws)
+            if metric:
+                metric["lengths"] = {"n": len(condition_rows),
+                                     "mean_generated_tokens": statistics.fmean(r["generated_tokens"]
+                                                                               for r in condition_rows),
+                                     "mean_scored_tokens": statistics.fmean(r["scored_tokens"] for r in condition_rows),
+                                     "median_scored_tokens": statistics.median(r["scored_tokens"]
+                                                                               for r in condition_rows),
+                                     "hit_256_cap": sum(r["hit_256_cap"] for r in condition_rows),
+                                     "repeated_degenerate": sum(r["repeat_degenerate"] for r in condition_rows)}
+            metrics[condition] = metric
         pairs = {}
         for left, right in PAIRS:
             def compare(values, metric="gated_correct", *, _left=left, _right=right):
