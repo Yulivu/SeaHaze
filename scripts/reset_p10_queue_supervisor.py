@@ -70,16 +70,25 @@ def parse_exit(line: str) -> tuple[str, int]:
     return match.group(1), int(match.group(2))
 
 
+def failure_counts(events_path: Path) -> Counter:
+    """Honor explicit, append-only retry resets after a diagnosed repair."""
+    failures = Counter()
+    for line in read_nonempty(events_path):
+        event = json.loads(line)
+        key = (event.get("stage"), event.get("error_class"))
+        if event.get("event") == "failure":
+            failures[key] += 1
+        elif event.get("event") == "failure_budget_reset":
+            failures.pop(key, None)
+    return failures
+
+
 def supervise(out: Path, until: datetime) -> str:
     pipeline = out / "pipeline.sh"
     pids_path = out / "pipeline_pids.log"
     exits_path = out / "pipeline_exits.log"
     events_path = out / "queue_supervisor_events.jsonl"
-    failures = Counter()
-    for line in read_nonempty(events_path):
-        event = json.loads(line)
-        if event.get("event") == "failure":
-            failures[(event["stage"], event["error_class"])] += 1
+    failures = failure_counts(events_path)
     append_event(events_path, event="supervisor_started", until=until.isoformat())
     while datetime.now(timezone.utc) < until:
         if (out / "metrics.json").exists():

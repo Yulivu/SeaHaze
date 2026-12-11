@@ -12,3 +12,10 @@
 - The pipeline and hourly heartbeat are stopped under the three-error rule.
   The parsing fix is covered by synthetic CPU tests; the stopped capture has
   not been restarted.
+
+## Authorized continuation
+
+- The user subsequently authorized continuation after repair.
+- A CPU span preflight passed all 356 remaining core and all 336 dev histories.
+- Previously captured rows and failure logs remain unchanged. The retry budget
+  is reset only for the repaired core parsing error and is recorded append-only.

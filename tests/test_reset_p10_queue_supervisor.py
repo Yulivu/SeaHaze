@@ -6,7 +6,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from scripts.reset_p10_queue_supervisor import last_failure, parse_exit, supervise, wait_for_pid
+from scripts.reset_p10_queue_supervisor import (
+    failure_counts,
+    last_failure,
+    parse_exit,
+    supervise,
+    wait_for_pid,
+)
 
 
 def test_last_failure_ignores_previous_attempt_and_detects_oom():
@@ -60,6 +66,21 @@ def test_out_of_memory_stops_without_retry(tmp_path):
     until = datetime.now(timezone.utc) + timedelta(minutes=1)
     assert supervise(tmp_path, until) == "retry_stopped"
     assert (tmp_path / "pipeline_pids.log").read_text() == "999999999\n"
+
+
+def test_repair_resets_only_the_specific_failure_budget(tmp_path):
+    path = tmp_path / "events.jsonl"
+    events = [
+        {"event": "failure", "stage": "core", "error_class": "ValueError"},
+        {"event": "failure", "stage": "dev", "error_class": "ValueError"},
+        {"event": "failure_budget_reset", "stage": "core", "error_class": "ValueError"},
+        {"event": "failure", "stage": "core", "error_class": "ValueError"},
+    ]
+    path.write_text("".join(json.dumps(event) + "\n" for event in events))
+    result = failure_counts(path)
+    assert result[("core", "ValueError")] == 1
+    assert result[("dev", "ValueError")] == 1
+    assert len(path.read_text().splitlines()) == 4
 
 
 @pytest.mark.skipif(not hasattr(os, "pidfd_open"), reason="Linux pidfd required")
