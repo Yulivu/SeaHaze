@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from scripts.reset_fresh_source_preflight import inspect_sources
 from seahaze.reset.fresh_source import load_fresh_dev3_sources
 
 
@@ -66,3 +67,11 @@ def test_invalid_turn_type_is_rejected_not_silently_changed(tmp_path):
     manifest_path.write_text(json.dumps(manifest))
     sources, rejected = load_fresh_dev3_sources(source_path=source, id_path=ids, selected_ids=["pippa|000000"])
     assert sources == {} and rejected == {"pippa|000000": "invalid_or_unresolved_source"}
+
+
+def test_preflight_returns_counts_not_private_text_or_ids(tmp_path):
+    source, ids = write_fixture(tmp_path)
+    summary = inspect_sources(source_path=source, id_path=ids)
+    assert summary == {"dev3_ids": 3, "source_usable": 2, "source_rejected": 1,
+                       "usable_alternating_turns": 1}
+    assert "pippa|" not in str(summary) and "User text" not in str(summary)
