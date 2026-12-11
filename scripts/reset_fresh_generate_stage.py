@@ -35,7 +35,8 @@ def prepare(plan_dir, ids_path, table_path, audited_table_path, audit_path):
     ids = [json.loads(line) for line in raw_ids.splitlines()]
     audit = json.loads(audit_path.read_bytes())
     table_bytes = table_path.read_bytes()
-    if (ids_path.name != "dev3.jsonl" or ready.get("stage") != "fresh_pilot_plan_only"
+    stage = ready.get("stage")
+    if (ids_path.name != "dev3.jsonl" or stage not in {"fresh_pilot_plan_only", "fresh_replacement_plan_only"}
             or hashlib.sha256(raw_ids).hexdigest() != ready.get("dev3_id_digest_private")
             or audit.get("passed") is not True or audit.get("issue_count") != 0
             or table_bytes != audited_table_path.read_bytes()):
@@ -44,11 +45,15 @@ def prepare(plan_dir, ids_path, table_path, audited_table_path, audit_path):
     legal = {(kind, op) for kind, ops in P7_ALLOWED_OPERATIONS.items() for op in ops}
     cells = Counter((row["reset_type"], row["operation"]) for row in rows)
     sources = [row["source_id"] for row in rows]
-    if (len(rows) != 60 or len(set(sources)) != 60 or not set(sources).issubset(ids)
+    if (not rows or (stage == "fresh_pilot_plan_only" and len(rows) != 60)
+            or (stage == "fresh_replacement_plan_only" and ready.get("primary_items") != len(rows))
+            or len(set(sources)) != len(rows) or not set(sources).issubset(ids)
             or len(set(reserve)) != len(reserve) or not set(reserve).issubset(ids)
-            or not set(sources).isdisjoint(reserve) or set(cells) != legal or min(cells.values()) < 2
-            or {row["pilot_index"] for row in rows} != set(range(60))
-            or len({row["event_seed"] for row in rows}) != 60):
+            or not set(sources).isdisjoint(reserve) or not set(cells).issubset(legal)
+            or (stage == "fresh_pilot_plan_only" and (set(cells) != legal or min(cells.values()) < 2))
+            or len({row["pilot_index"] for row in rows}) != len(rows)
+            or any(type(row["pilot_index"]) is not int or not 0 <= row["pilot_index"] < 60 for row in rows)
+            or len({row["event_seed"] for row in rows}) != len(rows)):
         raise ValueError("fresh plan allocation invalid")
     return prepare_fresh_batch(rows, phrase_table=json.loads(table_bytes))
 
