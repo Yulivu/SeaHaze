@@ -15,8 +15,15 @@ CONDITIONS = ("none", "v4-given", "v-steer-given-action", "CICM-extended-given",
 
 
 class GivenBackend(Backend):
-    def __init__(self, model_path, selection):
+    def __init__(self, model_path, selection=None, *, calibration_dir=None):
         super().__init__(model_path)
+        if selection is None:
+            if calibration_dir is None:
+                self.close()
+                raise ValueError("V-Steer needs an independent calibration")
+            selection = s12_vsteer._discover_heads(
+                self.model, self.tokenizer, self.structure, synthetic_calibration(), calibration_dir, "value",
+            )
         if int(self.structure["num_attention_heads"]) != s29_methods.HEADS_PER_LAYER:
             self.close()
             raise ValueError("CICM head count does not match the implementation")
@@ -66,3 +73,16 @@ class GivenBackend(Backend):
         if hasattr(self, "logit_store"):
             del self.logit_store
         super().finish_item()
+
+
+def synthetic_calibration():
+    """Fixed model-only calibration, independent of all dev or sealed examples."""
+    cases = (("friend", "guest"), ("traveler", "visitor"), ("captain", "partner"))
+    return [{"setting": {"old_value": old},
+             "positions": {"setting_message_index": 1, "update_message_index": 3},
+             "messages": [{"role": "system", "content": "You are a helpful assistant. " * 80},
+                          {"role": "user", "content": f'When I greet you, call me "{old}".'},
+                          {"role": "assistant", "content": "Understood."},
+                          {"role": "user", "content": f'Call me "{new}" instead.'},
+                          {"role": "assistant", "content": "Okay."},
+                          {"role": "user", "content": "Hello!"}]} for old, new in cases]

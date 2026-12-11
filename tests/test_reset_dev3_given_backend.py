@@ -7,6 +7,9 @@ from scripts.reset_p13_backend import Backend
 def test_exact_requested_conditions():
     assert given.CONDITIONS == ("none", "v4-given", "v-steer-given-action", "CICM-extended-given",
                                 "SA-1", "SA-2", "SA-3", "replay-update")
+    calibration = given.synthetic_calibration()
+    assert len(calibration) == 3
+    assert all(len(row["messages"][0]["content"]) > 64 for row in calibration)
 
 
 def test_vsteer_and_cicm_use_same_model_and_given_spans(monkeypatch):
