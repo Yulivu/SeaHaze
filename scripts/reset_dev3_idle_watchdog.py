@@ -27,7 +27,10 @@ def fallback_allowed(root, state, gpu):
         requests, votes = root / "retry" / "requests", root / "retry" / "votes"
         return (requests.is_dir() and votes.is_dir()
                 and not any(not (votes / path.name).exists() for path in requests.glob("*.json")))
-    return stage in {"failed", "complete"}
+    # The shared-idle guard yields as soon as any pre-existing process uses
+    # compute, or a new GPU process appears. Stage changes also stop the load.
+    return stage in {"event_retry", "none_latest", "given_eight", "dual_relevance", "hf_detector",
+                     "failed", "complete"}
 
 
 def stop(process):
@@ -47,6 +50,12 @@ def run(args):
     starts = {0: 0, 1: 0}
     last_launch = {0: float("-inf"), 1: float("-inf")}
     status = args.root / "idle_watchdog_status.json"
+    previous_stage = None
+
+    def terminate(_signum, _frame):
+        raise SystemExit(0)
+
+    previous_handlers = {signum: signal.signal(signum, terminate) for signum in (signal.SIGTERM, signal.SIGINT)}
     try:
         while time.monotonic() - start < args.seconds:
             now = time.monotonic()
@@ -57,13 +66,16 @@ def run(args):
                     raise ValueError("GPU inventory mismatch")
                 allowed = {gpu: fallback_allowed(args.root, state, gpu) for gpu in (0, 1)}
             except (OSError, ValueError, subprocess.SubprocessError):
-                utilization, allowed = {}, {0: False, 1: False}
+                state, utilization, allowed = {}, {}, {0: False, 1: False}
+            stage = state.get("stage")
             for gpu in (0, 1):
                 process = workers[gpu]
+                if stage != previous_stage:
+                    zero_since[gpu] = None
                 if process is not None and process.poll() is not None:
                     workers[gpu] = process = None
                     zero_since[gpu] = None
-                if process is not None and not allowed[gpu]:
+                if process is not None and (not allowed[gpu] or stage != previous_stage):
                     stop(process)
                     workers[gpu] = process = None
                     zero_since[gpu] = None
@@ -86,11 +98,14 @@ def run(args):
                                  "fallback_allowed": allowed, "launches": starts,
                                  "fallback_pids": {gpu: p.pid if p and p.poll() is None else None
                                                    for gpu, p in workers.items()}})
+            previous_stage = stage
             time.sleep(2)
     finally:
         for process in workers.values():
             stop(process)
         save_status(status, {"stage": "stopped", "synthetic_only": True, "launches": starts})
+        for signum, handler in previous_handlers.items():
+            signal.signal(signum, handler)
 
 
 def main():

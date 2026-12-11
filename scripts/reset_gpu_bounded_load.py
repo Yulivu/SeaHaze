@@ -159,6 +159,8 @@ def main():
         while load_should_continue(deadline, bool(args.handoff_file and os.path.exists(args.handoff_file)),
                                    time.monotonic()):
             for _ in range(32 if args.allow_shared_idle else 64 if args.allow_shared_compute else 1024):
+                if guard is not None and guard.stopped.is_set():
+                    break
                 torch.mm(a, b, out=result)
             torch.cuda.synchronize()
             blocks += 1
