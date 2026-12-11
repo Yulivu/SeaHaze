@@ -13,7 +13,7 @@ import re
 from dataclasses import replace
 
 from seahaze.reset.checks import norm, words
-from seahaze.reset.construction import EventPlan, inject_events_with_indices
+from seahaze.reset.construction import EventPlan
 from seahaze.reset.design import is_valid_p7_type_operation
 from seahaze.reset.history_v2 import HistorySetting, rewrite_messages
 from seahaze.reset.invalid_legacy_audit import contains_slot
@@ -92,6 +92,36 @@ def _resolved_update(event, result):
     return text
 
 
+def _inject_at_turn_boundaries(source_messages, events):
+    """Insert resolved event pairs before original user turns, never within one."""
+    roles = [message["role"] for message in source_messages[1:]]
+    if (not roles or roles[0] != "user" or roles[-1] != "assistant"
+            or any(role != ("user" if index % 2 == 0 else "assistant") for index, role in enumerate(roles))):
+        raise ValueError("fresh source does not alternate complete turns")
+    boundaries = [index for index in range(1, len(source_messages))
+                  if source_messages[index]["role"] == "user"] + [len(source_messages)]
+    insertions = {}
+    for order, event in enumerate(events):
+        target = round(len(source_messages) * event.setting_position)
+        start = min(boundaries[:-1], key=lambda index: (abs(index - target), index))
+        insertions.setdefault(start, []).append((order, f"{event.setting_id}:setting", event.setting_text,
+                                                 "Got it. I will follow that setting."))
+        if event.update_text:
+            update_target = round(len(source_messages) * event.update_position)
+            later = [index for index in boundaries if index > start]
+            end = min(later, key=lambda index: (abs(index - update_target), index))
+            insertions.setdefault(end, []).append((order, f"{event.setting_id}:update", event.update_text,
+                                                   "Understood. I will use the latest version."))
+    output, positions = [], {}
+    for index in range(len(source_messages) + 1):
+        for _, key, text, acknowledgment in sorted(insertions.get(index, []), key=lambda entry: entry[0]):
+            positions[key] = len(output)
+            output.extend(({"role": "user", "content": text}, {"role": "assistant", "content": acknowledgment}))
+        if index < len(source_messages):
+            output.append(copy.deepcopy(source_messages[index]))
+    return output, positions
+
+
 def assemble_fresh_history(*, source_messages, events, event_results, probe):
     """Return a fresh history; no placeholder-bearing history is ever built.
 
@@ -115,7 +145,7 @@ def assemble_fresh_history(*, source_messages, events, event_results, probe):
     resolved = [replace(event, update_text=_resolved_update(event, event_results[event.setting_id]))
                 if event.operation in _CHANGED else replace(event) for event in events]
 
-    messages, indices = inject_events_with_indices(source_messages, resolved)
+    messages, indices = _inject_at_turn_boundaries(source_messages, resolved)
     messages.append({"role": "user", "content": probe})
     inserted = set()
     metadata = []

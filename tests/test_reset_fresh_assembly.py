@@ -198,3 +198,29 @@ def test_placeholder_in_source_or_probe_is_never_returned():
     with pytest.raises(ValueError, match="probe"):
         assemble_fresh_history(source_messages=source(), events=[event()], event_results=result(event()),
                                probe="[[GENERATE_BROKEN")
+
+
+def test_multiple_events_preserve_alternating_turns_and_original_order():
+    events = [replace(event("T3", "keep", event_id=f"s{i}"), setting_position=0.1 + i * 0.02)
+              for i in range(8)]
+    original = source()
+    built = assemble_fresh_history(source_messages=original, events=events, event_results={}, probe="Next?")
+    messages = built["messages"]
+    roles = [message["role"] for message in messages[1:]]
+    assert all(role == ("user" if i % 2 == 0 else "assistant") for i, role in enumerate(roles))
+    original_roles = [messages[i]["role"] for i in built["source_message_indices"]]
+    assert original_roles == [message["role"] for message in original]
+    assert [messages[i]["content"] for i in built["source_message_indices"]
+            if messages[i]["role"] != "assistant"] == [message["content"] for message in original
+                                                        if message["role"] != "assistant"]
+
+
+@pytest.mark.parametrize("invalid", [
+    [{"role": "system", "content": "Persona."}, {"role": "assistant", "content": "Starts assistant."}],
+    [{"role": "system", "content": "Persona."}, {"role": "user", "content": "Ends user."}],
+    [{"role": "system", "content": "Persona."}, {"role": "user", "content": "One."},
+     {"role": "user", "content": "Two."}, {"role": "assistant", "content": "Three."}],
+])
+def test_incompatible_source_turns_fail_without_modification(invalid):
+    with pytest.raises(ValueError, match="alternate complete turns"):
+        build(event("T3", "keep"), src=invalid)
