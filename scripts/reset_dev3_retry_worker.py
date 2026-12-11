@@ -10,7 +10,6 @@ import os
 import time
 import uuid
 from collections import Counter
-from dataclasses import asdict
 from pathlib import Path
 
 from scripts.reset_dev3_retry_journal import append, latest
@@ -86,7 +85,9 @@ def checked_item(candidate, state, source, tokenizers):
                    for messages in (assembled["messages"], add_latest_instruction(assembled["messages"]))):
             raise ValueError("actual behavior template differs")
     assignment = {**candidate["assignment"], "source_id": state["source_id"]}
-    row = {"assignment": assignment, "events": [asdict(event) for event in events], "assembled": assembled}
+    # The serialized events contain plain strings.  asdict(EventPlan) retains
+    # Enum instances, and downstream design checks intentionally use str().
+    row = {"assignment": assignment, "events": candidate["events"], "assembled": assembled}
     if not replies_valid(row):
         raise ValueError("reply or truth check failed")
     item = to_item(row)
@@ -242,7 +243,8 @@ def run_qwen(args):
         result = {"stage": "fresh_full_automatic_checks", "accepted": len(items),
                   "added": len(items) - manifest["accepted_items"], "quota_complete": not any(shortfall.values()),
                   "cell_targets": manifest["cell_targets"], "cell_shortfalls": shortfall,
-                  "uniqueness_status": "unknown", "code_commit": manifest["code_commit"]}
+                  "uniqueness_status": "unknown", "code_commit": args.code_commit or manifest["code_commit"],
+                  "initial_retry_code_commit": manifest["code_commit"]}
         atomic_create(args.root / "summary_private.json", result)
         atomic_create(args.root / "qwen_complete.json", {"complete": True})
         print(json.dumps(result), flush=True)
@@ -259,6 +261,7 @@ def main():
     for name in ("source", "ids", "gemma-model"):
         parser.add_argument(f"--{name}", type=Path)
     parser.add_argument("--memory-utilization", type=float, default=0.35)
+    parser.add_argument("--code-commit")
     args = parser.parse_args()
     if not 0 < args.memory_utilization <= 0.5:
         parser.error("invalid memory utilization")

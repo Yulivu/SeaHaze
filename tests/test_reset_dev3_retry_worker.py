@@ -1,3 +1,4 @@
+import json
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
@@ -55,3 +56,23 @@ def test_atomic_create_never_overwrites_an_existing_artifact(tmp_path):
     with pytest.raises(ValueError, match="differs"):
         worker.atomic_create(path, {"version": 2})
     assert path.read_text() == '{"version":1}\n'
+
+
+def test_checked_item_uses_serialized_event_values(monkeypatch):
+    event = EventPlan(setting_id="s0", reset_type=ResetType.T2, operation=Operation.KEEP,
+                      ambiguity=Ambiguity.L0, setting_position=0.2, update_position=0.7,
+                      setting_text='Call me "friend".', old_value="friend", new_value="guest", probe="Next?")
+    raw = json.loads(json.dumps(asdict(event)))
+    candidate = {"events": [raw], "assignment": {"pilot_index": 1, "event_seed": 1,
+                 "source_id": "source", "r_count": 1}, "probe": "Next?"}
+    assembled = {"messages": [{"role": "user", "content": "Hi"}],
+                 "event_positions": [{"setting_message_index": 0, "update_message_index": None}],
+                 "truth_events": [], "probe_message_index": 0}
+    monkeypatch.setattr(worker, "assemble_fresh_history", lambda **kw: assembled)
+    monkeypatch.setattr(worker, "render_checked_fresh_prompt", lambda **kw: None)
+    monkeypatch.setattr(worker, "exact_template", lambda *args: True)
+    monkeypatch.setattr(worker, "add_latest_instruction", lambda messages: messages)
+    monkeypatch.setattr(worker, "replies_valid", lambda row: True)
+    monkeypatch.setattr(worker, "preflight", lambda *args: None)
+    item = worker.checked_item(candidate, {"events": {}, "source_id": "source"}, [], {"qwen": object()})
+    assert item["reset_type"] == "T2" and type(item["reset_type"]) is str

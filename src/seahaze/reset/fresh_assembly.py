@@ -15,7 +15,7 @@ from dataclasses import replace
 from seahaze.reset.checks import norm, words
 from seahaze.reset.construction import EventPlan
 from seahaze.reset.design import is_valid_p7_type_operation
-from seahaze.reset.history_v2 import HistorySetting, rewrite_messages
+from seahaze.reset.history_v2 import HistorySetting, _is_active, rewrite_messages
 from seahaze.reset.invalid_legacy_audit import contains_slot
 from seahaze.reset.types import Ambiguity, Operation, ResetType
 
@@ -127,6 +127,28 @@ def _inject_at_turn_boundaries(source_messages, events):
     return output, positions
 
 
+def _enforce_fresh_word_limits(messages, metadata, source_indices):
+    """Apply the final T6 cap after any T3 prefix, using the scorer's word count."""
+    probe = len(messages) - 1
+    for index in source_indices:
+        message = messages[index]
+        if message["role"] != "assistant":
+            continue
+        limits = [int(setting.old_value) for setting in metadata if setting.reset_type == "T6"
+                  and _is_active(setting, index, probe_index=probe)[0]]
+        if not limits or len(words(message["content"])) <= min(limits):
+            continue
+        text, limit = message["content"], min(limits)
+        lo, hi = 0, len(text)
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if len(words(text[:mid])) <= limit:
+                lo = mid
+            else:
+                hi = mid - 1
+        message["content"] = text[:lo].rstrip()
+
+
 def assemble_fresh_history(*, source_messages, events, event_results, probe):
     """Return a fresh history; no placeholder-bearing history is ever built.
 
@@ -175,6 +197,7 @@ def assemble_fresh_history(*, source_messages, events, event_results, probe):
     for index in inserted:
         if messages[index]["role"] == "assistant":
             rewritten[index] = copy.deepcopy(messages[index])
+    _enforce_fresh_word_limits(rewritten, metadata, source_indices)
     if any(not _clean_text(message["content"]) for message in rewritten):
         raise ValueError("fresh history contains unresolved text")
     positions = [{"setting_id": entry.setting_id, "setting_message_index": entry.setting_index,

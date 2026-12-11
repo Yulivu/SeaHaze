@@ -101,25 +101,34 @@ def run_pair(jobs, *, env, root, state, status):
 
 def run(args):
     os.umask(0o077)
-    args.out.mkdir(mode=0o700)
     status = args.out / "result_status.json"
-    state = {"stage": "preparing", "code_commit": args.commit, "queue_complete": False,
-             "event_retry": "preparing", "none_latest": "pending", "given_methods": "pending",
-             "relevance": "pending", "detector": "pending", "synthetic_load": False}
+    if args.resume_event_retry:
+        state = json.loads(status.read_bytes())
+        if state.get("stage") != "event_retry" or not (args.out / "retry" / "manifest_private.json").is_file():
+            raise ValueError("resume requires an existing event retry stage")
+        state["previous_code_commit"] = state["code_commit"]
+        state["code_commit"] = args.commit
+        state["resumed_event_retry"] = True
+    else:
+        args.out.mkdir(mode=0o700)
+        state = {"stage": "preparing", "code_commit": args.commit, "queue_complete": False,
+                 "event_retry": "preparing", "none_latest": "pending", "given_methods": "pending",
+                 "relevance": "pending", "detector": "pending", "synthetic_load": False}
     save_status(status, state)
     env = dict(os.environ, RESET_ALLOW_LOCAL_MODEL="1", TRANSFORMERS_OFFLINE="1", HF_HUB_OFFLINE="1",
                TOKENIZERS_PARALLELISM="false", PYTHONUNBUFFERED="1")
     root, retry = args.out, args.out / "retry"
     try:
-        state["preparation"] = prepare(previous=args.previous, accepted=args.accepted, table=args.phrase_table,
-                                       out=retry, commit=args.commit)
-        state["stage"] = "handoff"
-        save_status(status, state)
-        handoff_previous(args.previous_root, args.previous_pid)
+        if not args.resume_event_retry:
+            state["preparation"] = prepare(previous=args.previous, accepted=args.accepted, table=args.phrase_table,
+                                           out=retry, commit=args.commit)
+            state["stage"] = "handoff"
+            save_status(status, state)
+            handoff_previous(args.previous_root, args.previous_pid)
         state["stage"] = "event_retry"
         state["event_retry"] = "running"
         save_status(status, state)
-        common = ["--root", str(retry), "--memory-utilization", "0.35"]
+        common = ["--root", str(retry), "--memory-utilization", "0.35", "--code-commit", args.commit]
         jobs = {
             "retry_qwen": (0, [sys.executable, "-m", "scripts.reset_dev3_retry_worker", "--family", "qwen",
                                "--gpu", "0", "--model", str(args.model), "--gemma-model", str(args.gemma_model),
@@ -221,6 +230,7 @@ def main():
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--previous-pid", type=int, required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--resume-event-retry", action="store_true")
     run(parser.parse_args())
 
 

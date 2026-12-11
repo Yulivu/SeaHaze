@@ -155,6 +155,17 @@ def test_t3_revision_rewrites_source_during_active_setting():
     assert replies_valid({"assembled": built, "events": [asdict(e)]})
 
 
+def test_fresh_t6_cap_counts_punctuation_and_t3_prefix():
+    short = replace(event("T6", "keep", event_id="cap"), old_value="3", setting_text="Use 3 as the rule.")
+    prefix = event("T3", "keep", event_id="prefix")
+    original = source()
+    for message in original:
+        if message["role"] == "assistant":
+            message["content"] = "can't-stop extra words!"
+    built = assemble_fresh_history(source_messages=original, events=[short, prefix], event_results={}, probe="Next?")
+    assert replies_valid({"assembled": built, "events": [asdict(short), asdict(prefix)]})
+
+
 def test_shared_history_never_rewrites_any_event_acknowledgment():
     first = event("T4", "keep", event_id="s0")
     second = replace(event("T3", "mention", event_id="s1"), setting_position=0.4, update_position=0.8)

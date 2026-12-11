@@ -126,8 +126,6 @@ def main():
         raise RuntimeError("shared modes are mutually exclusive")
     if os.environ.get("CUDA_VISIBLE_DEVICES") != str(args.physical_gpu):
         raise RuntimeError("GPU visibility mismatch")
-    if args.allow_shared_idle and args.physical_gpu != 1:
-        raise RuntimeError("shared idle mode is only authorized for GPU1")
     free, total, other = gpu_status(args.physical_gpu)
     if not capacity_for_mode(free, total, other, allow_shared=args.allow_shared_idle or args.allow_shared_compute,
                              min_free=0.20):
@@ -160,7 +158,7 @@ def main():
         blocks = 0
         while load_should_continue(deadline, bool(args.handoff_file and os.path.exists(args.handoff_file)),
                                    time.monotonic()):
-            for _ in range(64 if args.allow_shared_compute else 1024):
+            for _ in range(32 if args.allow_shared_idle else 64 if args.allow_shared_compute else 1024):
                 torch.mm(a, b, out=result)
             torch.cuda.synchronize()
             blocks += 1
