@@ -59,3 +59,21 @@ def test_focus_position_must_match_event_position():
     histories, mapping = prepare_histories([item])
     with pytest.raises(ValueError, match="different event"):
         build_history_truth([item], histories, mapping)
+
+
+def test_source_must_cover_selected_records_and_match_history():
+    selected = data()
+    second = {**selected[0], "item_id": "other-probe", "operation": "keep", "reset_type": "T2",
+              "setting": {"setting_id": "b"},
+              "positions": {"setting_message_index": 3, "update_message_index": None}}
+    histories, mapping = prepare_histories(selected)
+    truth = build_history_truth(selected, histories, mapping, source_items=[*selected, second])
+    require_complete_truth(truth)
+    assert coverage_counts(truth)["keep"] == 1
+    changed = {**selected[0], "operation": "mention"}
+    with pytest.raises(ValueError, match="exactly cover"):
+        build_history_truth(selected, histories, mapping, source_items=[changed, second])
+    altered = {**second, "event_positions": [*second["event_positions"]]}
+    altered["event_positions"][1] = {**altered["event_positions"][1], "update_message_index": 5}
+    with pytest.raises(ValueError, match="inconsistent"):
+        build_history_truth(selected, histories, mapping, source_items=[*selected, altered])
