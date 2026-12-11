@@ -35,6 +35,8 @@ def build_history_truth(items, histories, item_to_history):
         entries = item.get("event_positions")
         if not isinstance(entries, list) or len(entries) != item["r_count"]:
             raise ValueError("incomplete P13 event positions")
+        if len({str(event["setting_id"]) for event in entries}) != len(entries):
+            raise ValueError("duplicate P13 event setting")
         signature = sorted((str(event["setting_id"]), event["setting_message_index"], event["update_message_index"])
                            for event in entries)
         if hid in grouped and grouped[hid] != signature:

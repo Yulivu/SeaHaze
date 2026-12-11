@@ -35,7 +35,7 @@ def prepare_histories(items):
     return histories, mapping
 
 
-def load_checkpoints(directory, histories, run_id, code_commit):
+def load_checkpoints(directory, histories, run_id, code_commit, model_revision):
     rows = {}
     for path in sorted(directory.glob("*.json")):
         match = re.fullmatch(r"(\d{6})\.(\d{6})\.(\d{4})\.json", path.name)
@@ -50,6 +50,7 @@ def load_checkpoints(directory, histories, run_id, code_commit):
             continue  # Retain interrupted files; a new attempt gets a new filename.
         history = histories[history_index]
         if (row.get("run_id") != run_id or row.get("code_commit") != code_commit
+                or row.get("model_revision") != model_revision
                 or row.get("history_digest_private") != history["digest_private"]
                 or row.get("history_index") != history_index or row.get("step") != step
                 or row.get("message_index") != history["user_indices"][step]):
@@ -85,14 +86,15 @@ def _save(directory, history_index, step, row):
     raise RuntimeError("P13 detector checkpoint attempts exhausted")
 
 
-def run_histories(histories, tokenizer, reader, directory, *, run_id, code_commit, batch_size, check_gpu):
+def run_histories(histories, tokenizer, reader, directory, *, run_id, code_commit, model_revision, batch_size,
+                  check_gpu):
     """Process at most one chronological message per history per batch."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if batch_size < 1:
-        raise ValueError("P13 detector batch size must be positive")
+    if batch_size < 1 or not all(isinstance(value, str) and value for value in (run_id, code_commit, model_revision)):
+        raise ValueError("P13 detector needs a positive batch size and immutable provenance")
     token_ids = choice_token_ids(tokenizer)
-    states, positions = load_checkpoints(directory, histories, run_id, code_commit)
+    states, positions = load_checkpoints(directory, histories, run_id, code_commit, model_revision)
     while True:
         pending = [i for i, history in enumerate(histories) if positions[i] < len(history["user_indices"])]
         if not pending:
@@ -118,10 +120,11 @@ def run_histories(histories, tokenizer, reader, directory, *, run_id, code_commi
                 probabilities = choice_probabilities(output, state.options(), token_ids)
                 choice = state.observe(message_index, history["messages"][message_index], probabilities)
                 _save(directory, index, step, {"run_id": run_id, "code_commit": code_commit,
+                      "model_revision": model_revision,
                       "history_digest_private": history["digest_private"], "history_index": index, "step": step,
                       "message_index": message_index, "choice": choice, "probabilities": probabilities})
                 positions[index] += 1
-    verified, positions = load_checkpoints(directory, histories, run_id, code_commit)
+    verified, positions = load_checkpoints(directory, histories, run_id, code_commit, model_revision)
     if any(position != len(history["user_indices"]) for position, history in zip(positions, histories, strict=True)):
         raise ValueError("P13 detector checkpoint coverage incomplete")
     return verified
