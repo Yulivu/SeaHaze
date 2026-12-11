@@ -83,24 +83,31 @@ def save_attempt(directory, index, attempt, row):
     raise RuntimeError("repair checkpoint filenames exhausted")
 
 
-def check_attempt_limit(saved, requests, *, max_attempts):
+def check_attempt_limit(saved, requests, *, max_attempts, prior_failures=None):
+    prior_failures = prior_failures or {}
     for index in range(len(requests)):
         previous = [saved[index, attempt] for attempt in range(max_attempts) if (index, attempt) in saved]
+        prior = prior_failures.get(index, [])
+        if not isinstance(prior, list) or any(not isinstance(reason, str) or not reason for reason in prior):
+            raise ValueError("invalid prior repair failures")
+        reasons = prior + [row["failure_reason"] for row in previous]
+        if any(reason is not None and reasons[i:i + 3] == [reason] * 3
+               for i, reason in enumerate(reasons[:-2])):
+            raise RuntimeError("repair update stopped after three identical failures")
         if previous and previous[-1]["failure_reason"] is None:
             continue
-        if len(previous) >= 3 and len({row["failure_reason"] for row in previous[-3:]}) == 1:
-            raise RuntimeError("repair update stopped after three identical failures")
-        if len(previous) == max_attempts:
+        if len(reasons) >= max_attempts:
             raise RuntimeError("repair update attempts exhausted")
 
 
-def fill(requests, provider, directory, *, batch_items, check_gpu, max_attempts=10, prompt_builder=None):
+def fill(requests, provider, directory, *, batch_items, check_gpu, max_attempts=10, prompt_builder=None,
+         prior_failures=None):
     if batch_items < 1 or max_attempts < 3:
         raise ValueError("invalid repair batch or attempt limit")
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     saved = load_attempts(directory, requests)
     while True:
-        check_attempt_limit(saved, requests, max_attempts=max_attempts)
+        check_attempt_limit(saved, requests, max_attempts=max_attempts, prior_failures=prior_failures)
         pending = []
         for index, request in enumerate(requests):
             previous = [saved[index, attempt] for attempt in range(max_attempts) if (index, attempt) in saved]
@@ -136,7 +143,7 @@ def fill(requests, provider, directory, *, batch_items, check_gpu, max_attempts=
                 saved[index, attempt] = row
             print(json.dumps({"phase": "repair_generation_batch", "attempts_saved": len(saved),
                               "shard_requests": len(requests)}), flush=True)
-            check_attempt_limit(saved, requests, max_attempts=max_attempts)
+            check_attempt_limit(saved, requests, max_attempts=max_attempts, prior_failures=prior_failures)
     verified = load_attempts(directory, requests)
     if any(not any(i == index and row["failure_reason"] is None for (i, _), row in verified.items())
            for index in range(len(requests))):
