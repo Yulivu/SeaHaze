@@ -59,3 +59,17 @@ def test_output_and_shared_gpu_fraction_fail_closed(monkeypatch):
     monkeypatch.setattr(main.subprocess, "check_output", lambda *a, **kw: "1000, 200")
     with pytest.raises(RuntimeError, match="insufficient"):
         main.memory_fraction("1")
+
+
+def test_current_position_preflight_fails_closed(monkeypatch):
+    from seahaze.reset import p7_action_span
+
+    monkeypatch.setattr(p7_action_span, "action_token_span", lambda item, prepared: (3, 5))
+    item = {"operation": "revoke", "positions": {"setting_message_index": 1, "update_message_index": 2},
+            "messages": [{"role": "system"}, {"role": "user"}, {"role": "user"}, {"role": "user"}]}
+    def prepare(*args, **kwargs):
+        return {"message_token_spans": [(0, 1), (1, 5), (5, 8), (8, 9)]}
+    assert main.preflight_positions([item], None, prepare) == 1
+    item["positions"]["update_message_index"] = 1
+    with pytest.raises(ValueError, match="span"):
+        main.preflight_positions([item], None, prepare)

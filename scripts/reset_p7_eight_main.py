@@ -151,6 +151,26 @@ def smoke(backend, check_gpu):
         backend.finish_item()
 
 
+def preflight_positions(items, tokenizer, prepare):
+    """Validate current-history action tokens before any model is loaded."""
+    from seahaze.reset.p7_action_span import action_token_span
+
+    checked = 0
+    for item in items:
+        if item["operation"] not in {"revoke", "revise"}:
+            continue
+        prepared = prepare(tokenizer, item["messages"], target_index=None, preserve_thinking=False)
+        start, end = action_token_span(item, prepared)
+        positions = item["positions"]
+        target, update = positions["setting_message_index"], positions["update_message_index"]
+        if (not isinstance(update, int) or isinstance(update, bool) or not target < update < len(item["messages"]) - 1
+                or item["messages"][update]["role"] != "user" or not start < end
+                or not prepared["message_token_spans"][update][0] < prepared["message_token_spans"][update][1]):
+            raise ValueError("invalid focus rule or update span")
+        checked += 1
+    return checked
+
+
 def run(args):
     if not args.execute or os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1":
         raise RuntimeError("local execution not authorized")
@@ -181,6 +201,14 @@ def run(args):
                 raise ValueError("run manifest mismatch")
         else:
             _private_create(path, manifest)
+        from transformers import AutoTokenizer
+
+        from scripts import s17_target_interventions
+
+        tokenizer = AutoTokenizer.from_pretrained(str(args.model), local_files_only=True)
+        checked = preflight_positions(selected, tokenizer, s17_target_interventions._prepare_messages)
+        del tokenizer
+        print(json.dumps({"phase": "current_action_span_preflight_passed", "changed_items": checked}), flush=True)
         import torch
 
         def check_gpu():
