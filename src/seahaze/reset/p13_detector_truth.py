@@ -6,7 +6,7 @@ from collections import Counter
 
 
 def build_history_truth(items, histories, item_to_history):
-    """Join focus labels across probes, requiring identical original setting text.
+    """Join focus labels only within the exact history and event positions.
 
     An operation absent from all matching focus probes remains unknown. The
     returned structures contain private indices and must not be printed.
@@ -23,8 +23,9 @@ def build_history_truth(items, histories, item_to_history):
         if (type(index) is not int or not 0 <= index < len(messages) - 1
                 or messages[index].get("role") != "user"):
             raise ValueError("invalid P13 ground-truth setting position")
-        key = str(item["base_id"]), sid
-        value = item["operation"], item["reset_type"], messages[index]["content"]
+        key = item_to_history[item["item_id"]], sid
+        value = (item["operation"], item["reset_type"], index,
+                 item["positions"].get("update_message_index"))
         if key in labels and labels[key] != value:
             raise ValueError("conflicting P13 focus ground truth")
         labels[key] = value
@@ -52,9 +53,9 @@ def build_history_truth(items, histories, item_to_history):
                     or (update is not None and (type(update) is not int or not start < update < len(messages)
                                                 or messages[update].get("role") != "user"))):
                 raise ValueError("invalid P13 history event positions")
-            label = labels.get((history["base_id"], sid))
-            if label is not None and label[2] != messages[start]["content"]:
-                raise ValueError("P13 focus label refers to a different setting")
+            label = labels.get((history["history_id"], sid))
+            if label is not None and label[2:] != (start, update):
+                raise ValueError("P13 focus label refers to a different event")
             operation = label[0] if label else None
             if ((operation in {"mention", "revoke", "revise"} and update is None)
                     or (operation == "keep" and update is not None)):

@@ -11,7 +11,7 @@ def data():
                 {"role": "assistant", "content": "ok"}, {"role": "user", "content": "question"}]
     return [{"item_id": "one", "base_id": "base", "r_count": 2, "messages": messages,
              "operation": "revise", "reset_type": "T1", "setting": {"setting_id": "a"},
-             "positions": {"setting_message_index": 1}, "event_positions": [
+             "positions": {"setting_message_index": 1, "update_message_index": 5}, "event_positions": [
                  {"setting_id": "a", "setting_message_index": 1, "update_message_index": 5},
                  {"setting_id": "b", "setting_message_index": 3, "update_message_index": None},
              ]}]
@@ -39,3 +39,23 @@ def test_conflicting_labels_and_history_positions_rejected():
     histories, mapping = prepare_histories([item, conflicting])
     with pytest.raises(ValueError, match="conflicting"):
         build_history_truth([item, conflicting], histories, mapping)
+
+
+def test_same_base_and_setting_id_do_not_leak_labels_between_histories():
+    first = data()[0]
+    other = {**first, "item_id": "other", "messages": [dict(message) for message in first["messages"]],
+             "operation": "keep", "setting": {"setting_id": "b"},
+             "positions": {"setting_message_index": 3, "update_message_index": None}}
+    other["messages"][2]["content"] = "different history"
+    histories, mapping = prepare_histories([first, other])
+    truth = build_history_truth([first, other], histories, mapping)
+    assert coverage_counts(truth)["unknown"] == 2
+    assert truth[1]["events"][0]["operation"] is None
+
+
+def test_focus_position_must_match_event_position():
+    item = data()[0]
+    item["positions"]["update_message_index"] = 3
+    histories, mapping = prepare_histories([item])
+    with pytest.raises(ValueError, match="different event"):
+        build_history_truth([item], histories, mapping)
