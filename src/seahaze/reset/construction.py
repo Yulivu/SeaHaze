@@ -7,6 +7,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any
 
+from seahaze.reset.design import P7_ALLOWED_OPERATIONS
 from seahaze.reset.types import Ambiguity, Operation, ResetType
 
 R_WEIGHTS = ((1, 0.60), (4, 0.25), (8, 0.15))
@@ -54,9 +55,24 @@ def sample_r_count(rng: random.Random) -> int:
     return int(_weighted_choice(rng, list(R_WEIGHTS)))
 
 
-def sample_operations(rng: random.Random, count: int) -> list[Operation]:
+def sample_operations(
+    rng: random.Random, count: int, *, reset_types: list[ResetType] | None = None,
+) -> list[Operation]:
     if count < 1:
         raise ValueError("count must be positive")
+    if reset_types is not None:
+        if len(reset_types) != count:
+            raise ValueError("reset type count does not match event count")
+        operations = []
+        for reset_type in reset_types:
+            allowed = P7_ALLOWED_OPERATIONS.get(reset_type.value, frozenset())
+            candidates = [operation for operation in OPERATIONS if operation.value in allowed]
+            if not candidates:
+                raise ValueError("reset type has no legal P7 standing operations")
+            operations.append(rng.choice(candidates))
+        if count > 1 and Operation.KEEP not in operations:
+            operations[rng.randrange(count)] = Operation.KEEP
+        return operations
     if count == 1:
         return [rng.choice(OPERATIONS)]
     operations = [rng.choice(OPERATIONS) for _ in range(count)]
