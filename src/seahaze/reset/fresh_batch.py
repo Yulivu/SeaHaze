@@ -15,8 +15,8 @@ from seahaze.reset.fresh_pilot import plan_pilot_events
 from seahaze.reset.fresh_template import render_checked_fresh_prompt
 
 
-def prepare_fresh_batch(assignments, *, phrase_table):
-    """Plan events with globally unique IDs, without constructing histories."""
+def prepare_fresh_batch(assignments, *, phrase_table, index_limit=60, allow_source_reuse=False):
+    """Plan events without constructing histories; source reuse must be explicit."""
     if not isinstance(assignments, list) or not assignments:
         raise ValueError("fresh batch has no assignments")
     seen_indices, seen_sources, candidates, rejected = set(), set(), [], []
@@ -24,8 +24,9 @@ def prepare_fresh_batch(assignments, *, phrase_table):
         if not isinstance(row, dict):
             raise ValueError("invalid fresh batch assignment")
         index, source, seed = row.get("pilot_index"), row.get("source_id"), row.get("event_seed")
-        if (type(index) is not int or not 0 <= index < 60 or index in seen_indices
-                or not isinstance(source, str) or not source or source in seen_sources
+        if (type(index) is not int or index < 0 or (index_limit is not None and index >= index_limit)
+                or index in seen_indices or not isinstance(source, str) or not source
+                or (not allow_source_reuse and source in seen_sources)
                 or type(seed) is not int or not 0 <= seed < 2**64):
             raise ValueError("duplicate or invalid fresh batch identity")
         seen_indices.add(index)
