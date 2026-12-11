@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -18,6 +19,11 @@ from seahaze.reset.types import ResetType
 def read_rows(path):
     with path.open(encoding="utf-8") as handle:
         return [json.loads(line) for line in handle if line.strip()]
+
+
+def punctuation_insensitive(text):
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    return " ".join("".join(char for char in normalized if not unicodedata.category(char).startswith("P")).split())
 
 
 def audit(items, responses):
@@ -70,7 +76,8 @@ def audit(items, responses):
         if not isinstance(reply, str):
             raise ValueError("saved response missing")
         score = score_reply(reply, spec)
-        normalized_start = bool(norm(spec.new_value)) and norm(reply).startswith(norm(spec.new_value))
+        normalized_new = punctuation_insensitive(spec.new_value)
+        normalized_start = bool(normalized_new) and punctuation_insensitive(reply).startswith(normalized_new)
         any_new = has_phrase(reply, spec.new_value)
         old_start = starts_with(reply, spec.old_value)
         counts = tables.setdefault(condition, Counter())

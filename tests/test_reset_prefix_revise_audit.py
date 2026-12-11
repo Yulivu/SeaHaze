@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from scripts.reset_prefix_revise_audit import audit
+from scripts.reset_prefix_revise_audit import audit, punctuation_insensitive
 from seahaze.reset.checks import norm
 from seahaze.reset.items import _old_new_values, _p7_values
 from seahaze.reset.types import ResetType
@@ -41,3 +41,7 @@ def test_audit_counts_overlapping_prefix_categories_and_history():
     assert result["conditions"]["v4-given"]["scorer_start_old"] == 1
     with pytest.raises(ValueError, match="duplicate"):
         audit([item], rows + rows[:1])
+
+
+def test_punctuation_insensitive_prefix_removes_punctuation_inside_words():
+    assert punctuation_insensitive('“NEW—DAY!” hello').startswith(punctuation_insensitive("NewDay"))

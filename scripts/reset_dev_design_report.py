@@ -70,10 +70,22 @@ def report(items, rows):
                           ("design_valid_without_malformed_prefix", lambda item: p7_design_valid(item)
                            and str(item["item_id"]) not in bad_prefix_ids)):
         kept = [row for (item_id, _), row in keyed.items() if include(by_id[item_id])]
-        output["tables"][name] = {subset: {condition: _metric([row for row in kept
-                                                               if row["condition"] == condition and predicate(row)])
-                                          for condition in CONDITIONS}
-                                  for subset, predicate in SUBSETS.items()}
+        tables = {}
+        for subset, predicate in SUBSETS.items():
+            tables[subset] = {}
+            for condition in CONDITIONS:
+                selected = [row for row in kept if row["condition"] == condition and predicate(row)]
+                metrics = _metric(selected)
+                if metrics:
+                    changed = [row for row in selected if row["operation"] in {"revoke", "revise"}]
+                    keep = [row for row in selected if row["operation"] == "keep"]
+                    metrics["counts"] = {
+                        "target_correct": sum(row["gated_correct"] for row in selected), "target_n": len(selected),
+                        "changed_correct": sum(row["gated_correct"] for row in changed), "changed_n": len(changed),
+                        "keep_correct": sum(row["gated_correct"] for row in keep), "keep_n": len(keep),
+                    }
+                tables[subset][condition] = metrics
+        output["tables"][name] = tables
     return output
 
 

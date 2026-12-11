@@ -21,6 +21,7 @@ def test_dev_matrix_filter_and_malformed_prefix_are_separate():
     assert result["design_excluded_counts"] == {"T4|revise": 1, "T6|revise": 1}
     assert result["malformed_prefix_revision_items"] == 1
     assert result["tables"]["design_valid"]["all"]["none"]["lva"] == .5
+    assert result["tables"]["design_valid"]["all"]["none"]["counts"]["changed_correct"] == 1
     assert result["tables"]["design_valid_without_malformed_prefix"]["all"]["none"]["lva"] == 1
     with pytest.raises(ValueError, match="incomplete"):
         report(items, rows[:-1])
