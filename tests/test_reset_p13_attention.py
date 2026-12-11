@@ -9,7 +9,7 @@ torch = pytest.importorskip("torch")
 
 def test_context_reset_and_no_link_delegation(monkeypatch):
     marker = object()
-    monkeypatch.setattr(adapter.s16, "sdpa_bias_capture", lambda *args, **kwargs: marker)
+    monkeypatch.setattr(adapter.s22_link2, "sdpa_link2", lambda *args, **kwargs: marker)
     monkeypatch.setitem(adapter.s16.CTX, "full_layers", {0})
     module = SimpleNamespace(layer_idx=0)
     assert adapter.attention(module, None, None, None, None) is marker

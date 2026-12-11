@@ -6,6 +6,7 @@ import math
 from contextlib import contextmanager
 
 from scripts import s16_attention as s16
+from scripts import s21_core, s22_link2
 from seahaze.reset.p13_sa import salience_attention, spotlight_attention
 
 NAME = "p13_sa_attention"
@@ -29,13 +30,14 @@ def attention(module, query, key, value, attention_mask, **kwargs):
     spec = STATE["spec"]
     layer = getattr(module, "layer_idx", s16.CTX["module_layer_ids"].get(id(module)))
     if spec is None or layer not in s16.CTX["full_layers"]:
-        return s16.sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs)
+        return s22_link2.sdpa_link2(module, query, key, value, attention_mask, **kwargs)
     if spec["kind"] == "sa" and (not spec["links"] or all(link["p"] == 0 for link in spec["links"])):
-        return s16.sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs)
+        return s22_link2.sdpa_link2(module, query, key, value, attention_mask, **kwargs)
     if spec["kind"] not in {"sa", "spotlight"}:
         raise ValueError("invalid P13 attention kind")
     occupied = ("sub_links", "bias", "head_bias", "capture_logit_spans", "vsteer_heads")
-    if any(s16.CTX.get(key) is not None for key in occupied) or s16.CTX.get("capture") or s16.CTX.get("vsteer_capture"):
+    if (any(s16.CTX.get(key) is not None for key in occupied) or s16.CTX.get("capture")
+            or s16.CTX.get("vsteer_capture") or s22_link2.LK["on"] or s21_core.VS["on"] or s21_core.EX["on"]):
         raise ValueError("P13 attention cannot be combined with another intervention")
     if (query.shape[1] % key.shape[1] or key.shape[1] != value.shape[1]
             or query.shape[0] != 1 or query.shape[-1] != key.shape[-1]):
