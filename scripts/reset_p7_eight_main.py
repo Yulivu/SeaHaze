@@ -15,6 +15,7 @@ from pathlib import Path
 
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom, validate_items
 from seahaze.reset.design import p7_design_valid
+from seahaze.reset.input_guard import require_resolved_histories
 from seahaze.reset.revision_values import revision_value_status
 
 CONDITIONS = ("none", "latest", "v4-given", "v-steer-given-action", "VS-inf-given",
@@ -180,6 +181,7 @@ def run(args):
         raise ValueError("model revision mismatch")
     raw = args.items.read_bytes()
     selected = select_items([json.loads(line) for line in raw.splitlines() if line.strip()], args.expected_items)
+    require_resolved_histories(selected)
     random.Random(args.seed).shuffle(selected)
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     manifest = {"run_id": args.run_id, "code_commit": args.code_commit, "backend": "huggingface",

@@ -49,7 +49,7 @@ def test_nonunique_is_excluded_by_default():
 def test_historical_hf_report_cannot_consume_failed_p12_selfchecks(tmp_path, monkeypatch):
     import scripts.reset_p7_hf_report as report
 
-    raw = b'{"item_id":"synthetic"}\n'
+    raw = b'{"item_id":"synthetic","messages":[{"role":"system","content":"role"}]}\n'
     items = tmp_path / "items"
     items.write_bytes(raw)
     run_dir = tmp_path / "run"

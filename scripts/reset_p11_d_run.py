@@ -14,6 +14,7 @@ from scripts.reset_p7_generate_updates import ensure_preload_capacity
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom
 from scripts.reset_p12_unique import native_generate
 from scripts.reset_p13_relevance_run import completed
+from seahaze.reset.input_guard import require_resolved_histories
 from seahaze.reset.p11_d_audit import blind_jobs, expected_requirement, select
 from seahaze.reset.p12_unique import native_prompt_ids
 from seahaze.reset.p13_relevance import parse_vote
@@ -27,6 +28,8 @@ def prepare(args):
     raw = args.records.read_bytes()
     records = [json.loads(line) for line in raw.splitlines() if line.strip()]
     selected, summary = select(records, per_cell=15, minimum=400, seed=20261211)
+    if selected:
+        require_resolved_histories([record["item"] for record in selected])
     for record in selected:
         if type(record.get("program_score_private")) is not bool:
             raise ValueError("P11-D raw program criterion is missing")
@@ -40,6 +43,7 @@ def prepare(args):
         "records_digest_private": hashlib.sha256(raw).hexdigest(),
         "selected_digest_private": digest(args.out / "selected_private.json"),
         "jobs_digest_private": digest(args.out / "jobs_private.json"), "summary": summary,
+        "unresolved_placeholders_checked": True,
     })
     print(json.dumps({"selected": len(selected), "shortfall_cells": len(summary["shortfalls"]),
                       "complete": summary["complete"]}))
@@ -75,6 +79,8 @@ def judge(args):
     manifest, jobs = load(args.out)
     if manifest.get("summary", {}).get("complete") is not True:
         raise ValueError("P11-D full audit coverage is incomplete")
+    if manifest.get("unresolved_placeholders_checked") is not True:
+        raise ValueError("P11-D source history placeholder check is missing")
     directory = args.out / args.family
     directory.mkdir(exist_ok=True, mode=0o700)
     rows_dir = directory / "rows_private"

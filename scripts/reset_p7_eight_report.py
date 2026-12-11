@@ -15,6 +15,7 @@ from scripts.reset_p4_report import SUBSETS
 from scripts.reset_p7_eight_main import CONDITIONS, MAX_NEW, load_rows, select_items
 from scripts.reset_p11_a_dev import _private_create
 from seahaze.reset.checks import validity_details
+from seahaze.reset.input_guard import require_resolved_histories
 from seahaze.reset.metrics import paired_by_base
 from seahaze.reset.p7_reporting import metric_intervals
 from seahaze.reset.p12_gate import require_three_passing_selfchecks
@@ -117,6 +118,7 @@ def run(args):
         if len(masks) != len(entries) or set(masks) != {str(item["item_id"]) for item in items}:
             raise ValueError("P12 dev mask coverage mismatch")
     items = select_items(items, args.expected_items)
+    require_resolved_histories(items)
     random.Random(manifest["seed"]).shuffle(items)
     checkpoints = load_rows(args.run_dir / "rows_private", items, manifest["run_id"], manifest["code_commit"])
     complete = sum(all((index, condition) in checkpoints for condition in CONDITIONS) for index in range(len(items)))

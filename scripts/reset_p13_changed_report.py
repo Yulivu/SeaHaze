@@ -16,6 +16,7 @@ from scripts.reset_p13_backend import CONDITIONS, MAX_NEW
 from scripts.reset_p13_changed_main import changed_items, checkpoints
 from scripts.reset_p13_relevance_run import completed, digest, load_jobs
 from seahaze.reset.checks import validity_details
+from seahaze.reset.input_guard import require_resolved_histories
 from seahaze.reset.metrics import paired_by_base
 from seahaze.reset.p13_g1 import evaluate_g1
 from seahaze.reset.p13_relevance import build_jobs
@@ -110,6 +111,7 @@ def run(args):
         raise ValueError("P13 changed source provenance mismatch")
     items = changed_items([json.loads(line) for line in raw.splitlines() if line.strip()],
                           expected_total=args.expected_total, expected_changed=args.expected_changed)
+    require_resolved_histories(items)
     if source.get("items") != len(items):
         raise ValueError("P13 changed source item count mismatch")
     random.Random(source["seed"]).shuffle(items)

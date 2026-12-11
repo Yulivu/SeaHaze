@@ -17,6 +17,7 @@ from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom
 from scripts.reset_p12_unique import native_generate
 from scripts.reset_p13_backend import CONDITIONS, MAX_NEW
 from scripts.reset_p13_changed_main import changed_items, checkpoints
+from seahaze.reset.input_guard import require_resolved_histories
 from seahaze.reset.p12_unique import native_prompt_ids
 from seahaze.reset.p13_relevance import build_jobs, parse_vote
 
@@ -41,6 +42,7 @@ def prepare(args):
         raise ValueError("P13 relevance source provenance mismatch")
     items = changed_items([json.loads(line) for line in raw.splitlines() if line.strip()],
                           expected_total=args.expected_total, expected_changed=args.expected_changed)
+    require_resolved_histories(items)
     if info.get("items") != len(items) or type(info.get("seed")) is not int:
         raise ValueError("P13 relevance item coverage mismatch")
     random.Random(info["seed"]).shuffle(items)
@@ -58,6 +60,7 @@ def prepare(args):
         "source_manifest_digest_private": digest(manifest_path), "items_digest_private": digest(args.items),
         "jobs_digest_private": digest(args.out / "jobs_private.json"), "jobs": len(jobs),
         "items": len(items), "conditions": len(CONDITIONS), "views": 2,
+        "unresolved_placeholders_checked": True,
     })
     print(json.dumps({"items": len(items), "jobs": len(jobs), "conditions": len(CONDITIONS), "views": 2}))
 
@@ -112,6 +115,8 @@ def judge(args):
             or args.max_model_len <= 64 or not 0 < args.gpu_memory_utilization <= 0.8):
         raise ValueError("invalid P13 relevance judge configuration")
     manifest, jobs = load_jobs(args.out)
+    if manifest.get("unresolved_placeholders_checked") is not True:
+        raise ValueError("P13 relevance source history placeholder check is missing")
     directory = args.out / args.family
     directory.mkdir(exist_ok=True, mode=0o700)
     rows_dir = directory / "rows_private"

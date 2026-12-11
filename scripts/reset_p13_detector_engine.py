@@ -15,6 +15,7 @@ from pathlib import Path
 
 from scripts.reset_p3_pair_detector import _histories
 from scripts.reset_p11_a_dev import _private_create
+from seahaze.reset.input_guard import require_resolved_histories
 from seahaze.reset.p12_unique import native_prompt_ids
 from seahaze.reset.p13_detector import Detector, choice_probabilities, choice_token_ids
 
@@ -89,6 +90,7 @@ def _save(directory, history_index, step, row):
 def run_histories(histories, tokenizer, reader, directory, *, run_id, code_commit, model_revision, batch_size,
                   check_gpu):
     """Process at most one chronological message per history per batch."""
+    require_resolved_histories(histories)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     if batch_size < 1 or not all(isinstance(value, str) and value for value in (run_id, code_commit, model_revision)):

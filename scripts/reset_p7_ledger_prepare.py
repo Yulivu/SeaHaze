@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom, validate_items
+from seahaze.reset.input_guard import require_resolved_histories
 from seahaze.reset.ledger import build_ledgers_batched, ledger_prompt, parse_ledger_update
 from seahaze.reset.runner import LocalRuntimeConfig, VLLMTextProvider
 
@@ -60,6 +61,7 @@ def run(args: argparse.Namespace) -> int:
     raw = args.items.read_bytes()
     items = [json.loads(line) for line in raw.splitlines() if line.strip()]
     validate_items(items)
+    require_resolved_histories(items)
     if len(items) != args.expected_items:
         raise ValueError("unexpected item coverage")
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)

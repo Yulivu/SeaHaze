@@ -16,6 +16,7 @@ from pathlib import Path
 from scripts.reset_p7_ledger_prepare import completed_ledgers
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom, validate_items
 from seahaze.reset.design import p7_design_valid
+from seahaze.reset.input_guard import require_resolved_histories
 
 CONDITIONS = (
     "none", "latest", "ledger", "v4-auto", "VS-inf", "CICM-original-auto",
@@ -160,6 +161,7 @@ def run(args):
     raw = args.items.read_bytes()
     items = [json.loads(line) for line in raw.splitlines() if line.strip()]
     validate_items(items)
+    require_resolved_histories(items)
     if len(items) != args.expected_items:
         raise ValueError("unexpected dev item count")
     ledger_manifest = json.loads((args.ledger_dir / "manifest_private.json").read_text(encoding="utf-8"))

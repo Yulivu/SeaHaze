@@ -14,6 +14,7 @@ from scripts.reset_p4_report import SUBSETS
 from scripts.reset_p7_hf_main import CONDITIONS, load_rows, validate_prefix
 from scripts.reset_p11_a_dev import _private_create, validate_items
 from seahaze.reset.design import filter_p7_rows, p7_design_valid
+from seahaze.reset.input_guard import require_resolved_histories
 from seahaze.reset.metrics import paired_by_base
 from seahaze.reset.p7_reporting import metric_intervals
 from seahaze.reset.p12_gate import require_three_passing_selfchecks
@@ -104,6 +105,7 @@ def run(args):
     raw = args.items.read_bytes()
     items = [json.loads(line) for line in raw.splitlines() if line.strip()]
     validate_items(items)
+    require_resolved_histories(items)
     manifest = json.loads((args.run_dir / "manifest_private.json").read_text(encoding="utf-8"))
     if (manifest.get("backend") != "huggingface" or manifest.get("conditions") != list(CONDITIONS)
             or manifest.get("items") != len(items) or manifest.get("max_new_tokens") != 64

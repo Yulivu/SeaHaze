@@ -16,6 +16,7 @@ from scripts.reset_p7_eight_main import memory_fraction, select_items, valid_out
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom
 from scripts.reset_p13_backend import CONDITIONS, MAX_NEW, Backend, replay_messages
 from scripts.reset_p13_positions import given_spec
+from seahaze.reset.input_guard import require_resolved_histories
 
 
 def changed_items(items, *, expected_total=395, expected_changed=146):
@@ -155,6 +156,7 @@ def run(args):
     raw = args.items.read_bytes()
     items = changed_items([json.loads(line) for line in raw.splitlines() if line.strip()],
                           expected_total=args.expected_total, expected_changed=args.expected_changed)
+    require_resolved_histories(items)
     random.Random(args.seed).shuffle(items)
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     manifest = {"stage": "p13_section1_changed_generation", "run_id": args.run_id, "code_commit": args.code_commit,

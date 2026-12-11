@@ -12,6 +12,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from seahaze.reset.input_guard import require_resolved_histories
 from seahaze.reset.runner import (
     LocalRuntimeConfig,
     VLLMTextProvider,
@@ -111,6 +112,7 @@ def run(args: argparse.Namespace) -> int:
     items_bytes = args.items.read_bytes()
     items = [json.loads(line) for line in items_bytes.splitlines() if line.strip()]
     validate_items(items)
+    require_resolved_histories(items)
     if len(items) != args.expected_items:
         raise ValueError("item count differs from expected coverage")
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
