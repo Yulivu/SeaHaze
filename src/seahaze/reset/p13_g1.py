@@ -52,7 +52,9 @@ def evaluate_g1(rows, conditions, *, expected_items, draws=2000, seed=20261209):
         count["invalid"] += not row["valid"]
         count["repeat"] += row["repeat_degenerate"]
         count["relevant"] += row["qwen_yes"] and row["gemma_yes"]
-    representative = max(SPOTLIGHTS, key=lambda name: counts[name]["correct"])
+    spotlight_best = max(counts[name]["correct"] for name in SPOTLIGHTS)
+    spotlight_ties = [name for name in SPOTLIGHTS if counts[name]["correct"] == spotlight_best]
+    representative = spotlight_ties[0] if len(spotlight_ties) == 1 else None
     reference = counts["v4-given"]
     results = {}
     for variant in VARIANTS:
@@ -67,7 +69,7 @@ def evaluate_g1(rows, conditions, *, expected_items, draws=2000, seed=20261209):
             "repeat_at_most_v4_plus_1_point": 100 * (current["repeat"] - reference["repeat"]) <= expected_items,
             "relevance_at_least_v4_minus_3_points":
                 100 * (reference["relevant"] - current["relevant"]) <= 3 * expected_items,
-            "not_below_spotlight": current["correct"] >= counts[representative]["correct"],
+            "not_below_spotlight": current["correct"] >= spotlight_best,
         }
         results[variant] = {"counts": dict(current), "paired_vs_v4": paired,
                             "gates": gates, "pass": all(gates.values())}
@@ -78,5 +80,6 @@ def evaluate_g1(rows, conditions, *, expected_items, draws=2000, seed=20261209):
         near = [name for name in passing if 100 * (best - counts[name]["correct"]) < 2 * expected_items]
         winner = next(name for name in reversed(VARIANTS) if name in near)
     return {"items": expected_items, "spotlight_representative": representative,
+            "spotlight_best_conditions": spotlight_ties,
             "counts": {name: dict(value) for name, value in counts.items()},
             "variants": results, "winner": winner, "pass": winner is not None}

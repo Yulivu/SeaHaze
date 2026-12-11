@@ -46,3 +46,14 @@ def test_g1_rejects_invalid_and_repetition_regressions_separately():
     result = evaluate_g1(complete, CONDITIONS, expected_items=100, draws=100)
     assert not result["variants"]["SA-1"]["gates"]["invalid_at_most_v4_plus_1_point"]
     assert not result["variants"]["SA-1"]["gates"]["repeat_at_most_v4_plus_1_point"]
+
+
+def test_spotlight_tie_never_guesses_representative():
+    complete = rows()
+    for row in complete:
+        if row["condition"] == "SpotLight-0.4":
+            row["gated_correct"] = int(row["item_id"]) < 48
+    result = evaluate_g1(complete, CONDITIONS, expected_items=100, draws=100)
+    assert result["spotlight_best_conditions"] == ["SpotLight-0.3", "SpotLight-0.4"]
+    assert result["spotlight_representative"] is None
+    assert result["variants"]["SA-3"]["gates"]["not_below_spotlight"]
