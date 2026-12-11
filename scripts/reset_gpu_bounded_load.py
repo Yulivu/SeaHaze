@@ -54,14 +54,15 @@ def main():
     with torch.inference_mode():
         a = torch.randn((8192, 8192), device="cuda", dtype=torch.float16)
         b = torch.randn_like(a)
+        result = torch.empty_like(a)
         torch.cuda.synchronize()
         if not safe_capacity(*gpu_status(args.physical_gpu)):
             raise RuntimeError("GPU capacity or sharing gate failed")
         deadline = time.monotonic() + args.seconds
         blocks = 0
         while time.monotonic() < deadline:
-            for _ in range(8):
-                result = torch.mm(a, b)
+            for _ in range(1024):
+                torch.mm(a, b, out=result)
             torch.cuda.synchronize()
             blocks += 1
             if not safe_capacity(*gpu_status(args.physical_gpu)):
