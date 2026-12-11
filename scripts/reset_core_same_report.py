@@ -11,6 +11,7 @@ from pathlib import Path
 from scripts.reset_p2_metrics import _clue_phrases, _metric, _score
 from scripts.reset_p11_a_dev import _private_create, validate_items
 from seahaze.reset.design import p7_design_valid
+from seahaze.reset.evaluation import scored_response
 from seahaze.reset.metrics import paired_by_base
 from seahaze.reset.revision_values import revision_value_status
 
@@ -52,6 +53,11 @@ def recover(selected, responses, saved_scores, clues):
         seen.add(key)
         item = selected[key[0]]
         scored = _score(item, response, clues)
+        official = scored_response(item, response)
+        # The historical scorer treats non-ok response statuses as invalid,
+        # whereas _score alone scores their text regardless of status.
+        for field in ("valid", "raw_correct", "gated_correct"):
+            scored[field] = official[field]
         stored = saved[key]
         if any(scored[field] != stored[field] for field in ("valid", "raw_correct", "gated_correct")):
             raise ValueError("recomputed score disagrees with saved score")
