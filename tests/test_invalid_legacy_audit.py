@@ -1,7 +1,9 @@
+import json
 from copy import deepcopy
 
 import pytest
 
+from scripts.reset_legacy_placeholder_audit import selected_rows, selection
 from seahaze.reset.invalid_legacy_audit import contains_slot, summarize
 
 
@@ -44,3 +46,19 @@ def test_bad_probe_fails_and_special_tokens_not_slots():
         summarize(lambda: iter([bad]))
     assert not contains_slot("<|im_start|>")
     assert contains_slot("{{char}}")
+
+
+def test_selection_requires_unique_complete_source_coverage(tmp_path):
+    chosen = tmp_path / "chosen.jsonl"
+    source = tmp_path / "source.jsonl"
+    chosen.write_text(json.dumps({"item_id": "a"}) + "\n", encoding="utf-8")
+    source.write_text(''.join(json.dumps({"item_id": i}) + '\n' for i in ["a", "b"]), encoding="utf-8")
+    assert list(selected_rows(source, selection(chosen))) == [{"item_id": "a"}]
+    source.write_text('{"item_id": "a|v2", "v1_item_id": "a"}\n', encoding="utf-8")
+    assert len(list(selected_rows(source, selection(chosen), id_field="v1_item_id"))) == 1
+    source.write_text('{"item_id": "b"}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="missing"):
+        list(selected_rows(source, selection(chosen)))
+    source.write_text('{"item_id": "a"}\n{"item_id": "a"}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate"):
+        list(selected_rows(source, selection(chosen)))
