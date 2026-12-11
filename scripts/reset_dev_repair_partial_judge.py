@@ -70,18 +70,52 @@ def load_jobs(prepared, original, v1, v2, shards, *, expected):
     return make_jobs(requests, representatives, rows, expected=expected)
 
 
+def disagreement_jobs(jobs, qwen_dir, gemma_dir, *, expected):
+    payload = json.dumps(jobs, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    digest = hashlib.sha256(payload).hexdigest()
+    all_rows, revisions = [], []
+    for family, directory in (("qwen", qwen_dir), ("gemma", gemma_dir)):
+        manifest = json.loads((directory / "manifest_private.json").read_text(encoding="utf-8"))
+        if (manifest.get("stage") != "partial_dev_repair_candidate_judge" or manifest.get("family") != family
+                or manifest.get("jobs") != len(jobs) or manifest.get("jobs_digest_private") != digest
+                or manifest.get("threshold") != -2.0 or manifest.get("full_repair_complete") is not False
+                or not isinstance(manifest.get("model_revision"), str)):
+            raise ValueError("repair first-judge provenance mismatch")
+        rows = completed_judgments(directory / "rows_private", jobs)
+        if len(rows) != len(jobs):
+            raise ValueError("repair first-judge coverage incomplete")
+        revisions.append(manifest["model_revision"])
+        all_rows.append(rows)
+    if len(set(revisions)) != 2:
+        raise ValueError("repair first judges are not independent models")
+    disputed = [job for index, job in enumerate(jobs)
+                if (all_rows[0][index]["score"] > -2) != (all_rows[1][index]["score"] > -2)]
+    if len(disputed) != expected:
+        raise ValueError("repair disagreement count differs from frozen expectation")
+    return disputed, revisions
+
+
 def run(args):
     if (not args.execute or os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1"
             or os.environ.get("CUDA_VISIBLE_DEVICES") != args.physical_gpu
             or args.physical_gpu not in {"0", "1"} or os.environ.get("HF_HUB_OFFLINE") != "1"
             or os.environ.get("TRANSFORMERS_OFFLINE") != "1"):
         raise RuntimeError("repair judge execution not authorized")
-    if (args.family not in {"qwen", "gemma"} or args.family not in str(args.model).lower()
+    if (args.family not in {"qwen", "gemma", "llama"} or args.family not in str(args.model).lower()
             or not args.model.is_dir() or args.model.name != args.model_revision
             or not 0 < args.gpu_memory_utilization <= 0.8 or args.max_model_len <= 64):
         raise ValueError("invalid repair judge resource configuration")
     jobs = load_jobs(args.prepared, args.original, args.v1, args.v2, (args.shard0, args.shard1),
                      expected=args.expected)
+    if args.family == "llama":
+        if args.qwen_judgments is None or args.gemma_judgments is None or args.expected_disagreements is None:
+            raise ValueError("repair third judge requires both first-judge results")
+        jobs, prior_revisions = disagreement_jobs(jobs, args.qwen_judgments, args.gemma_judgments,
+                                                  expected=args.expected_disagreements)
+        if not jobs or args.model_revision in prior_revisions:
+            raise ValueError("repair third judge is empty or not independent")
+    elif args.qwen_judgments is not None or args.gemma_judgments is not None or args.expected_disagreements is not None:
+        raise ValueError("repair first judge cannot select disagreement subset")
     payload = json.dumps(jobs, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
     manifest = {"stage": "partial_dev_repair_candidate_judge", "family": args.family,
                 "code_commit": args.code_commit, "jobs": len(jobs),
@@ -89,6 +123,11 @@ def run(args):
                 "physical_gpu": args.physical_gpu, "gpu_memory_utilization": args.gpu_memory_utilization,
                 "max_model_len": args.max_model_len, "thinking": False, "temperature": 0, "max_new_tokens": 1,
                 "template_input": "native_token_ids", "threshold": -2.0, "full_repair_complete": False}
+    if args.family == "llama":
+        manifest["first_judge_manifest_digests_private"] = [
+            hashlib.sha256((directory / "manifest_private.json").read_bytes()).hexdigest()
+            for directory in (args.qwen_judgments, args.gemma_judgments)
+        ]
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (args.out / "run.lock").open("a") as lock:
         os.chmod(lock.name, 0o600)
@@ -143,6 +182,9 @@ def main():
     for name in ("code-commit", "model-revision", "physical-gpu", "family"):
         parser.add_argument(f"--{name}", required=True)
     parser.add_argument("--expected", type=int, required=True)
+    parser.add_argument("--qwen-judgments", type=Path)
+    parser.add_argument("--gemma-judgments", type=Path)
+    parser.add_argument("--expected-disagreements", type=int)
     parser.add_argument("--gpu-memory-utilization", type=float, required=True)
     parser.add_argument("--max-model-len", type=int, default=4096)
     parser.add_argument("--execute", action="store_true")

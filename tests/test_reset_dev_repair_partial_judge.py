@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import json
 
 import pytest
 
@@ -46,3 +48,30 @@ def test_duplicate_successes_or_unresolved_original_setting_fail_closed():
     reps[("history", "0")]["item"]["messages"][0]["content"] = "[[GENERATE_BAD"
     with pytest.raises(ValueError, match="original setting"):
         runner.make_jobs(requests, reps, rows, expected=2)
+
+
+def test_third_judge_uses_only_complete_provenanced_disagreements(tmp_path):
+    requests, reps, rows = inputs()
+    jobs = runner.make_jobs(requests, reps, rows, expected=2)
+    payload = json.dumps(jobs, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    dirs = []
+    for family in ("qwen", "gemma"):
+        directory = tmp_path / family
+        (directory / "rows_private").mkdir(parents=True)
+        manifest = {"stage": "partial_dev_repair_candidate_judge", "family": family, "jobs": len(jobs),
+                    "jobs_digest_private": hashlib.sha256(payload).hexdigest(), "threshold": -2.0,
+                    "full_repair_complete": False, "model_revision": family}
+        (directory / "manifest_private.json").write_text(json.dumps(manifest))
+        for index, job in enumerate(jobs):
+            score = -3.0 if family == "gemma" and index == 1 else 0.0
+            (directory / "rows_private" / f"{index:06d}.0000.json").write_text(
+                json.dumps({"item_id": job["item_id"], "score": score}))
+        dirs.append(directory)
+    disputed, revisions = runner.disagreement_jobs(jobs, *dirs, expected=1)
+    assert [job["item_id"] for job in disputed] == ["job-1"]
+    assert set(revisions) == {"qwen", "gemma"}
+    with pytest.raises(ValueError, match="count"):
+        runner.disagreement_jobs(jobs, *dirs, expected=2)
+    (dirs[0] / "rows_private" / "000000.0000.json").write_text("{")
+    with pytest.raises(ValueError, match="coverage"):
+        runner.disagreement_jobs(jobs, *dirs, expected=1)
