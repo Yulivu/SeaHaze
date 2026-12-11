@@ -13,6 +13,13 @@ def test_capacity_requires_headroom_and_no_other_process():
     assert not load.safe_capacity(19, 100, 0, min_free=0.20)
 
 
+def test_until_handoff_has_no_deadline():
+    assert load.load_should_continue(None, False, 10**12)
+    assert not load.load_should_continue(None, True, 0)
+    assert load.load_should_continue(100, False, 99)
+    assert not load.load_should_continue(100, False, 100)
+
+
 def test_gpu_status_detects_other_compute_process(monkeypatch):
     monkeypatch.setattr(load.os, "getpid", lambda: 42)
     monkeypatch.setattr(load.subprocess, "check_output", lambda cmd, text: (

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a time-bounded synthetic GPU load, stopping for shared use or low memory."""
+"""Run synthetic GPU load until its time limit or explicit handoff."""
 
 from __future__ import annotations
 
@@ -37,6 +37,10 @@ def gpu_status(index):
 
 def safe_capacity(free, total, other, min_free=0.15):
     return total > 0 and free / total >= min_free and other == 0
+
+
+def load_should_continue(deadline, handoff_requested, now):
+    return not handoff_requested and (deadline is None or now < deadline)
 
 
 class SharedIdleGuard:
@@ -82,7 +86,11 @@ def main():
     parser.add_argument("--physical-gpu", type=int, required=True, choices=(0, 1))
     parser.add_argument("--seconds", type=int, default=600, choices=range(1, 601))
     parser.add_argument("--allow-shared-idle", action="store_true")
+    parser.add_argument("--until-handoff", action="store_true")
+    parser.add_argument("--handoff-file")
     args = parser.parse_args()
+    if args.until_handoff != bool(args.handoff_file):
+        raise RuntimeError("until-handoff requires exactly one handoff file")
     if os.environ.get("CUDA_VISIBLE_DEVICES") != str(args.physical_gpu):
         raise RuntimeError("GPU visibility mismatch")
     if args.allow_shared_idle and args.physical_gpu != 1:
@@ -111,9 +119,10 @@ def main():
             raise RuntimeError("GPU shared service not idle")
         if guard is None and not safe_capacity(*gpu_status(args.physical_gpu)):
             raise RuntimeError("GPU capacity or sharing gate failed")
-        deadline = time.monotonic() + args.seconds
+        deadline = None if args.until_handoff else time.monotonic() + args.seconds
         blocks = 0
-        while time.monotonic() < deadline:
+        while load_should_continue(deadline, bool(args.handoff_file and os.path.exists(args.handoff_file)),
+                                   time.monotonic()):
             for _ in range(1024):
                 torch.mm(a, b, out=result)
             torch.cuda.synchronize()
@@ -122,7 +131,8 @@ def main():
                     or (guard is None and not safe_capacity(*gpu_status(args.physical_gpu)))):
                 print(json.dumps({"blocks": blocks, "stopped_for_capacity_or_sharing": 1}), flush=True)
                 return 1
-        print(json.dumps({"blocks": blocks, "bounded_run_complete": 1}), flush=True)
+        print(json.dumps({"blocks": blocks, "handoff_complete" if args.until_handoff
+                          else "bounded_run_complete": 1}), flush=True)
         del result
     if guard is not None:
         guard.done.set()
