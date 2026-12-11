@@ -9,6 +9,7 @@ from scripts import reset_p4_main as p4
 from scripts import s12_vsteer, s24_replay, s26_auto38, s29_methods, s31_version
 from scripts import s16_attention as s16
 from seahaze.reset.conditions import given_positions
+from seahaze.reset.hf_p7_preflight import validate_detection_spans
 from seahaze.reset.ledger import ledger_messages
 
 
@@ -52,6 +53,7 @@ class HFBackend:
         self.set_entries(entries)
 
     def set_entries(self, entries):
+        validate_detection_spans(self.base, entries)
         self.entries = entries
         self.rules = s26_auto38._rules(self.base, entries) if entries else []
         self.logit_store = None

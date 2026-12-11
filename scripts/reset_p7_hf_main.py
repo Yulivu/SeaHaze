@@ -43,6 +43,11 @@ def load_rows(directory: Path, items: list[dict], run_id: str, code_commit: str)
                 or row.get("backend") != "huggingface"
                 or row.get("design_valid") != int(p7_design_valid(items[index]))):
             raise ValueError("private row provenance mismatch")
+        ids, reply = row.get("output_token_ids_private"), row.get("reply_private")
+        if (not isinstance(ids, list) or len(ids) > 64
+                or any(not isinstance(token, int) or isinstance(token, bool) or token < 0 for token in ids)
+                or not isinstance(reply, str)):
+            raise ValueError("private row output invalid")
         key = (index, condition)
         if key in rows:
             raise ValueError("duplicate completed condition")
@@ -123,8 +128,10 @@ def evaluate(items, detections, ledgers, backend, directory, *, run_id, code_com
                     ids, reply = none["output_token_ids_private"], none["reply_private"]
                 else:
                     ids, reply = backend.generate(condition)
-                if len(ids) > 64:
-                    raise ValueError("backend exceeded 64 generated tokens")
+                if (not isinstance(ids, list) or len(ids) > 64
+                        or any(not isinstance(token, int) or isinstance(token, bool) or token < 0 for token in ids)
+                        or not isinstance(reply, str)):
+                    raise ValueError("backend output invalid or exceeded 64 tokens")
                 row = {
                     "run_id": run_id, "code_commit": code_commit, "backend": "huggingface",
                     "item_id": item["item_id"], "base_id": item.get("base_id"),

@@ -76,6 +76,22 @@ def test_incomplete_private_file_is_preserved_and_prefix_is_checked(tmp_path):
     assert json.loads(later.read_text())["item_id"] == "b"
 
 
+@pytest.mark.parametrize("field,bad", [
+    ("output_token_ids_private", [1] * 65),
+    ("output_token_ids_private", [True]),
+    ("reply_private", None),
+])
+def test_resume_rejects_malformed_or_oversized_output(tmp_path, field, bad):
+    items = make_items()
+    run_fake(items, FakeBackend(), tmp_path)
+    path = tmp_path / "000000.00.0000.json"
+    row = json.loads(path.read_text())
+    row[field] = bad
+    path.write_text(json.dumps(row))
+    with pytest.raises(ValueError, match="output invalid"):
+        load_rows(tmp_path, items, "test-run", "test-code")
+
+
 def test_exclusive_start_rejects_other_work_and_low_free(monkeypatch):
     from scripts import reset_p7_hf_main as p7
 
