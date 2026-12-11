@@ -80,3 +80,23 @@ def salience_attention(probabilities, links, *, current, user, visible, variant,
     if not torch.isfinite(result).all() or ((result.sum(dim=-1) - 1).abs() >= 1e-5).any():
         raise ValueError("SA produced invalid attention")
     return result
+
+
+def spotlight_attention(probabilities, change, psi):
+    """Apply the specified conditional logit boost to a probability row."""
+    import torch
+
+    if (not torch.is_tensor(probabilities) or probabilities.ndim < 1 or not probabilities.is_floating_point()
+            or not torch.isfinite(probabilities).all() or (probabilities < 0).any()
+            or ((probabilities.sum(dim=-1) - 1).abs() >= 1e-5).any() or not 0 < psi < 1):
+        raise ValueError("invalid SpotLight probabilities or target")
+    change = torch.as_tensor(change, dtype=torch.bool, device=probabilities.device)
+    if change.shape != (probabilities.shape[-1],) or not change.any():
+        raise ValueError("invalid SpotLight change mask")
+    mass = probabilities[..., change].sum(dim=-1, keepdim=True)
+    if (mass == 0).any():
+        raise ValueError("SpotLight logit boost is undefined for zero change mass")
+    factor = torch.where(mass < psi, psi / mass, torch.ones_like(mass))
+    result = probabilities.clone()
+    result[..., change] *= factor
+    return result / result.sum(dim=-1, keepdim=True)

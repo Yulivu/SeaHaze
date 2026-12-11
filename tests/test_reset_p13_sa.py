@@ -1,6 +1,6 @@
 import pytest
 
-from seahaze.reset.p13_sa import salience_attention
+from seahaze.reset.p13_sa import salience_attention, spotlight_attention
 
 torch = pytest.importorskip("torch")
 
@@ -61,3 +61,21 @@ def test_multiple_independent_links_conserve_rows():
     assert result.sum() == pytest.approx(1.0)
     assert result[0, 3] == row[0, 3] and result[0, 6] == row[0, 6]
     assert result[0, 4] == pytest.approx(0.02)
+
+
+def test_spotlight_logit_boost_and_zero_mass():
+    row = torch.tensor([[0.8, 0.1, 0.1]])
+    result = spotlight_attention(row, [0, 1, 0], 0.2)
+    assert result[0, 1] == pytest.approx(0.2 / 1.1)
+    assert result.sum() == pytest.approx(1.0)
+    assert torch.equal(spotlight_attention(row, [0, 1, 0], 0.1), row)
+    with pytest.raises(ValueError, match="zero"):
+        spotlight_attention(torch.tensor([[1.0, 0.0]]), [0, 1], 0.2)
+
+
+def test_floor_never_takes_more_than_ninety_percent_of_remainder():
+    row = torch.tensor([[0.05, 0.01, 0.01, 0.80, 0.08, 0.05]])
+    result = salience_attention(row, [link()], variant="SA-1", **masks())
+    assert result[0, 0] + result[0, 5] == pytest.approx(0.01)
+    assert result[0, 2] == pytest.approx(0.11)
+    assert result.sum() == pytest.approx(1.0)
