@@ -6,7 +6,7 @@ from scripts.reset_fresh_behavior_shards import partition, preflight
 class Tokenizer:
     def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking):
         result = "".join(f"<{m['role']}>{m['content']}" for m in messages)
-        return list(result) if tokenize else result
+        return {"input_ids": list(range(len(result))), "attention_mask": [1] * len(result)} if tokenize else result
 
 
 def test_partition_keeps_pairs_together_and_has_exact_coverage():

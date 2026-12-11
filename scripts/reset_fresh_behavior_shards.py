@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import random
+from collections.abc import Mapping
 from pathlib import Path
 
 from scripts.reset_fresh_generate_stage import private_write
@@ -31,6 +32,10 @@ def preflight(items, tokenizer, max_model_len, output_tokens):
                 raise ValueError("behavior input template changed")
             ids = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
                                                 enable_thinking=False)
+            if isinstance(ids, Mapping):
+                ids = ids.get("input_ids")
+            if not isinstance(ids, (list, tuple)) or not ids or any(type(token) is not int for token in ids):
+                raise ValueError("behavior tokenizer returned invalid token IDs")
             lengths.append(len(ids))
     if not lengths or max(lengths) + output_tokens > max_model_len:
         raise ValueError("behavior input exceeds model context")
