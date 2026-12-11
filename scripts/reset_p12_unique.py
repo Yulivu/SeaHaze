@@ -13,7 +13,7 @@ from pathlib import Path
 
 from scripts.reset_p7_generate_updates import ensure_preload_capacity
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom
-from seahaze.reset.p12_unique import FAMILIES, build_jobs, parse_answer, selfcheck_ids
+from seahaze.reset.p12_unique import FAMILIES, build_jobs, native_generate, parse_answer, selfcheck_ids
 
 
 def read_json(path):
@@ -105,6 +105,7 @@ def judge(args):
     settings = {"family": args.family, "model_revision": args.model_revision,
                 "jobs_digest_private": manifest["jobs_digest_private"], "code_commit": args.code_commit,
                 "backend": "vllm", "thinking": False, "temperature": 0, "max_new_tokens": 64,
+                "template_input": "native_token_ids",
                 "gpu_memory_utilization": args.gpu_memory_utilization, "physical_gpu": args.physical_gpu,
                 "max_model_len": args.max_model_len, "batch_items": args.batch_items}
     with (directory / "run.lock").open("a") as lock:
@@ -139,15 +140,15 @@ def judge(args):
             ensure_gpu_headroom(args.physical_gpu)
             indices = pending[start:start + args.batch_items]
             requests = [{"item_id": jobs[i]["item_id"], "messages": jobs[i]["messages"]} for i in indices]
-            responses = provider.generate(requests, max_new_tokens=64)
+            responses = native_generate(provider, requests)
             if len(responses) != len(indices):
                 raise ValueError("P12 incomplete generation batch")
             for i, response in zip(indices, responses, strict=True):
-                if not isinstance(response.text, str) or not 0 <= response.output_tokens <= 64:
+                if not isinstance(response["text"], str) or not 0 <= response["output_tokens"] <= 64:
                     raise ValueError("P12 invalid generation result")
                 row = {"item_id": jobs[i]["item_id"], "family": args.family,
-                       "response_private": response.text, "output_tokens": response.output_tokens,
-                       "vote": parse_answer(response.text, jobs[i]["r_count"])}
+                       "response_private": response["text"], "output_tokens": response["output_tokens"],
+                       "vote": parse_answer(response["text"], jobs[i]["r_count"])}
                 for attempt in range(10_000):
                     try:
                         _private_create(rows_dir / f"{i:06d}.{attempt:04d}.json", row)

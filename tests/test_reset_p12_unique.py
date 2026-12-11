@@ -2,7 +2,15 @@ import copy
 
 import pytest
 
-from seahaze.reset.p12_unique import build_jobs, item_masks, parse_answer, prompt, summarize
+from seahaze.reset.p12_unique import (
+    build_jobs,
+    item_masks,
+    native_generate,
+    native_prompt_ids,
+    parse_answer,
+    prompt,
+    summarize,
+)
 
 
 def item(item_id="a", operation="revise"):
@@ -28,6 +36,40 @@ def test_exact_prompt_and_strict_number_parsing():
     assert parse_answer("0", 2) == 0
     for bad in ("2.", "Answer: 1", "3", "", None):
         assert parse_answer(bad, 2) is None
+
+
+def test_native_template_tokens_are_passed_directly_to_vllm():
+    class Encoded:
+        input_ids = [11, 12, 13]
+
+    class Tokenizer:
+        def apply_chat_template(self, messages, **kwargs):
+            assert kwargs == {"tokenize": True, "add_generation_prompt": True, "enable_thinking": False}
+            return Encoded()
+
+    class Completion:
+        text = "1"
+        token_ids = [100]
+
+    class Output:
+        outputs = [Completion()]
+
+    class LLM:
+        def generate(self, prompts, params, **kwargs):
+            assert prompts == [{"prompt_token_ids": [11, 12, 13]}]
+            assert params == {"temperature": 0, "max_tokens": 64} and kwargs == {"use_tqdm": False}
+            return [Output()]
+
+    class Provider:
+        tokenizer = Tokenizer()
+        llm = LLM()
+
+        @staticmethod
+        def SamplingParams(**kwargs):
+            return kwargs
+
+    assert native_prompt_ids(Tokenizer(), []) == [11, 12, 13]
+    assert native_generate(Provider(), [{"messages": []}]) == [{"text": "1", "output_tokens": 1}]
 
 
 def test_mapping_deduplication_and_user_message_only():

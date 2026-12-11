@@ -30,6 +30,34 @@ def parse_answer(value, count):
     return result if 0 <= result <= count else None
 
 
+def native_prompt_ids(tokenizer, messages):
+    """Use native tokenization directly; Mistral's rendered text is not round-trip safe."""
+    value = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
+                                          enable_thinking=False)
+    if hasattr(value, "input_ids"):
+        value = value.input_ids
+    elif isinstance(value, dict):
+        value = value["input_ids"]
+    if hasattr(value, "tolist"):
+        value = value.tolist()
+    if value and isinstance(value[0], (list, tuple)):
+        if len(value) != 1:
+            raise ValueError("native template returned multiple prompts")
+        value = value[0]
+    if (not isinstance(value, list) or not value
+            or any(not isinstance(token, int) or isinstance(token, bool) or token < 0 for token in value)):
+        raise ValueError("native template returned invalid token IDs")
+    return value
+
+
+def native_generate(provider, jobs):
+    prompts = [{"prompt_token_ids": native_prompt_ids(provider.tokenizer, job["messages"])} for job in jobs]
+    params = provider.SamplingParams(temperature=0, max_tokens=64)
+    outputs = provider.llm.generate(prompts, params, use_tqdm=False)
+    return [{"text": str(output.outputs[0].text), "output_tokens": len(output.outputs[0].token_ids)}
+            for output in outputs]
+
+
 def _history_key(item):
     payload = json.dumps([item["base_id"], item["messages"][:-1]], ensure_ascii=False,
                          sort_keys=True, separators=(",", ":")).encode()
