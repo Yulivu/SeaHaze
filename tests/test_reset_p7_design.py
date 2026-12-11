@@ -89,3 +89,20 @@ def test_p7_revisions_use_distinct_values_and_same_t1_trigger():
             assert values["old_value"] != values["new_value"]
             if kind == ResetType.T1:
                 assert values["probe"] in values["new_text"]
+
+
+def test_p7_twins_record_their_actual_event_ambiguity():
+    table = load_phrase_table(Path("data/reset/phrase_table_draft_v1.json"))
+    messages = [{"role": "system", "content": "synthetic role"},
+                {"role": "user", "content": "Hello."}, {"role": "assistant", "content": "Hello."}]
+    twins = []
+    for seed in range(50):
+        rows = build_probe_items(base_id=f"synthetic-{seed}", messages=messages, history_tokens=8000,
+                                 phrase_table=table, seed=seed, p7_design=True, twin_fraction=1)
+        twins.extend(row for row in rows if row.get("twin_of"))
+    assert twins
+    for item in twins:
+        focus = item["setting"]["setting_id"]
+        event = next(entry for entry in item["p7_history_settings"] if entry["setting_id"] == focus)
+        assert event["ambiguity"] == "L0"
+        assert rewrite_p7_history(item)["p7_history_version"] == "v2"

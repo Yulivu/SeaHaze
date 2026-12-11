@@ -369,7 +369,10 @@ def build_probe_items(
                     "setting_id": position["setting_id"],
                     "reset_type": events_by_id[position["setting_id"]].reset_type.value,
                     "operation": events_by_id[position["setting_id"]].operation.value,
-                    "ambiguity": events_by_id[position["setting_id"]].ambiguity.value,
+                    "ambiguity": (
+                        "L0" if item.get("twin_of") and position["setting_id"] == item["setting"]["setting_id"]
+                        else events_by_id[position["setting_id"]].ambiguity.value
+                    ),
                     "setting_index": position["setting_message_index"],
                     "update_index": position["update_message_index"],
                     "old_value": events_by_id[position["setting_id"]].old_value,
