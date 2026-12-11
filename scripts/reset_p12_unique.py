@@ -13,7 +13,14 @@ from pathlib import Path
 
 from scripts.reset_p7_generate_updates import ensure_preload_capacity
 from scripts.reset_p11_a_dev import _private_create, ensure_gpu_headroom
-from seahaze.reset.p12_unique import FAMILIES, build_jobs, native_generate, parse_answer, selfcheck_ids
+from seahaze.reset.p12_unique import (
+    FAMILIES,
+    build_jobs,
+    build_p7_event_jobs,
+    native_generate,
+    parse_answer,
+    selfcheck_ids,
+)
 
 
 def read_json(path):
@@ -54,31 +61,18 @@ def prepare_new_core(args):
     from scripts.reset_p7_core_finalize import verify_generated
     from scripts.reset_p7_generate_updates import validate_candidate_summary
     from scripts.reset_p7_judge_run import validate_prejudge
-    from seahaze.reset.core_p7_checks import judge_jobs
-
     validate_p12_gate(args.p12_report)
     candidates = read_rows(args.items)
     validate_candidate_summary(args.items, args.candidate_summary, len(candidates))
     resolved, _, _ = verify_generated(args.items, candidates, args.update_dir)
     validate_prejudge(args.core_dir, resolved)
-    jobs, mapping = build_jobs({"new_core": resolved})
-    event_lookup = {}
-    for item in resolved:
-        job_id = mapping[("new_core", str(item["item_id"]))]
-        if job_id is None:
-            continue
-        key = (str(item["history_id"]), str(item["setting"]["setting_id"]))
-        if key in event_lookup and event_lookup[key] != job_id:
-            raise ValueError("P12 core event mapping is inconsistent")
-        event_lookup[key] = job_id
-    original_jobs, _ = judge_jobs(resolved)
-    if set(event_lookup) != {tuple(job["event_key_private"]) for job in original_jobs}:
-        raise ValueError("P12 new-core events do not cover every P7 judge event")
+    jobs, event_lookup = build_p7_event_jobs(resolved)
     sample = selfcheck_ids(jobs)
     args.out.mkdir(parents=True, exist_ok=False, mode=0o700)
     _private_create(args.out / "jobs_private.json", {"jobs": jobs})
     _private_create(args.out / "item_mapping_private.json", {
-        "items": [{"dataset": key[0], "item_id": key[1], "job_id": value} for key, value in sorted(mapping.items())]})
+        "events": [{"history_id": key[0], "setting_id": key[1], "job_id": value}
+                   for key, value in sorted(event_lookup.items())]})
     inputs = (args.items, args.candidate_summary, args.update_dir / "summary_private.json",
               args.core_dir / "summary_private.json", args.p12_report)
     manifest = {"stage": "p12_prepare", "scope": "p7_resolved_candidates", "code_commit": args.code_commit,

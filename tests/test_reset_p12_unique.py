@@ -6,6 +6,7 @@ import pytest
 from scripts.reset_p12_report import rescore
 from seahaze.reset.p12_unique import (
     build_jobs,
+    build_p7_event_jobs,
     item_masks,
     native_generate,
     native_prompt_ids,
@@ -13,6 +14,7 @@ from seahaze.reset.p12_unique import (
     prompt,
     summarize,
 )
+from tests.test_reset_p7_history import make_item
 
 
 def item(item_id="a", operation="revise"):
@@ -127,3 +129,15 @@ def test_rescoring_uses_saved_gated_indicators_and_both_masks(tmp_path):
     after = result["dev|historical|design_and_unique|none"]
     assert (before["changed_correct"], before["changed_n"], before["keep_correct"], before["keep_n"]) == (1, 2, 1, 1)
     assert (after["changed_correct"], after["changed_n"], after["keep_correct"], after["keep_n"]) == (1, 1, 1, 1)
+
+
+def test_new_core_checks_nonfocus_event_without_a_matching_focus_probe():
+    item = make_item()
+    item.update({"item_id": "only-focus", "history_id": "twin-history", "base_id": "base",
+                 "reset_type": "T1", "operation": "keep", "ambiguity": "L0",
+                 "positions": {"setting_message_index": 1, "update_message_index": None}})
+    for event in item["p7_history_settings"]:
+        event["ambiguity"] = "L0"
+    jobs, mapping = build_p7_event_jobs([item])
+    assert len(jobs) == 1 and set(mapping) == {("twin-history", "s1")}
+    assert jobs[0]["reset_type"] == "T3" and jobs[0]["operation"] == "revoke"

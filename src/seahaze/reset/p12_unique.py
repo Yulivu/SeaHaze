@@ -137,6 +137,38 @@ def selfcheck_ids(jobs):
     return sorted(random.Random(SEED).sample(eligible, 100))
 
 
+def build_p7_event_jobs(items):
+    """Construct P12 jobs for every P7 history event, including twin non-focus events."""
+    from seahaze.reset.core_p7_checks import judge_jobs
+
+    original_jobs, _ = judge_jobs(items)
+    histories = {}
+    for item in items:
+        history_id = str(item["history_id"])
+        signature = (item["base_id"], item["messages"][:-1], item["event_positions"], item["p7_history_settings"])
+        if history_id in histories and histories[history_id][0] != signature:
+            raise ValueError("P7 history metadata differs across probes")
+        histories[history_id] = (signature, item)
+    virtual, virtual_keys = [], {}
+    for history_id in sorted(histories):
+        item = histories[history_id][1]
+        for event in item["p7_history_settings"]:
+            key = (history_id, str(event["setting_id"]))
+            virtual_id = f"p7-p12-virtual-{len(virtual):08d}"
+            virtual_keys[key] = virtual_id
+            virtual.append({**item, "item_id": virtual_id, "reset_type": event["reset_type"],
+                            "operation": event["operation"], "ambiguity": event["ambiguity"],
+                            "setting": {**item["setting"], "setting_id": event["setting_id"]},
+                            "positions": {**item["positions"], "setting_message_index": event["setting_index"],
+                                          "update_message_index": event["update_index"]}})
+    jobs, mapping = build_jobs({"new_core": virtual})
+    event_ids = {key: mapping[("new_core", virtual_id)] for key, virtual_id in virtual_keys.items()
+                 if mapping[("new_core", virtual_id)] is not None}
+    if set(event_ids) != {tuple(job["event_key_private"]) for job in original_jobs}:
+        raise ValueError("P12 new-core events do not cover every P7 judge event")
+    return jobs, event_ids
+
+
 def summarize(jobs, votes):
     if set(votes) != set(FAMILIES):
         raise ValueError("three distinct judge families required")

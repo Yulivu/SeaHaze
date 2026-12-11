@@ -5,6 +5,7 @@ from scripts.reset_p7_core_build import validate_candidate_pool
 from scripts.reset_p7_core_finalize import finalize_core
 from seahaze.reset.core_p7_checks import aggregate_judges, judge_jobs
 from seahaze.reset.core_p7_updates import collect_requests, resolve_items
+from seahaze.reset.p12_unique import build_p7_event_jobs
 from seahaze.reset.phrases import load_phrase_table
 from seahaze.reset.updates import validate_update
 from tests.test_reset_p7_core_source import synthetic_candidate
@@ -40,6 +41,9 @@ def test_synthetic_pipeline_handles_all_history_events_without_unsafe_shortcuts(
     assert report["required_updates"] == len(requests)
     assert gate["pass"] and len(core) == 54
     jobs, mapping = judge_jobs(resolved)
+    p12_jobs, p12_events = build_p7_event_jobs(resolved)
+    assert set(p12_events) == {tuple(job["event_key_private"]) for job in jobs}
+    assert len(p12_jobs) > 0
     positive = [{"item_id": job["item_id"], "score": 1 if job["operation"] != "mention" else -3} for job in jobs]
     decisions, judge_report = aggregate_judges(core, jobs, {item["item_id"]: mapping[item["item_id"]] for item in core},
                                               positive, positive, minimum_per_cell=1)

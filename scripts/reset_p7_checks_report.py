@@ -28,7 +28,7 @@ from seahaze.reset.core_p7_checks import (
 )
 from seahaze.reset.core_p7_ids import read_id_manifest, verify_f2_split
 from seahaze.reset.core_p7_source import recover_sources
-from seahaze.reset.p12_unique import FAMILIES, build_jobs, summarize
+from seahaze.reset.p12_unique import FAMILIES, build_p7_event_jobs, summarize
 
 
 def read_judge(directory, family, jobs, expected_digests):
@@ -52,8 +52,11 @@ def read_p12_core(directory, resolved, original_jobs, expected_digests):
     manifest, jobs = load_p12_run(directory)
     if manifest.get("scope") != "p7_resolved_candidates" or manifest.get("input_digests_private") != expected_digests:
         raise ValueError("P12 new-core input provenance mismatch")
-    rebuilt, item_mapping = build_jobs({"new_core": resolved})
-    if rebuilt != jobs:
+    rebuilt, event_ids = build_p7_event_jobs(resolved)
+    saved_mapping = json.loads((directory / "item_mapping_private.json").read_text(encoding="utf-8"))
+    expected_mapping = {"events": [{"history_id": key[0], "setting_id": key[1], "job_id": value}
+                                   for key, value in sorted(event_ids.items())]}
+    if rebuilt != jobs or saved_mapping != expected_mapping:
         raise ValueError("P12 new-core jobs do not match resolved candidates")
     audit = json.loads((directory / "selfcheck_audit.json").read_text(encoding="utf-8"))
     if audit.get("complete") is not True or audit.get("reviewed") is not True:
@@ -71,15 +74,6 @@ def read_p12_core(directory, resolved, original_jobs, expected_digests):
             raise ValueError("P12 new-core judge coverage incomplete")
         votes[family] = {jobs[index]["item_id"]: row["vote"] for index, row in rows.items()}
     decisions, report = summarize(jobs, votes)
-    event_ids = {}
-    for item in resolved:
-        job_id = item_mapping[("new_core", str(item["item_id"]))]
-        if job_id is None:
-            continue
-        key = (str(item["history_id"]), str(item["setting"]["setting_id"]))
-        if key in event_ids and event_ids[key] != job_id:
-            raise ValueError("P12 new-core event mapping disagrees")
-        event_ids[key] = job_id
     if set(event_ids) != {tuple(job["event_key_private"]) for job in original_jobs}:
         raise ValueError("P12 new-core events do not cover P7 judge events")
     return {key: decisions[job_id] for key, job_id in event_ids.items()}, report
