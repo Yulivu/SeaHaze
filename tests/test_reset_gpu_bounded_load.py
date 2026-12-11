@@ -1,0 +1,23 @@
+import pytest
+
+from scripts import reset_gpu_bounded_load as load
+
+
+def test_capacity_requires_headroom_and_no_other_process():
+    assert load.safe_capacity(15, 100, 0)
+    assert not load.safe_capacity(14, 100, 0)
+    assert not load.safe_capacity(80, 100, 1)
+    assert not load.safe_capacity(0, 0, 0)
+    assert not load.safe_capacity(19, 100, 0, min_free=0.20)
+
+
+def test_gpu_status_detects_other_compute_process(monkeypatch):
+    monkeypatch.setattr(load.os, "getpid", lambda: 42)
+    monkeypatch.setattr(load.subprocess, "check_output", lambda cmd, text: (
+        "0, GPU-test0, 80, 100\n1, GPU-test1, 70, 100\n"
+        if "--query-gpu=index,uuid,memory.free,memory.total" in cmd
+        else "GPU-test0, 42\nGPU-test0, 43\nGPU-test1, 44\n"))
+    assert load.gpu_status(0) == (80, 100, 1)
+    assert load.gpu_status(1) == (70, 100, 1)
+    with pytest.raises(RuntimeError, match="not found"):
+        load.gpu_status(2)
