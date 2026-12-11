@@ -14,6 +14,7 @@ from scripts.reset_p11_a_dev import _private_create, completed_pairs, validate_i
 from seahaze.reset.design import filter_p7_rows, p7_design_valid
 from seahaze.reset.metrics import paired_by_base
 from seahaze.reset.p7_reporting import metric_intervals
+from seahaze.reset.revision_values import revision_value_status
 
 CONDITIONS = ("none", "latest")
 
@@ -58,6 +59,54 @@ def build_report(scored: list[dict], *, draws: int, include_invalid: bool = Fals
     return result
 
 
+def select_for_report(items, scored, *, distinct_revisions_only=False, masks=None, include_invalid=False):
+    if masks is not None and include_invalid:
+        raise ValueError("P12 masks cannot include design-invalid items")
+    ids = {str(item["item_id"]) for item in items}
+    if len(ids) != len(items) or (masks is not None and set(masks) != ids):
+        raise ValueError("P11-A item or mask coverage mismatch")
+    selected = set()
+    exclusions = Counter()
+    for item in items:
+        item_id = str(item["item_id"])
+        if not p7_design_valid(item) and not include_invalid:
+            exclusions["design_invalid"] += 1
+            continue
+        if distinct_revisions_only and revision_value_status(item) not in {"not_applicable", "different"}:
+            exclusions["revision_not_distinct"] += 1
+            continue
+        if masks is not None:
+            mask = masks[item_id]
+            if mask.get("design_valid") != 1 or mask.get("target_unique") not in (0, 1):
+                raise ValueError("invalid P12 decision for a design-valid item")
+            if item["operation"] in {"keep", "control"} and mask["target_unique"] != 1:
+                raise ValueError("P12 uniqueness is not applicable to keep/control")
+            if mask["target_unique"] != 1:
+                exclusions["not_unique"] += 1
+                continue
+        selected.add(item_id)
+    filtered = [row for row in scored if str(row["item_id"]) in selected]
+    keys = {(str(row["item_id"]), row["condition"]) for row in filtered}
+    expected = {(item_id, condition) for item_id in selected for condition in CONDITIONS}
+    if not selected or len(filtered) != len(expected) or keys != expected:
+        raise ValueError("P11-A selected response coverage mismatch")
+    return filtered, {"reported_items": len(selected), "exclusions": dict(exclusions)}
+
+
+def read_p12_masks(directory, raw, items):
+    mask_raw = (directory / "masks_private.json").read_bytes()
+    info = json.loads((directory / "report_private.json").read_text(encoding="utf-8"))
+    if (info.get("stage") != "p12_uniqueness" or info.get("complete") is not True
+            or info.get("input_digests_private", {}).get("dev") != hashlib.sha256(raw).hexdigest()
+            or info.get("masks_digest_private") != hashlib.sha256(mask_raw).hexdigest()):
+        raise ValueError("P12 mask provenance mismatch")
+    entries = [entry for entry in json.loads(mask_raw)["items"] if entry["dataset"] == "dev"]
+    masks = {str(entry["item_id"]): entry for entry in entries}
+    if len(masks) != len(entries) or set(masks) != {str(item["item_id"]) for item in items}:
+        raise ValueError("P12 dev mask coverage mismatch")
+    return masks
+
+
 def run(args: argparse.Namespace) -> int:
     raw = args.items.read_bytes()
     items = [json.loads(line) for line in raw.splitlines() if line.strip()]
@@ -72,17 +121,23 @@ def run(args: argparse.Namespace) -> int:
         raise ValueError("paired run is incomplete")
     clues = _clue_phrases(json.loads(args.phrase_table.read_text(encoding="utf-8")))
     scored = score_rows(items, pairs, clues)
+    p12_dir = getattr(args, "p12_report_dir", None)
+    distinct = getattr(args, "distinct_revisions_only", False)
+    masks = read_p12_masks(p12_dir, raw, items) if p12_dir is not None else None
+    reported, selection = select_for_report(items, scored, distinct_revisions_only=distinct, masks=masks,
+                                            include_invalid=args.include_invalid)
     report = {
         "run_id": manifest["run_id"], "run_code_commit": manifest["code_commit"],
         "report_code_commit": args.report_code_commit, "model": manifest["model_repo"],
         "backend": manifest["backend"], "include_invalid": args.include_invalid,
         "total_items": len(items), "design_valid_items": sum(p7_design_valid(item) for item in items),
         "condition_counts": dict(Counter(row["condition"] for row in scored)),
+        "distinct_revisions_only": distinct, "p12_unique_only": masks is not None, **selection,
         "bootstrap_draws": args.draws,
-        "tables": build_report(scored, draws=args.draws, include_invalid=args.include_invalid),
+        "tables": build_report(reported, draws=args.draws, include_invalid=args.include_invalid),
     }
     args.out.mkdir(parents=True, exist_ok=False, mode=0o700)
-    _private_create(args.out / "scored_private.json", {"rows": scored})
+    _private_create(args.out / "scored_private.json", {"rows": scored, "reported_rows": reported})
     _private_create(args.out / "report.json", report)
     lines = [
         "# P11 A development behavior", "",
@@ -90,6 +145,8 @@ def run(args: argparse.Namespace) -> int:
         f"report code: `{report['report_code_commit']}`.",
         f"P7 design-invalid included: {report['include_invalid']}. "
         f"Valid items: {report['design_valid_items']}/{report['total_items']}.",
+        f"Distinct revisions: {distinct}; P12 uniqueness: {masks is not None}; "
+        f"reported items: {selection['reported_items']}.",
         "Intervals resample base dialogues.", "",
     ]
     metrics = ("target_score", "raw_score", "lva", "recurrence_rate", "keep_rate",
@@ -133,6 +190,8 @@ def main() -> int:
     parser.add_argument("--report-code-commit", required=True)
     parser.add_argument("--draws", type=int, default=1000)
     parser.add_argument("--include-invalid", action="store_true")
+    parser.add_argument("--distinct-revisions-only", action="store_true")
+    parser.add_argument("--p12-report-dir", type=Path)
     return run(parser.parse_args())
 
 
