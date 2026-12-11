@@ -38,7 +38,7 @@ def split_ids(ids, *, seed: str, dev3: int, demo: int):
     return {name: ordered[start:end] for name, start, end in zip(SPLITS, starts, ends, strict=True)}
 
 
-def write_id_splits(directory: Path, splits: dict, *, seed: str):
+def write_id_splits(directory: Path, splits: dict, *, seed: str, provenance: dict | None = None):
     """Write into a new private directory; never reuse or overwrite outputs.
 
     The final READY file is written only after all four complete manifests.
@@ -46,6 +46,8 @@ def write_id_splits(directory: Path, splits: dict, *, seed: str):
     """
     if set(splits) != set(SPLITS) or not isinstance(seed, str) or not seed.strip():
         raise ValueError("invalid split or seed")
+    if provenance is not None and not isinstance(provenance, dict):
+        raise ValueError("invalid source provenance")
     all_ids = []
     for name in SPLITS:
         values = splits[name]
@@ -74,5 +76,6 @@ def write_id_splits(directory: Path, splits: dict, *, seed: str):
         create(f"{name}.jsonl", text)
     pool_text = "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in sorted(all_ids))
     ready = {"seed": seed, "counts": {k: len(splits[k]) for k in SPLITS},
-             "split_digests": digests, "pool_digest": hashlib.sha256(pool_text.encode()).hexdigest()}
+             "split_digests": digests, "pool_digest": hashlib.sha256(pool_text.encode()).hexdigest(),
+             "provenance": provenance}
     create("READY.json", json.dumps(ready) + "\n")
