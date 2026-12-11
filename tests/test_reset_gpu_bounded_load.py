@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from scripts import reset_gpu_bounded_load as load
@@ -21,3 +23,41 @@ def test_gpu_status_detects_other_compute_process(monkeypatch):
     assert load.gpu_status(1) == (70, 100, 1)
     with pytest.raises(RuntimeError, match="not found"):
         load.gpu_status(2)
+
+
+def test_shared_idle_guard_yields_to_other_process(monkeypatch):
+    monkeypatch.setattr(load.os, "getpid", lambda: 42)
+
+    class Missing(Exception):
+        pass
+
+    class NVML:
+        NVMLError_NotFound = Missing
+        active = False
+        extra = False
+
+        def nvmlInit(self):
+            pass
+
+        def nvmlDeviceGetHandleByIndex(self, index):
+            return index
+
+        def nvmlDeviceGetComputeRunningProcesses(self, device):
+            return [SimpleNamespace(pid=44)] + ([SimpleNamespace(pid=45)] if self.extra else [])
+
+        def nvmlDeviceGetMemoryInfo(self, device):
+            return SimpleNamespace(free=70, total=100)
+
+        def nvmlDeviceGetProcessUtilization(self, device, stamp):
+            if not self.active:
+                raise Missing()
+            return [SimpleNamespace(pid=44, smUtil=1)]
+
+    nvml = NVML()
+    guard = load.SharedIdleGuard(1, nvml)
+    assert guard.safe()
+    nvml.active = True
+    assert not guard.safe()
+    nvml.active = False
+    nvml.extra = True
+    assert not guard.safe()

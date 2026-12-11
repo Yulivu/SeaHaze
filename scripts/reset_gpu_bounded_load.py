@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import subprocess
+import threading
 import time
 
 
@@ -38,15 +39,65 @@ def safe_capacity(free, total, other, min_free=0.15):
     return total > 0 and free / total >= min_free and other == 0
 
 
+class SharedIdleGuard:
+    """Best-effort yield when an existing GPU process starts using compute."""
+
+    def __init__(self, index, nvml):
+        self.nvml = nvml
+        nvml.nvmlInit()
+        self.device = nvml.nvmlDeviceGetHandleByIndex(index)
+        self.existing = self.processes() - {os.getpid()}
+        self.stopped = threading.Event()
+        self.done = threading.Event()
+        self.thread = threading.Thread(target=self.watch, daemon=True)
+
+    def processes(self):
+        return {row.pid for row in self.nvml.nvmlDeviceGetComputeRunningProcesses(self.device)}
+
+    def safe(self):
+        memory = self.nvml.nvmlDeviceGetMemoryInfo(self.device)
+        if memory.total <= 0 or memory.free / memory.total < 0.15:
+            return False
+        if self.processes() - self.existing - {os.getpid()}:
+            return False
+        try:
+            samples = self.nvml.nvmlDeviceGetProcessUtilization(self.device, 0)
+        except self.nvml.NVMLError_NotFound:
+            samples = []
+        return not any(row.pid != os.getpid() and row.smUtil > 0 for row in samples)
+
+    def watch(self):
+        while not self.done.wait(0.25):
+            try:
+                if not self.safe():
+                    self.stopped.set()
+                    return
+            except Exception:
+                self.stopped.set()
+                return
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--physical-gpu", type=int, required=True, choices=(0, 1))
     parser.add_argument("--seconds", type=int, default=600, choices=range(1, 601))
+    parser.add_argument("--allow-shared-idle", action="store_true")
     args = parser.parse_args()
     if os.environ.get("CUDA_VISIBLE_DEVICES") != str(args.physical_gpu):
         raise RuntimeError("GPU visibility mismatch")
-    if not safe_capacity(*gpu_status(args.physical_gpu), min_free=0.20):
+    if args.allow_shared_idle and args.physical_gpu != 1:
+        raise RuntimeError("shared idle mode is only authorized for GPU1")
+    free, total, other = gpu_status(args.physical_gpu)
+    if not safe_capacity(free, total, 0 if args.allow_shared_idle else other, min_free=0.20):
         raise RuntimeError("GPU capacity or sharing gate failed")
+    guard = None
+    if args.allow_shared_idle:
+        import pynvml
+
+        guard = SharedIdleGuard(args.physical_gpu, pynvml)
+        if not guard.safe():
+            raise RuntimeError("GPU shared service not idle")
+        guard.thread.start()
     import torch
 
     if not torch.cuda.is_available() or torch.cuda.device_count() != 1:
@@ -56,7 +107,9 @@ def main():
         b = torch.randn_like(a)
         result = torch.empty_like(a)
         torch.cuda.synchronize()
-        if not safe_capacity(*gpu_status(args.physical_gpu)):
+        if guard is not None and (guard.stopped.is_set() or not guard.safe()):
+            raise RuntimeError("GPU shared service not idle")
+        if guard is None and not safe_capacity(*gpu_status(args.physical_gpu)):
             raise RuntimeError("GPU capacity or sharing gate failed")
         deadline = time.monotonic() + args.seconds
         blocks = 0
@@ -65,11 +118,15 @@ def main():
                 torch.mm(a, b, out=result)
             torch.cuda.synchronize()
             blocks += 1
-            if not safe_capacity(*gpu_status(args.physical_gpu)):
+            if ((guard is not None and guard.stopped.is_set())
+                    or (guard is None and not safe_capacity(*gpu_status(args.physical_gpu)))):
                 print(json.dumps({"blocks": blocks, "stopped_for_capacity_or_sharing": 1}), flush=True)
                 return 1
         print(json.dumps({"blocks": blocks, "bounded_run_complete": 1}), flush=True)
         del result
+    if guard is not None:
+        guard.done.set()
+        guard.thread.join()
     return 0
 
 
