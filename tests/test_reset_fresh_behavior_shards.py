@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from scripts.reset_fresh_behavior_shards import partition, preflight
+from scripts.reset_fresh_behavior_shards import create, partition, preflight
 
 
 class Tokenizer:
@@ -27,3 +29,15 @@ def test_preflight_checks_both_conditions_and_context_limit():
     assert maximum > len("cardquestion")
     with pytest.raises(ValueError, match="context"):
         preflight(items, Tokenizer(), maximum + 63, 64)
+
+
+def test_shard_new_full_automatic_checks(tmp_path):
+    strict = tmp_path / "accepted"
+    strict.mkdir()
+    items = [{"item_id": str(i), "messages": [{"role": "system", "content": "card"},
+                                                 {"role": "user", "content": "question"}]} for i in range(2)]
+    (strict / "items_private.jsonl").write_text("".join(json.dumps(row) + "\n" for row in items))
+    (strict / "summary_private.json").write_text(json.dumps({"stage": "fresh_full_automatic_checks", "accepted": 2,
+                                                            "uniqueness_status": "unknown", "quota_complete": False}))
+    manifest = create(strict=strict, out=tmp_path / "out", tokenizer=Tokenizer(), commit="test")
+    assert manifest["gpu_items"] == [1, 1]

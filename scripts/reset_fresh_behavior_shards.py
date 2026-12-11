@@ -48,7 +48,8 @@ def create(*, strict, out, tokenizer, commit, seed=20261212, max_model_len=32768
     summary = json.loads((strict / "summary_private.json").read_bytes())
     raw = (strict / "items_private.jsonl").read_bytes()
     items = [json.loads(line) for line in raw.splitlines()]
-    if (summary.get("stage") != "fresh_strict_source_gate" or summary.get("accepted") != len(items)
+    if (summary.get("stage") not in {"fresh_strict_source_gate", "fresh_full_automatic_checks"}
+            or summary.get("accepted") != len(items)
             or summary.get("uniqueness_status") != "unknown"):
         raise ValueError("strict source gate is incomplete")
     shards = partition(items, seed)
