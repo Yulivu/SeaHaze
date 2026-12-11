@@ -15,16 +15,20 @@ from scripts.reset_p7_core_finalize import read_rows, verify_generated
 from scripts.reset_p7_generate_updates import validate_candidate_summary
 from scripts.reset_p7_judge_run import completed_judgments, validate_prejudge
 from scripts.reset_p11_a_dev import _private_create
+from scripts.reset_p12_unique import completed as completed_p12
+from scripts.reset_p12_unique import load_run as load_p12_run
 from seahaze.reset.core_p7_checks import (
     JUDGE_PROMPT_FORMAT,
     aggregate_judges,
     combine_check_masks,
     judge_jobs,
+    p12_history_masks,
     raw_base_rate_jobs,
     summarize_raw_base_rates,
 )
 from seahaze.reset.core_p7_ids import read_id_manifest, verify_f2_split
 from seahaze.reset.core_p7_source import recover_sources
+from seahaze.reset.p12_unique import FAMILIES, build_jobs, summarize
 
 
 def read_judge(directory, family, jobs, expected_digests):
@@ -42,6 +46,43 @@ def read_judge(directory, family, jobs, expected_digests):
     if len(rows) != len(jobs):
         raise ValueError("P7 judge rows incomplete")
     return [rows[index] for index in range(len(jobs))]
+
+
+def read_p12_core(directory, resolved, original_jobs, expected_digests):
+    manifest, jobs = load_p12_run(directory)
+    if manifest.get("scope") != "p7_resolved_candidates" or manifest.get("input_digests_private") != expected_digests:
+        raise ValueError("P12 new-core input provenance mismatch")
+    rebuilt, item_mapping = build_jobs({"new_core": resolved})
+    if rebuilt != jobs:
+        raise ValueError("P12 new-core jobs do not match resolved candidates")
+    audit = json.loads((directory / "selfcheck_audit.json").read_text(encoding="utf-8"))
+    if audit.get("complete") is not True or audit.get("reviewed") is not True:
+        raise ValueError("P12 new-core self-check missing")
+    votes = {}
+    for family in FAMILIES:
+        info = json.loads((directory / family / "manifest_private.json").read_text(encoding="utf-8"))
+        if (info.get("family") != family or info.get("backend") != "vllm" or info.get("thinking") is not False
+                or info.get("temperature") != 0 or info.get("max_new_tokens") != 64
+                or info.get("template_input") != "native_token_ids"
+                or info.get("jobs_digest_private") != manifest["jobs_digest_private"]):
+            raise ValueError("P12 new-core judge protocol mismatch")
+        rows = completed_p12(directory / family / "rows_private", jobs, family)
+        if set(rows) != set(range(len(jobs))):
+            raise ValueError("P12 new-core judge coverage incomplete")
+        votes[family] = {jobs[index]["item_id"]: row["vote"] for index, row in rows.items()}
+    decisions, report = summarize(jobs, votes)
+    event_ids = {}
+    for item in resolved:
+        job_id = item_mapping[("new_core", str(item["item_id"]))]
+        if job_id is None:
+            continue
+        key = (str(item["history_id"]), str(item["setting"]["setting_id"]))
+        if key in event_ids and event_ids[key] != job_id:
+            raise ValueError("P12 new-core event mapping disagrees")
+        event_ids[key] = job_id
+    if set(event_ids) != {tuple(job["event_key_private"]) for job in original_jobs}:
+        raise ValueError("P12 new-core events do not cover P7 judge events")
+    return {key: decisions[job_id] for key, job_id in event_ids.items()}, report
 
 
 def run(args):
@@ -62,6 +103,9 @@ def run(args):
     gemma = read_judge(args.gemma_judge_dir, "gemma", jobs, expected)
     core_mapping = {str(item["item_id"]): all_item_events[str(item["item_id"])] for item in core}
     decisions, judge_report = aggregate_judges(core, jobs, core_mapping, qwen, gemma)
+    event_unique, unique_report = read_p12_core(args.p12_core_dir, resolved, jobs,
+                                                [*expected, file_digest(args.p12_report)])
+    unique_results = p12_history_masks(core, core_mapping, event_unique)
     base_manifest = json.loads((args.base_dir / "manifest_private.json").read_text(encoding="utf-8"))
     base_summary = json.loads((args.base_dir / "summary_private.json").read_text(encoding="utf-8"))
     base_expected = [*expected, file_digest(args.f2_candidates), *(file_digest(path) for path in paths)]
@@ -89,7 +133,7 @@ def run(args):
     if base_summary != {"stage": "p7_raw_base_rate", "complete": True, "jobs": len(base_jobs),
                         "sampling_shortfalls": shortfalls, **base_report}:
         raise ValueError("P7 base-rate summary does not match its rows")
-    masks, combined = combine_check_masks(core, decisions, base_report)
+    masks, combined = combine_check_masks(core, decisions, base_report, uniqueness_results=unique_results)
     args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (args.out / "run.lock").open("a") as lock:
         os.chmod(lock.name, 0o600)
@@ -115,7 +159,8 @@ def run(args):
             raise RuntimeError("P7 mask output attempts exhausted")
         summary = {"stage": "p7_checks", "code_commit": args.code_commit, "items": len(core),
                    "updates": update_summary, "judges": judge_report, "base_rates": base_report,
-                   "combined": combined, "masks_file": output.name, "masks_digest_private": file_digest(output)}
+                   "p12_uniqueness": unique_report, "combined": combined, "masks_file": output.name,
+                   "masks_digest_private": file_digest(output)}
         _private_create(args.out / "summary_private.json", summary)
         print(json.dumps({"phase": "p7_checks_complete", "items": len(core),
                           "through_checks": combined["through_checks"], "unknown": combined["unknown"],
@@ -127,7 +172,8 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser()
     for name in ("items", "candidate-summary", "update-dir", "core-dir", "qwen-judge-dir", "gemma-judge-dir",
-                 "base-dir", "f2-candidates", "sealed-ids", "reserved-ids", "dev-ids", "out"):
+                 "base-dir", "f2-candidates", "sealed-ids", "reserved-ids", "dev-ids", "p12-report",
+                 "p12-core-dir", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--f2-seed", type=int, required=True)
     parser.add_argument("--code-commit", required=True)

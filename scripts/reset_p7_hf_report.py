@@ -27,8 +27,12 @@ METRICS = ("target_score", "raw_score", "lva", "recurrence_rate", "keep_rate",
            "false_revoke_rate", "cross_use_rate", "composite_score", "invalid_rate")
 
 
-def tables(scored: list[dict], *, draws: int, include_invalid: bool) -> dict:
+def tables(scored: list[dict], *, draws: int, include_invalid: bool, include_nonunique: bool = False) -> dict:
+    if any(row.get("target_unique") not in (0, 1) for row in scored):
+        raise ValueError("P12 uniqueness annotation missing")
     selected = filter_p7_rows(scored, include_invalid=include_invalid)
+    if not include_nonunique:
+        selected = [row for row in selected if row["target_unique"] == 1]
     result = {}
     for subset, predicate in SUBSETS.items():
         rows = [row for row in selected if predicate(row)]
@@ -62,7 +66,8 @@ def markdown(report: dict) -> str:
         f"Run: `{report['run_id']}`; run code: `{report['run_code_commit']}`; "
         f"report code: `{report['report_code_commit']}`; backend: HF.",
         f"Complete item prefix: {report['complete_prefix']}/{report['total_items']}; "
-        f"design-invalid included: {report['include_invalid']}.",
+        f"design-invalid included: {report['include_invalid']}; "
+        f"nonunique included: {report.get('include_nonunique', False)}.",
         f"Ledger preparation: {report['ledger_quality']['parse_failures']} parsing failures in "
         f"{report['ledger_quality']['calls']} calls; "
         f"{report['ledger_quality']['items_with_parse_failures']} items affected. "
@@ -102,6 +107,19 @@ def run(args):
             or manifest.get("thinking") is not False or manifest.get("temperature") != 0
             or manifest.get("items_digest_private") != hashlib.sha256(raw).hexdigest()):
         raise ValueError("incompatible P7 HF run manifest")
+    p12_report = json.loads((args.p12_report_dir / "report_private.json").read_text(encoding="utf-8"))
+    masks_path = args.p12_report_dir / "masks_private.json"
+    masks_raw = masks_path.read_bytes()
+    if (p12_report.get("stage") != "p12_uniqueness" or p12_report.get("complete") is not True
+            or p12_report.get("input_digests_private", {}).get("dev") != hashlib.sha256(raw).hexdigest()
+            or p12_report.get("masks_digest_private") != hashlib.sha256(masks_raw).hexdigest()):
+        raise ValueError("P12 dev mask provenance mismatch")
+    masks = [entry for entry in json.loads(masks_raw)["items"] if entry["dataset"] == "dev"]
+    by_id = {entry["item_id"]: entry for entry in masks}
+    if len(by_id) != len(masks) or set(by_id) != {item["item_id"] for item in items}:
+        raise ValueError("P12 dev mask coverage mismatch")
+    if any(entry.get("target_unique") not in (0, 1) for entry in masks):
+        raise ValueError("P12 dev mask decision missing")
     random.Random(manifest["seed"]).shuffle(items)
     rows = load_rows(args.run_dir / "rows_private", items, manifest["run_id"], manifest["code_commit"])
     validate_prefix(rows, items)
@@ -118,14 +136,19 @@ def run(args):
         for condition in CONDITIONS:
             row = _score(item, rows[(index, condition)], clues)
             row["design_valid"] = int(p7_design_valid(item))
+            if by_id[item["item_id"]]["design_valid"] != row["design_valid"]:
+                raise ValueError("P12 design-valid mask disagreement")
+            row["target_unique"] = by_id[item["item_id"]]["target_unique"]
             scored.append(row)
     report = {
         "run_id": manifest["run_id"], "run_code_commit": manifest["code_commit"],
         "report_code_commit": args.report_code_commit, "include_invalid": args.include_invalid,
+        "include_nonunique": args.include_nonunique,
         "complete_prefix": len(complete), "total_items": len(items),
         "valid_prefix_items": sum(p7_design_valid(item) for item in complete),
         "ledger_quality": manifest["ledger_quality"], "bootstrap_draws": args.draws,
-        "tables": tables(scored, draws=args.draws, include_invalid=args.include_invalid),
+        "tables": tables(scored, draws=args.draws, include_invalid=args.include_invalid,
+                         include_nonunique=args.include_nonunique),
     }
     args.out.mkdir(parents=True, exist_ok=False, mode=0o700)
     _private_create(args.out / "scored_private.json", {"rows": scored})
@@ -138,11 +161,12 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    for name in ("items", "phrase-table", "run-dir", "out"):
+    for name in ("items", "phrase-table", "run-dir", "p12-report-dir", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--report-code-commit", required=True)
     parser.add_argument("--draws", type=int, default=1000)
     parser.add_argument("--include-invalid", action="store_true")
+    parser.add_argument("--include-nonunique", action="store_true")
     return run(parser.parse_args())
 
 

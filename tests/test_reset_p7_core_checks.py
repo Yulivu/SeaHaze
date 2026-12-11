@@ -6,6 +6,7 @@ from seahaze.reset.core_p7_checks import (
     aggregate_judges,
     combine_check_masks,
     judge_jobs,
+    p12_history_masks,
     raw_base_rate_jobs,
     summarize_raw_base_rates,
 )
@@ -92,13 +93,27 @@ def test_raw_baselines_use_distinct_unmodified_sources_and_original_probe():
 def test_combined_checks_never_treat_an_incomplete_base_rate_as_a_pass():
     rows = [item("T1", "keep", i) for i in range(3)]
     votes = [{"item_id": row["item_id"], "judge_pass": True} for row in rows]
+    unique = [{"item_id": row["item_id"], "target_unique": True} for row in rows]
     base_report = {"cells": {"T1:keep": {"flagged": False, "sample_shortfall": 1}}}
-    masks, report = combine_check_masks(rows, votes, base_report, minimum_per_cell=2)
+    masks, report = combine_check_masks(rows, votes, base_report, uniqueness_results=unique, minimum_per_cell=2)
     assert all(mask["through_checks"] is None for mask in masks) and report["unknown"] == 3
     assert report["postcheck_shortfalls"]["T1:keep"] == 2 and report["continue_despite_postcheck_shortfalls"]
     base_report["cells"]["T1:keep"]["sample_shortfall"] = 0
-    masks, _ = combine_check_masks(rows, votes, base_report, minimum_per_cell=2)
+    masks, _ = combine_check_masks(rows, votes, base_report, uniqueness_results=unique, minimum_per_cell=2)
     assert all(mask["through_checks"] is True for mask in masks)
+    unique[0]["target_unique"] = False
+    masks, _ = combine_check_masks(rows, votes, base_report, uniqueness_results=unique, minimum_per_cell=2)
+    assert masks[0]["through_checks"] is False and masks[1]["through_checks"] is True
     base_report["cells"]["T1:keep"]["flagged"] = True
-    masks, _ = combine_check_masks(rows, votes, base_report, minimum_per_cell=2)
+    masks, _ = combine_check_masks(rows, votes, base_report, uniqueness_results=unique, minimum_per_cell=2)
     assert all(mask["through_checks"] is False for mask in masks) and len(masks) == len(rows)
+
+
+def test_p12_checks_every_history_event_and_requires_coverage():
+    items = judge_items()
+    _, mapping = judge_jobs(items)
+    event = mapping["first"][0]
+    assert all(row["target_unique"] for row in p12_history_masks(items, mapping, {event: True}))
+    assert not any(row["target_unique"] for row in p12_history_masks(items, mapping, {event: False}))
+    with pytest.raises(ValueError, match="incomplete"):
+        p12_history_masks(items, mapping, {})

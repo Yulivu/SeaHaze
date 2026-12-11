@@ -155,11 +155,11 @@ def summarize(jobs, votes):
             raise ValueError("invalid judge vote")
         desired = 0 if job["operation"] == "mention" else job["target"]
         decisions[item_id] = sum(value == desired for value in values) >= 2
-        wrong = Counter(value for value in values if value is not None and value not in (0, job["target"]))
-        if job["operation"] != "mention":
-            for choice, count in wrong.items():
-                if count >= 2:
-                    confusion[(job["dataset"], job["reset_type"], job["candidate_types"][choice - 1])] += 1
+        wrong = Counter(value for value in values if value is not None and value != desired)
+        for choice, count in wrong.items():
+            if count >= 2:
+                wrong_type = "none" if choice == 0 else job["candidate_types"][choice - 1]
+                confusion[(job["dataset"], job["reset_type"], wrong_type)] += 1
         for group in ((job["dataset"], "all"), (job["dataset"], "LxR", job["ambiguity"], job["r_count"]),
                       (job["dataset"], "type", job["reset_type"])):
             groups[group].append((job, values))

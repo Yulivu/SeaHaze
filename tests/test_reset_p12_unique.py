@@ -1,7 +1,9 @@
 import copy
+import json
 
 import pytest
 
+from scripts.reset_p12_report import rescore
 from seahaze.reset.p12_unique import (
     build_jobs,
     item_masks,
@@ -107,3 +109,21 @@ def test_majority_masks_and_confusion_do_not_turn_invalid_into_zero():
     masks = {m["item_id"]: m for m in item_masks({"dev": [first, mention, keep]}, mapping, decisions)}
     assert masks["a"]["target_unique"] == 0 and masks["mention"]["target_unique"] == 1
     assert masks["keep"]["target_unique"] == 1 and masks["keep"]["unique_not_applicable"]
+
+
+def test_rescoring_uses_saved_gated_indicators_and_both_masks(tmp_path):
+    rows = [
+        {"item_id": "a", "condition": "none", "operation": "revoke", "valid": True, "gated_correct": True},
+        {"item_id": "b", "condition": "none", "operation": "revise", "valid": False, "gated_correct": True},
+        {"item_id": "c", "condition": "none", "operation": "keep", "valid": True, "gated_correct": True},
+    ]
+    path = tmp_path / "scores.jsonl"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    masks = [{"dataset": "dev", "item_id": "a", "design_valid": 1, "target_unique": 1},
+             {"dataset": "dev", "item_id": "b", "design_valid": 1, "target_unique": 0},
+             {"dataset": "dev", "item_id": "c", "design_valid": 1, "target_unique": 1}]
+    result = rescore([("dev", "historical", path)], masks)
+    before = result["dev|historical|design_valid|none"]
+    after = result["dev|historical|design_and_unique|none"]
+    assert (before["changed_correct"], before["changed_n"], before["keep_correct"], before["keep_n"]) == (1, 2, 1, 1)
+    assert (after["changed_correct"], after["changed_n"], after["keep_correct"], after["keep_n"]) == (1, 1, 1, 1)

@@ -48,6 +48,50 @@ def prepare(args):
     return 0
 
 
+def prepare_new_core(args):
+    """Prepare P12 jobs for every resolved P7 candidate, never only selected probes."""
+    from scripts.reset_p7_core_build import validate_p12_gate
+    from scripts.reset_p7_core_finalize import verify_generated
+    from scripts.reset_p7_generate_updates import validate_candidate_summary
+    from scripts.reset_p7_judge_run import validate_prejudge
+    from seahaze.reset.core_p7_checks import judge_jobs
+
+    validate_p12_gate(args.p12_report)
+    candidates = read_rows(args.items)
+    validate_candidate_summary(args.items, args.candidate_summary, len(candidates))
+    resolved, _, _ = verify_generated(args.items, candidates, args.update_dir)
+    validate_prejudge(args.core_dir, resolved)
+    jobs, mapping = build_jobs({"new_core": resolved})
+    event_lookup = {}
+    for item in resolved:
+        job_id = mapping[("new_core", str(item["item_id"]))]
+        if job_id is None:
+            continue
+        key = (str(item["history_id"]), str(item["setting"]["setting_id"]))
+        if key in event_lookup and event_lookup[key] != job_id:
+            raise ValueError("P12 core event mapping is inconsistent")
+        event_lookup[key] = job_id
+    original_jobs, _ = judge_jobs(resolved)
+    if set(event_lookup) != {tuple(job["event_key_private"]) for job in original_jobs}:
+        raise ValueError("P12 new-core events do not cover every P7 judge event")
+    sample = selfcheck_ids(jobs)
+    args.out.mkdir(parents=True, exist_ok=False, mode=0o700)
+    _private_create(args.out / "jobs_private.json", {"jobs": jobs})
+    _private_create(args.out / "item_mapping_private.json", {
+        "items": [{"dataset": key[0], "item_id": key[1], "job_id": value} for key, value in sorted(mapping.items())]})
+    inputs = (args.items, args.candidate_summary, args.update_dir / "summary_private.json",
+              args.core_dir / "summary_private.json", args.p12_report)
+    manifest = {"stage": "p12_prepare", "scope": "p7_resolved_candidates", "code_commit": args.code_commit,
+                "events": len(jobs), "items": {"new_core": len(resolved)},
+                "input_digests_private": [digest(path) for path in inputs],
+                "jobs_digest_private": digest(args.out / "jobs_private.json"),
+                "mapping_digest_private": digest(args.out / "item_mapping_private.json"),
+                "selfcheck_ids_private": sample, "seed": 20261211, "prompt_version": "p12_exact_v1"}
+    _private_create(args.out / "manifest_private.json", manifest)
+    print(json.dumps({"events": len(jobs), "candidate_items": len(resolved), "selfcheck": len(sample)}), flush=True)
+    return 0
+
+
 def load_run(root):
     manifest = read_json(root / "manifest_private.json")
     if (manifest.get("stage") != "p12_prepare" or manifest.get("prompt_version") != "p12_exact_v1"
@@ -191,6 +235,10 @@ def main():
     for name in ("dev-items", "core-items", "out"):
         prep.add_argument(f"--{name}", type=Path, required=True)
     prep.add_argument("--code-commit", required=True)
+    new_core = sub.add_parser("prepare-new-core")
+    for name in ("items", "candidate-summary", "update-dir", "core-dir", "p12-report", "out"):
+        new_core.add_argument(f"--{name}", type=Path, required=True)
+    new_core.add_argument("--code-commit", required=True)
     run = sub.add_parser("judge")
     for name in ("out", "model"):
         run.add_argument(f"--{name}", type=Path, required=True)
@@ -207,7 +255,8 @@ def main():
     check.add_argument("--out", type=Path, required=True)
     check.add_argument("--reviewed", action="store_true")
     args = parser.parse_args()
-    return {"prepare": prepare, "judge": judge, "selfcheck": selfcheck}[args.command](args)
+    return {"prepare": prepare, "prepare-new-core": prepare_new_core,
+            "judge": judge, "selfcheck": selfcheck}[args.command](args)
 
 
 if __name__ == "__main__":

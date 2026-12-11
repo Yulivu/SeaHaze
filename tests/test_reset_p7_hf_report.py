@@ -6,7 +6,7 @@ def row(condition, *, kind="T1", operation="keep", base="base", item="item"):
     correct = condition == "v4-auto"
     return {"item_id": item, "base_id": base, "condition": condition, "reset_type": kind,
             "operation": operation, "r_count": 1, "valid": True, "gated_correct": correct,
-            "raw_correct": correct, "old_match": False, "cross_use": False}
+            "raw_correct": correct, "old_match": False, "cross_use": False, "target_unique": 1}
 
 
 def test_all_subsets_pairs_and_invalid_filter():
@@ -30,3 +30,11 @@ def test_markdown_discloses_ledger_failures_and_invalid_opt_in():
     text = markdown(report)
     assert "2 parsing failures in 20 calls" in text and "Failed updates were skipped" in text
     assert "design-invalid included: False" in text and "v4-auto minus none" in text
+
+
+def test_nonunique_is_excluded_by_default():
+    scored = [row(condition) for condition in CONDITIONS]
+    nonunique = [{**row(condition, base="b", item="b"), "target_unique": 0} for condition in CONDITIONS]
+    assert tables(scored + nonunique, draws=5, include_invalid=False)["all"]["conditions"]["none"]["n"] == 1
+    assert tables(scored + nonunique, draws=5, include_invalid=False,
+                  include_nonunique=True)["all"]["conditions"]["none"]["n"] == 2
