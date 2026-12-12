@@ -250,6 +250,38 @@ def report(out: Path, judge: Path, output: Path, model: Path):
     (output / "RESULT_MISTRAL_P4.md").write_text("\n".join(lines), encoding="utf8")
 
 
+def summary(judge: Path, output: Path):
+    jobs = json.loads((judge / "jobs_private.json").read_bytes())["jobs"]
+    votes = {family: load_verdicts(judge, jobs, family) for family in ("qwen", "gemma")}
+    rows = []
+    for index, job in enumerate(jobs):
+        qwen, gemma = votes["qwen"][index], votes["gemma"][index]
+        relevant = None if qwen is None or gemma is None else qwen and gemma
+        rows.append({"condition": job["condition"], "view": job["view"],
+                     "operation": job.get("operation"), "reset_type": job.get("reset_type"),
+                     "relevant": relevant,
+                     "disagree": qwen is not None and gemma is not None and qwen != gemma})
+    lines = ["# SDPA 双判汇总", "", "| 条件 | 长度 | n | 双判 yes | 双判 no | 无效票 | 分歧 |",
+             "|---|---|---:|---:|---:|---:|---:|"]
+    summary_rows = {}
+    for condition in sorted({row["condition"] for row in rows}):
+        for view in ("full_256", "prefix_64"):
+            chosen = [row for row in rows if row["condition"] == condition and row["view"] == view]
+            if not chosen:
+                continue
+            values = {"n": len(chosen), "yes": sum(row["relevant"] is True for row in chosen),
+                      "no": sum(row["relevant"] is False for row in chosen),
+                      "unknown": sum(row["relevant"] is None for row in chosen),
+                      "disagreement": sum(row["disagree"] for row in chosen)}
+            summary_rows[f"{condition}|{view}"] = values
+            lines.append(f'| {condition} | {view} | {values["n"]} | {values["yes"]} | '
+                         f'{values["no"]} | {values["unknown"]} | {values["disagreement"]} |')
+    lines += ["", "程序正确性由相应生成阶段的报告另行合并；本表只汇总两家判票。", ""]
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    private_create(output / "summary.json", summary_rows)
+    (output / "SUMMARY.md").write_text("\n".join(lines), encoding="utf8")
+
+
 def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="phase", required=True)
@@ -270,11 +302,16 @@ def main():
     rep.add_argument("--judge", type=Path, required=True)
     rep.add_argument("--output", type=Path, required=True)
     rep.add_argument("--model", type=Path, required=True)
+    summ = sub.add_parser("summary")
+    summ.add_argument("--judge", type=Path, required=True)
+    summ.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.phase == "prepare":
         prepare(args.out, args.judge, args.model)
     elif args.phase == "judge":
         judge(args)
+    elif args.phase == "summary":
+        summary(args.judge, args.output)
     else:
         report(args.out, args.judge, args.output, args.model)
 
