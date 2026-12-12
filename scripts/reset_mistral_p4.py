@@ -146,11 +146,14 @@ def infer(args):
     import pynvml
     import torch
     from scripts import reset_dev3_given_backend as given, reset_p13_backend as p13, s12_vsteer
+    from scripts import reset_mistral_tokenization, s17_target_interventions
     from scripts.reset_active_rejudge import ExternalUseGuard
     from scripts.reset_core3_pilot_coordinator import infrastructure, infrastructure_alive
     from scripts.reset_fresh_generate_stage import MemoryGuard
     from scripts.reset_p11_a_dev import ensure_gpu_headroom
-    from scripts.reset_p7_eight_main import memory_fraction, valid_output
+    from scripts.reset_p7_eight_main import memory_fraction, preflight_positions, valid_output
+    from scripts.reset_p13_positions import given_spec
+    from transformers import AutoTokenizer
 
     deadline = dt.datetime.fromisoformat(args.deadline)
     if (deadline.tzinfo is None or dt.datetime.now(dt.timezone.utc) >= deadline or not args.execute
@@ -166,6 +169,18 @@ def infer(args):
     if (hashlib.sha256(raw).hexdigest() != manifest["items_digest"] or len(items) != 173
             or manifest["conditions"] != list(CONDITIONS)):
         raise ValueError("Mistral input manifest mismatch")
+    # Both the intervention backend and V-Steer calibration share this module.
+    # The adapter uses native chat tokens and fails closed on alignment changes.
+    s17_target_interventions._prepare_messages = reset_mistral_tokenization.prepare_messages
+    tokenizer = AutoTokenizer.from_pretrained(str(args.model), local_files_only=True)
+    if preflight_positions(items, tokenizer, reset_mistral_tokenization.prepare_messages) != len(items):
+        raise ValueError("Mistral position preflight incomplete")
+    for item in items:
+        prepared = reset_mistral_tokenization.prepare_messages(
+            tokenizer, item["messages"], target_index=None, preserve_thinking=False)
+        given_spec(item, prepared, "SA-1")
+    del tokenizer
+    print(json.dumps({"native_token_preflight": len(items)}), flush=True)
 
     class WholeRuleBackend(given.GivenBackend):
         def generate(self, condition):
@@ -205,7 +220,7 @@ def infer(args):
         backend = None
         try:
             backend = WholeRuleBackend(args.model, calibration_dir=directory, calibration_span="whole_rule")
-            smoke = given.synthetic_calibration()[0]
+            smoke = {**given.synthetic_calibration()[0], "operation": "revise", "reset_type": "T2"}
             v4_skip = None
             try:
                 check()
