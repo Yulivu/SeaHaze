@@ -30,10 +30,10 @@ def contains_phrase(text, phrase):
 def t3_revise_failure(event, messages, update, probe):
     """Return None for a valid T3 revision, else the failed hard check name.
 
-    T3 revisions change the opening phrase. The check is deliberately
-    conservative: values must be present and distinct, the update must not
-    retain the old phrase, and no assistant turn may occur between the update
-    and the probe, so the probe is the first trigger.
+    T3 revisions change the opening phrase. Values must be present and
+    distinct, the update must not retain the old phrase, and no assistant turn
+    between the update and the probe may already carry the new prefix. Ordinary
+    acknowledgments are allowed, so the T3-revise cell is not forced empty.
     """
     if event.get("reset_type") != "T3" or event.get("operation") != "revise":
         return None
@@ -45,8 +45,11 @@ def t3_revise_failure(event, messages, update, probe):
         return "t3_revise_update"
     if contains_phrase(messages[update].get("content"), old):
         return "t3_revise_old_residue"
-    if any(message.get("role") == "assistant" for message in messages[update + 2:probe]):
-        return "t3_first_trigger"
+    prefix = norm(new)
+    for message in messages[update + 2:probe]:
+        if (message.get("role") == "assistant"
+                and norm(message.get("content")).startswith(prefix)):
+            return "t3_first_trigger"
     return None
 
 
@@ -148,5 +151,6 @@ def audit(candidates, acknowledgments, revoke_votes):
             "limits": ["A semantic no-replacement vote is required from each judge for every revoke.",
                        "The shared catalog and operation-independent assignment are checked; "
                        "observed frequencies may differ in a pilot.",
-                       "T3 first-trigger uses the strict final-probe convention; update acknowledgment is exempt.",
+                       "T3 revise allows ordinary acknowledgments but rejects any assistant turn "
+                       "before the probe that already starts with the new prefix.",
                        "This gate does not replace source-isolation, template, or final acceptance checks."]}

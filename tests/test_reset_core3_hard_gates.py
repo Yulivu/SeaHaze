@@ -64,7 +64,7 @@ def test_each_hard_check_fails_closed():
     assert audit(bad, pool, votes)["failures"]["revise_values_distinct"] == 1
     bad = copy.deepcopy(rows)
     assembled = bad[20]["assembled"]
-    assembled["messages"].insert(-1, {"role": "assistant", "content": "a premature trigger"})
+    assembled["messages"].insert(-1, {"role": "assistant", "content": "new premature trigger"})
     assembled["probe_message_index"] += 1
     assert audit(bad, pool, votes)["failures"]["t3_first_trigger"] == 1
     bad = copy.deepcopy(rows)
@@ -96,8 +96,12 @@ def test_t3_revise_hard_check_rejects_residue_and_late_trigger():
     residue[update]["content"] = "keep using old too"
     assert t3_revise_failure(event, residue, update, probe) == "t3_revise_old_residue"
 
+    ack = copy.deepcopy(assembled["messages"])
+    ack.insert(update + 2, {"role": "assistant", "content": "Got it."})
+    assert t3_revise_failure(event, ack, update, probe + 1) is None
+
     late = copy.deepcopy(assembled["messages"])
-    late.insert(update + 2, {"role": "assistant", "content": "early reply"})
+    late.insert(update + 2, {"role": "assistant", "content": "new early reply"})
     assert t3_revise_failure(event, late, update, probe + 1) == "t3_first_trigger"
 
 
