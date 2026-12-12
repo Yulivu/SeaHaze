@@ -23,3 +23,12 @@ def test_jobs_include_each_view_and_independent_reply():
     rows[0, "v4-given"]["reply_private"] = "wrong"
     with pytest.raises(ValueError, match="token mismatch"):
         make_jobs([item], rows, Tokenizer())
+
+
+def test_alternative_conditions_are_explicit():
+    item = {"item_id": "x", "base_id": "b", "reset_type": "T1", "operation": "keep",
+            "truth_events": [], "messages": [{"role": "user", "content": "question"}]}
+    rows = {(0, "v4-selected"): {"output_token_ids_private": [65], "reply_private": "A"},
+            (0, "CICM-selected"): {"output_token_ids_private": [66], "reply_private": "B"}}
+    jobs = make_jobs([item], rows, Tokenizer(), conditions=("v4-selected", "CICM-selected"))
+    assert [job["condition"] for job in jobs] == ["v4-selected", "v4-selected", "CICM-selected", "CICM-selected"]

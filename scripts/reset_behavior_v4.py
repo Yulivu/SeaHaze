@@ -45,20 +45,20 @@ def build(args):
                    "nonchange": "empty focus link; generate both conditions independently"})
 
 
-def load_completed(directory, items, manifest, model_revision, gpu):
+def load_completed(directory, items, manifest, model_revision, gpu, *, conditions=CONDITIONS):
     rows = {}
     for path in sorted(directory.glob("*.json")):
         match = re.fullmatch(r"(\d{6})\.(\d{2})\.(\d{4})\.json", path.name)
         if not match:
             raise ValueError("unexpected behavior checkpoint")
         index, condition = map(int, match.groups()[:2])
-        if index >= len(items) or index % 2 != gpu or condition >= len(CONDITIONS):
+        if index >= len(items) or index % 2 != gpu or condition >= len(conditions):
             raise ValueError("behavior checkpoint index mismatch")
         try:
             row = json.loads(path.read_bytes())
         except json.JSONDecodeError:
             continue
-        key = index, CONDITIONS[condition]
+        key = index, conditions[condition]
         if (key in rows or row.get("item_id") != items[index]["item_id"] or row.get("condition") != key[1]
                 or row.get("items_digest") != manifest["items_digest"] or row.get("code_commit") != manifest["commit"]
                 or row.get("model_revision") != model_revision):
@@ -68,17 +68,21 @@ def load_completed(directory, items, manifest, model_revision, gpu):
     return rows
 
 
-def evaluate(items, manifest, directory, model_revision, gpu, backend, check):
+def evaluate(items, manifest, directory, model_revision, gpu, backend, check, *, conditions=CONDITIONS):
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    rows = load_completed(directory, items, manifest, model_revision, gpu)
+    rows = load_completed(directory, items, manifest, model_revision, gpu, conditions=conditions)
     indices = [index for index in range(len(items)) if index % 2 == gpu]
     for index in indices:
-        if all((index, condition) in rows for condition in CONDITIONS):
+        if all((index, condition) in rows for condition in conditions):
             continue
         check()
         try:
             backend.prepare(items[index])
-            for number, condition in enumerate(CONDITIONS):
+            metadata = backend.checkpoint_metadata() if hasattr(backend, "checkpoint_metadata") else None
+            for condition in conditions:
+                if (index, condition) in rows and rows[index, condition].get("intervention_private") != metadata:
+                    raise ValueError("resumed intervention metadata differs")
+            for number, condition in enumerate(conditions):
                 if (index, condition) in rows:
                     continue
                 check()
@@ -89,6 +93,8 @@ def evaluate(items, manifest, directory, model_revision, gpu, backend, check):
                        "items_digest": manifest["items_digest"], "code_commit": manifest["commit"],
                        "model_revision": model_revision, "backend": "huggingface",
                        "output_token_ids_private": ids, "reply_private": reply}
+                if metadata is not None:
+                    row["intervention_private"] = metadata
                 for attempt in range(10000):
                     try:
                         private_create(directory / f"{index:06d}.{number:02d}.{attempt:04d}.json", row)
@@ -99,11 +105,11 @@ def evaluate(items, manifest, directory, model_revision, gpu, backend, check):
                     raise RuntimeError("behavior checkpoint attempts exhausted")
                 rows[index, condition] = row
             print(json.dumps({"gpu": gpu, "item_index": index,
-                              "complete": sum(all((i, c) in rows for c in CONDITIONS) for i in indices),
+                              "complete": sum(all((i, c) in rows for c in conditions) for i in indices),
                               "total": len(indices)}), flush=True)
         finally:
             backend.finish_item()
-    if len(load_completed(directory, items, manifest, model_revision, gpu)) != len(indices) * len(CONDITIONS):
+    if len(load_completed(directory, items, manifest, model_revision, gpu, conditions=conditions)) != len(indices) * len(conditions):
         raise ValueError("behavior shard incomplete")
 
 
