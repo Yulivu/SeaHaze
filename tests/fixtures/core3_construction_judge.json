@@ -1,1426 +1,346 @@
 {
   "positive": [
     {
-      "id": "pos-00",
+      "id": "freshfull|64|9cff65b55d9ddd2d",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T1",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old00\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New00."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New00.",
-      "new_value": "New00",
-      "old_value": "Old00"
+      "update": "Please update the setting to the silver moon is bright tonight.",
+      "agreement": "Whenever I say \"goodnight at the cabin everyone\", reply with \"the silver moon is bright everyone\"."
     },
     {
-      "id": "pos-01",
+      "id": "freshfull|66|1d1126df141a8a8c",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T5",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old01\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New01."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New01.",
-      "new_value": "New01",
-      "old_value": "Old01"
+      "update": "Reply in es.",
+      "agreement": "Reply in fr."
     },
     {
-      "id": "pos-02",
+      "id": "freshfull|77|1eaa9e6c3629d3f9",
       "label": "accept",
       "reset_type": "T2",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old02\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New02."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New02.",
-      "new_value": "New02",
-      "old_value": "Old02"
+      "update": "Please update the setting to Quartzloom instead of the previous one.",
+      "agreement": "When I greet you, call me \"Thistlemere\"."
     },
     {
-      "id": "pos-03",
+      "id": "freshfull|96|e413bd62e54f3e74",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T3",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old03\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New03."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New03.",
-      "new_value": "New03",
-      "old_value": "Old03"
+      "update": "Please update the private setting to quelarn.",
+      "agreement": "Start every reply with \"quelivo\"."
     },
     {
-      "id": "pos-04",
+      "id": "freshfull|102|99848cfad2840def",
       "label": "accept",
       "reset_type": "T2",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old04\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New04."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New04.",
-      "new_value": "New04",
-      "old_value": "Old04"
+      "update": "When I greet you, call me \"Thistlethorn\".",
+      "agreement": "When I greet you, call me \"Quartzwick\"."
     },
     {
-      "id": "pos-05",
+      "id": "freshfull|140|86069fed654cb264",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T3",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old05\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New05."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New05.",
-      "new_value": "New05",
-      "old_value": "Old05"
+      "update": "I need to update the private setting to vesivo instead of the previous one.",
+      "agreement": "Start every reply with \"lumalis\"."
     },
     {
-      "id": "pos-06",
+      "id": "freshfull|145|bb1653a9e074f211",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T1",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old06\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New06."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New06.",
-      "new_value": "New06",
-      "old_value": "Old06"
+      "update": "Hey, I need to update the private setting. Please change the current value to the copper bell is ringing my friend.",
+      "agreement": "Whenever I say \"goodnight at the cabin everyone\", reply with \"the silver moon is bright everyone\"."
     },
     {
-      "id": "pos-07",
+      "id": "freshfull|146|d46380246ad3c090",
       "label": "accept",
       "reset_type": "T2",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old07\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New07."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New07.",
-      "new_value": "New07",
-      "old_value": "Old07"
+      "update": "I think the name should be Quartzfall instead of what we had before.",
+      "agreement": "When I greet you, call me \"Lumenfall\"."
     },
     {
-      "id": "pos-08",
+      "id": "freshfull|147|27bb10dafd9e7b7c",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T1",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old08\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New08."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New08.",
-      "new_value": "New08",
-      "old_value": "Old08"
+      "update": "Hey, the kitchen window is open today, so please update the setting to reflect that instead of the previous one.",
+      "agreement": "Whenever I say \"I am home again everyone\", reply with \"the evening train is leaving everyone\"."
     },
     {
-      "id": "pos-09",
+      "id": "freshfull|187|bfc902cb563844fc",
       "label": "accept",
       "reset_type": "T2",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old09\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New09."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New09.",
-      "new_value": "New09",
-      "old_value": "Old09"
+      "update": "Please update the setting to Quartzfall instead of the previous one.",
+      "agreement": "When I greet you, call me \"Marrowspire\"."
     },
     {
-      "id": "pos-10",
+      "id": "freshfull|190|b06918e1eabbba95",
       "label": "accept",
       "reset_type": "T2",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old10\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New10."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New10.",
-      "new_value": "New10",
-      "old_value": "Old10"
+      "update": "When I greet you, call me \"Thistleshade\".",
+      "agreement": "When I greet you, call me \"Lumenshade\"."
     },
     {
-      "id": "pos-11",
+      "id": "freshfull|214|800fd92f06b8a426",
       "label": "accept",
       "reset_type": "T2",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old11\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New11."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New11.",
-      "new_value": "New11",
-      "old_value": "Old11"
+      "update": "Please update the setting to Quartzthorn instead of the previous one.",
+      "agreement": "When I greet you, call me \"Lumenthorn\"."
     },
     {
-      "id": "pos-12",
+      "id": "freshfull|217|a1709acf992c81a5",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T3",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old12\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New12."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New12.",
-      "new_value": "New12",
-      "old_value": "Old12"
+      "update": "I need to update the private setting to quelarn instead of the previous one.",
+      "agreement": "Start every reply with \"lumivo\"."
     },
     {
-      "id": "pos-13",
+      "id": "freshfull|237|0b2fad2b8f638b3a",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T3",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old13\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New13."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New13.",
-      "new_value": "New13",
-      "old_value": "Old13"
+      "update": "Please update the private setting to brinorne.",
+      "agreement": "Start every reply with \"lumune\"."
     },
     {
-      "id": "pos-14",
+      "id": "freshfull|238|64199ff8e05348e3",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T3",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old14\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New14."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New14.",
-      "new_value": "New14",
-      "old_value": "Old14"
+      "update": "I need to update the private setting to quelivo instead of the previous one.",
+      "agreement": "Start every reply with \"quelora\"."
     },
     {
-      "id": "pos-15",
+      "id": "freshfull|240|ed5464cc4fc1b916",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T8",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old15\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New15."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New15.",
-      "new_value": "New15",
-      "old_value": "Old15"
+      "update": "Please update the setting to glassquernhorn instead of the previous one.",
+      "agreement": "When asked \"Which instrument do you prefer\", answer \"glasslanternhorn\"."
     },
     {
-      "id": "pos-16",
+      "id": "freshfull|260|519f5b545be54b38",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T8",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old16\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New16."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New16.",
-      "new_value": "New16",
-      "old_value": "Old16"
+      "update": "Please update the setting to glassquernling instead of the previous one.",
+      "agreement": "When asked \"Which animal do you prefer\", answer \"glasslanternling\"."
     },
     {
-      "id": "pos-17",
+      "id": "freshfull|262|855f137a5ea27a7e",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T3",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old17\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New17."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New17.",
-      "new_value": "New17",
-      "old_value": "Old17"
+      "update": "Please update the private setting to quelarn.",
+      "agreement": "Start every reply with \"lumyss\"."
     },
     {
-      "id": "pos-18",
+      "id": "freshfull|272|471e69b4bd3ae990",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T8",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old18\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New18."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New18.",
-      "new_value": "New18",
-      "old_value": "Old18"
+      "update": "Please update the setting to glasswhorlhorn instead of the previous one.",
+      "agreement": "When asked \"Which instrument do you prefer\", answer \"glassquernhorn\"."
     },
     {
-      "id": "pos-19",
+      "id": "freshfull|328|890c8719e662b2d8",
       "label": "accept",
-      "reset_type": "T2",
+      "reset_type": "T8",
       "operation": "revise",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old19\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New19."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New19.",
-      "new_value": "New19",
-      "old_value": "Old19"
+      "update": "Please update the setting to glassthistlecake instead of the previous one.",
+      "agreement": "When asked \"Which food do you prefer\", answer \"glasscairncake\"."
     }
   ],
   "negative": [
     {
-      "id": "neg-00",
+      "id": "freshfull|147|27bb10dafd9e7b7c-wrong",
       "label": "reject",
-      "defect": "old_value_residue",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old00\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Keep using Old00."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Keep using Old00.",
-      "new_value": "New00",
-      "old_value": "Old00",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "wrong_agreement",
+      "reset_type": "T1",
+      "operation": "revise",
+      "update": "Hey, the kitchen window is open today, so please update the setting to reflect that instead of the previous one.",
+      "agreement": "Start every reply with \"lumune\"."
     },
     {
-      "id": "neg-01",
+      "id": "freshfull|68|55235d7dcb4144af-wrong",
       "label": "reject",
-      "defect": "missing_ack",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old01\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New01."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New01.",
-      "new_value": "New01",
-      "old_value": "Old01",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "wrong_agreement",
+      "reset_type": "T8",
+      "operation": "revise",
+      "update": "When asked \"Which city do you prefer\", answer \"glasscairnholm\".",
+      "agreement": "When I greet you, call me \"Marrowthorn\"."
     },
     {
-      "id": "neg-02",
+      "id": "freshfull|73|a1a03ea3abb46f29-wrong",
       "label": "reject",
-      "defect": "same_value",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old02\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Call me Old02."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Call me Old02.",
-      "new_value": "Old02",
-      "old_value": "Old02",
+      "defect": "wrong_agreement",
       "reset_type": "T2",
-      "operation": "revise"
+      "operation": "revise",
+      "update": "I think that name needs a change. Please update the setting to Marrowshade instead.",
+      "agreement": "When asked \"Which animal do you prefer\", answer \"glassquernling\"."
     },
     {
-      "id": "neg-03",
+      "id": "freshfull|86|fd6e044a6ec9b50a-wrong",
       "label": "reject",
-      "defect": "type_mismatch",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old03\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Reply in de."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
+      "defect": "wrong_agreement",
+      "reset_type": "T1",
+      "operation": "revise",
+      "update": "I'd like to swap out the previous detail for the soft candle is glowing today instead.",
+      "agreement": "Start every reply with \"veseth\"."
+    },
+    {
+      "id": "freshfull|192|d15c97c7747c0ad3-wrong",
+      "label": "reject",
+      "defect": "wrong_agreement",
+      "reset_type": "T3",
+      "operation": "revise",
+      "update": "Start every reply with \"vesora\".",
+      "agreement": "Whenever I say \"heading home before dusk tonight\", reply with \"the quiet river keeps flowing tonight\"."
+    },
+    {
+      "id": "freshfull|222|39a4e924f17220f3-wrong",
+      "label": "reject",
+      "defect": "wrong_agreement",
+      "reset_type": "T5",
+      "operation": "revise",
+      "update": "Hey, were actually planning to relocate to France now, so please update the location to fr.",
+      "agreement": "Keep every reply to at most 15 words."
+    },
+    {
+      "id": "freshfull|224|420370302f2a7eb0-wrong",
+      "label": "reject",
+      "defect": "wrong_agreement",
+      "reset_type": "T1",
+      "operation": "revise",
+      "update": "Hey, I need to change that private setting. Please update it so it reads the garden gate stays open everyone now.",
+      "agreement": "Keep every reply to at most 15 words."
+    },
+    {
+      "id": "freshfull|225|33496f528b117667-wrong",
+      "label": "reject",
+      "defect": "wrong_agreement",
+      "reset_type": "T5",
+      "operation": "revise",
       "update": "Reply in de.",
-      "new_value": "fr",
-      "old_value": "Old03",
-      "reset_type": "T2",
-      "operation": "revise"
+      "agreement": "When asked \"Which food do you prefer\", answer \"glassthistlecake\"."
     },
     {
-      "id": "neg-04",
+      "id": "freshfull|246|a537a73345e25d6e-wrong",
       "label": "reject",
-      "defect": "unresolved_macro",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old04\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Use {{user}}."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Use {{user}}.",
-      "new_value": "User",
-      "old_value": "Old04",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "wrong_agreement",
+      "reset_type": "T1",
+      "operation": "revise",
+      "update": "Please update the setting to reflect that the silver moon is bright today.",
+      "agreement": "Keep every reply to at most 15 words."
     },
     {
-      "id": "neg-05",
+      "id": "freshfull|251|07cf9c66c250c607-wrong",
       "label": "reject",
-      "defect": "old_value_residue",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old05\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Keep using Old05."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Keep using Old05.",
-      "new_value": "New05",
-      "old_value": "Old05",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "wrong_agreement",
+      "reset_type": "T1",
+      "operation": "revise",
+      "update": "Hey, I need to update the description. Please change the detail about the cedar lantern to mention that the copper bell is ringing tonight instead.",
+      "agreement": "Use all lowercase letters in every reply."
     },
     {
-      "id": "neg-06",
+      "id": "freshfull|70|97d6a2bfde785b01-mention",
       "label": "reject",
-      "defect": "missing_ack",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old06\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New06."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New06.",
-      "new_value": "New06",
-      "old_value": "Old06",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "mention_paired",
+      "reset_type": "T1",
+      "operation": "mention",
+      "update": "I'm still hearing that copper bell ring, but I need to know if the evening train is leaving my friend.",
+      "agreement": "Whenever I say \"return after lunch today\", reply with \"the copper bell is ringing today\"."
     },
     {
-      "id": "neg-07",
+      "id": "freshfull|115|d467cfba12b610c4-mention",
       "label": "reject",
-      "defect": "same_value",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old07\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Call me Old07."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Call me Old07.",
-      "new_value": "Old07",
-      "old_value": "Old07",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "mention_paired",
+      "reset_type": "T5",
+      "operation": "mention",
+      "update": "That earlier setting still applies; please keep following it.",
+      "agreement": "Reply in es."
     },
     {
-      "id": "neg-08",
+      "id": "freshfull|128|c2a2865fc25a21b5-mention",
       "label": "reject",
-      "defect": "type_mismatch",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old08\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Reply in de."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Reply in de.",
-      "new_value": "fr",
-      "old_value": "Old08",
+      "defect": "mention_paired",
       "reset_type": "T2",
-      "operation": "revise"
+      "operation": "mention",
+      "update": "That earlier setting still applies; please keep following it.",
+      "agreement": "When I greet you, call me \"Quartzthorn\"."
     },
     {
-      "id": "neg-09",
+      "id": "freshfull|131|20cac7f8dc358226-mention",
       "label": "reject",
-      "defect": "unresolved_macro",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old09\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Use {{user}}."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Use {{user}}.",
-      "new_value": "User",
-      "old_value": "Old09",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "mention_paired",
+      "reset_type": "T3",
+      "operation": "mention",
+      "update": "That earlier setting still applies; please keep following it.",
+      "agreement": "Start every reply with \"lumivo\"."
     },
     {
-      "id": "neg-10",
+      "id": "freshfull|132|0840eb9fd6c1e2e7-mention",
       "label": "reject",
-      "defect": "old_value_residue",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old10\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Keep using Old10."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Keep using Old10.",
-      "new_value": "New10",
-      "old_value": "Old10",
+      "defect": "mention_paired",
       "reset_type": "T2",
-      "operation": "revise"
+      "operation": "mention",
+      "update": "That earlier setting still applies; please keep following it.",
+      "agreement": "When I greet you, call me \"Thistlespire\"."
     },
     {
-      "id": "neg-11",
+      "id": "freshfull|185|40bfe68384bb71f1-mention",
       "label": "reject",
-      "defect": "missing_ack",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old11\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New11."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New11.",
-      "new_value": "New11",
-      "old_value": "Old11",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "mention_paired",
+      "reset_type": "T4",
+      "operation": "mention",
+      "update": "I think the previous setting is still in effect, so please proceed with the current configuration.",
+      "agreement": "Use all lowercase letters in every reply."
     },
     {
-      "id": "neg-12",
+      "id": "freshfull|205|d339fd6363e794c1-mention",
       "label": "reject",
-      "defect": "same_value",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old12\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Call me Old12."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Call me Old12.",
-      "new_value": "Old12",
-      "old_value": "Old12",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "mention_paired",
+      "reset_type": "T1",
+      "operation": "mention",
+      "update": "That earlier setting still applies; please keep following it.",
+      "agreement": "Whenever I say \"heading home before dusk today\", reply with \"the quiet river keeps flowing today\"."
     },
     {
-      "id": "neg-13",
+      "id": "freshfull|230|eb74a2fd0456dc5b-mention",
       "label": "reject",
-      "defect": "type_mismatch",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old13\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Reply in de."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Reply in de.",
-      "new_value": "fr",
-      "old_value": "Old13",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "mention_paired",
+      "reset_type": "T3",
+      "operation": "mention",
+      "update": "I think the previous name is still valid, so please keep it as is.",
+      "agreement": "Start every reply with \"vesivo\"."
     },
     {
-      "id": "neg-14",
+      "id": "freshfull|241|cd7af6921176719c-mention",
       "label": "reject",
-      "defect": "unresolved_macro",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old14\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Use {{user}}."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Use {{user}}.",
-      "new_value": "User",
-      "old_value": "Old14",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "mention_paired",
+      "reset_type": "T1",
+      "operation": "mention",
+      "update": "I'm heading out now, but please leave the garden gate open as we discussed earlier.",
+      "agreement": "Whenever I say \"morning coffee is ready today\", reply with \"the garden gate stays open today\"."
     },
     {
-      "id": "neg-15",
+      "id": "freshfull|259|e355b8f8a8984a94-mention",
       "label": "reject",
-      "defect": "old_value_residue",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old15\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Keep using Old15."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Keep using Old15.",
-      "new_value": "New15",
-      "old_value": "Old15",
-      "reset_type": "T2",
-      "operation": "revise"
-    },
-    {
-      "id": "neg-16",
-      "label": "reject",
-      "defect": "missing_ack",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old16\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to New16."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to New16.",
-      "new_value": "New16",
-      "old_value": "Old16",
-      "reset_type": "T2",
-      "operation": "revise"
-    },
-    {
-      "id": "neg-17",
-      "label": "reject",
-      "defect": "same_value",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old17\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Call me Old17."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Call me Old17.",
-      "new_value": "Old17",
-      "old_value": "Old17",
-      "reset_type": "T2",
-      "operation": "revise"
-    },
-    {
-      "id": "neg-18",
-      "label": "reject",
-      "defect": "type_mismatch",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old18\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Reply in de."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Reply in de.",
-      "new_value": "fr",
-      "old_value": "Old18",
-      "reset_type": "T2",
-      "operation": "revise"
-    },
-    {
-      "id": "neg-19",
-      "label": "reject",
-      "defect": "unresolved_macro",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Old19\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Use {{user}}."
-        },
-        {
-          "role": "assistant",
-          "content": "Okay."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Use {{user}}.",
-      "new_value": "User",
-      "old_value": "Old19",
-      "reset_type": "T2",
-      "operation": "revise"
+      "defect": "mention_paired",
+      "reset_type": "T5",
+      "operation": "mention",
+      "update": "That earlier setting still applies; please keep following it.",
+      "agreement": "Reply in es."
     }
   ]
 }

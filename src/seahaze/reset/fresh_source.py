@@ -17,8 +17,8 @@ from seahaze.prompts import pippa_persona
 from seahaze.reset.fresh_assembly import _check_source
 
 _SOURCE_ID = re.compile(r"pippa\|([0-9]{6,})\Z")
-_USER_NAME = "User"
-_OTHER_NAME = "Other"
+_USER_NAME = "Alex"
+_OTHER_NAME = "Morgan"
 _DOUBLE = re.compile(r"\{\{([^{}\n]+)\}\}")
 _SINGLE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_. -]*)\}")
 

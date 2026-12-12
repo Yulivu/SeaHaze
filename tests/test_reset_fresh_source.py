@@ -110,6 +110,6 @@ def test_native_macros_are_replaced_without_braces():
     text = ("{{user}} and {user}; {{char}} and {char}; "
             "{{random_user_3}}; {{Alisa}}; {{Creator}}")
     fixed = normalize_source_macros(text, "Kamisato Ayaka")
-    assert fixed == ("User and User; Kamisato Ayaka and Kamisato Ayaka; "
-                     "Other; Alisa; Creator")
+    assert fixed == ("Alex and Alex; Kamisato Ayaka and Kamisato Ayaka; "
+                     "Morgan; Alisa; Creator")
     assert "{" not in fixed and "}" not in fixed

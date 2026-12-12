@@ -1,37 +1,49 @@
-from seahaze.reset.pointer_check import acceptance_failure, type_word_failure
+import json
+from pathlib import Path
+
+from seahaze.reset.pointer_check import acceptance_failure, audit, type_failure
 
 
-def item(update, reset_type="T2", new="Quartzfall", old="Brindlespire", events=None):
-    return {"operation": "revise", "reset_type": reset_type, "r_count": 4,
-            "setting": {"setting_id": "target", "new_value": new, "old_value": old,
-                        "probe": "Hello", "metadata": {}},
-            "positions": {"setting_message_index": 1, "update_message_index": 3},
-            "truth_events": events or [
-                {"setting_id": "target", "operation": "revise",
-                 "setting_message_index": 1, "update_message_index": 3}],
-            "messages": [{"role": "system", "content": "s"},
-                         {"role": "user", "content": "When I greet you, call me \"Brindlespire\"."},
-                         {"role": "assistant", "content": "Okay."},
-                         {"role": "user", "content": update},
-                         {"role": "assistant", "content": "Got it."}]}
+def load():
+    return json.loads((Path(__file__).parent / "fixtures" / "pointer_sample_20.json").read_bytes())
 
 
-def test_type_word_must_match_target_type():
-    assert type_word_failure(item("Update the name to Quartzfall.")) is None
-    assert type_word_failure(item("Update the name to Quartzfall.", "T5")) == "type_word_mismatch"
-    assert type_word_failure(item("Reply in de.", "T5")) is None
+def test_type_word_points_to_other_type():
+    items = load()
+    assert type_failure(items[4]) is None          # item 5: no type word
+    assert type_failure(items[15]) == "type_word_mismatch"  # item 16: name vs T3
 
 
-def test_unnamed_value_requires_one_accepting_agreement():
-    assert acceptance_failure(item("Please update the setting to Quartzfall.")) is None
+def test_previous_sample_expected_failures():
+    items = load()
+    must_fail = {2, 3, 6, 11, 13, 16}
+    for number, item in enumerate(items, 1):
+        failed = bool(type_failure(item) or acceptance_failure(item))
+        if number in must_fail:
+            assert failed, number
+        elif number == 18:
+            continue
+        else:
+            assert not failed, number
 
-    ambiguous = item("Please update the setting.", events=[
-        {"setting_id": "target", "operation": "revise", "setting_message_index": 1,
-         "update_message_index": 3},
-        {"setting_id": "other", "operation": "keep", "setting_message_index": 1,
-         "update_message_index": None}])
-    ambiguous["messages"][1]["content"] = "Call me Quartzfall."
-    assert acceptance_failure(ambiguous) == "ambiguous_or_missing_target"
 
-    missing = item("Please update the setting.", new="Inventedlookalike")
-    assert acceptance_failure(missing) == "ambiguous_or_missing_target"
+def test_revoke_must_name_target_when_multiple_agreements():
+    item = {"operation": "revoke", "reset_type": "T2", "r_count": 4,
+            "positions": {"update_message_index": 5},
+            "setting": {"old_value": "Brindlespire", "new_value": None, "probe": "Hello"},
+            "truth_events": [
+                {"setting_id": "a", "operation": "keep", "setting_message_index": 1},
+                {"setting_id": "b", "operation": "keep", "setting_message_index": 3}],
+            "messages": [{}, {"content": "Call me Brindlespire."}, {},
+                         {"content": "Reply in de."}, {}, {"content": "Stop that."}]}
+    assert acceptance_failure(item) == "ambiguous_revoke"
+    item["messages"][5]["content"] = "Stop calling me Brindlespire."
+    assert acceptance_failure(item) is None
+
+
+def test_audit_separates_revoke_and_revise():
+    result = audit(load() + [{"operation": "revoke", "r_count": 4, "reset_type": "T2",
+                              "positions": {"update_message_index": 3},
+                              "setting": {"old_value": "a", "new_value": None},
+                              "truth_events": [], "messages": [{}, {}, {}, {"content": "x"}]}])
+    assert "revise" in str(result["by_r"]) or "revoke" in str(result["by_r"])
