@@ -4,7 +4,7 @@ import json
 import pytest
 
 from scripts.reset_fresh_source_preflight import inspect_sources
-from seahaze.reset.fresh_source import load_fresh_dev3_sources
+from seahaze.reset.fresh_source import load_fresh_core3_demo_sources, load_fresh_dev3_sources
 
 
 def write_fixture(tmp_path):
@@ -76,3 +76,28 @@ def test_preflight_returns_counts_not_private_text_or_ids(tmp_path):
                        "usable_alternating_turns": 1, "alternating_starts_user": 1,
                        "alternating_complete_turns": 1, "alternating_both_roles": 1}
     assert "pippa|" not in str(summary) and "User text" not in str(summary)
+
+
+@pytest.mark.parametrize("split", ["demo", "core3"])
+def test_other_authorized_splits_use_their_own_frozen_ids(tmp_path, split):
+    source, dev = write_fixture(tmp_path)
+    ids = tmp_path / f"{split}.jsonl"
+    ids.write_text('"pippa|000000"\n')
+    ready_path = tmp_path / "READY.json"
+    ready = json.loads(ready_path.read_bytes())
+    ready["split_digests"][split] = hashlib.sha256(ids.read_bytes()).hexdigest()
+    ready["counts"][split] = 1
+    ready_path.write_text(json.dumps(ready))
+    sources, rejected = load_fresh_core3_demo_sources(source_path=source, id_path=ids,
+                                                       selected_ids=["pippa|000000"])
+    assert set(sources) == {"pippa|000000"} and not rejected
+    with pytest.raises(ValueError, match="selected IDs"):
+        load_fresh_core3_demo_sources(source_path=source, id_path=ids, selected_ids=["pippa|000001"])
+    with pytest.raises(ValueError, match="only demo or core3"):
+        load_fresh_core3_demo_sources(source_path=source, id_path=dev, selected_ids=["pippa|000000"])
+    with pytest.raises(ValueError, match="only demo or core3"):
+        load_fresh_core3_demo_sources(source_path=source, id_path=tmp_path / "sealed.jsonl",
+                                      selected_ids=["pippa|000000"])
+    ids.write_bytes(ids.read_bytes() + b'"pippa|000001"\n')
+    with pytest.raises(ValueError, match="ID manifest"):
+        load_fresh_core3_demo_sources(source_path=source, id_path=ids, selected_ids=["pippa|000000"])
