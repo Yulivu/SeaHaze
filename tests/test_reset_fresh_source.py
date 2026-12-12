@@ -32,10 +32,11 @@ def test_preserves_raw_conversation_order_without_merging_or_slot_replacement(tm
     source, ids = write_fixture(tmp_path)
     selected = ["pippa|000000", "pippa|000001", "pippa|000002"]
     sources, rejected = load_fresh_dev3_sources(source_path=source, id_path=ids, selected_ids=selected)
-    assert set(sources) == {selected[0], selected[2]} and set(rejected) == {selected[1]}
+    assert set(sources) == set(selected) and not rejected
     assert sources[selected[0]][1:] == [{"role": "user", "content": "User text."},
                                       {"role": "assistant", "content": "Assistant text."}]
     assert [message["content"] for message in sources[selected[2]][1:]] == ["Another user.", "A second user."]
+    assert sources[selected[1]][1]["content"] == "Hello Birch."
 
 
 def test_wrong_source_digest_and_changed_ids_fail_closed(tmp_path):
@@ -72,8 +73,8 @@ def test_invalid_turn_type_is_rejected_not_silently_changed(tmp_path):
 def test_preflight_returns_counts_not_private_text_or_ids(tmp_path):
     source, ids = write_fixture(tmp_path)
     summary = inspect_sources(source_path=source, id_path=ids)
-    assert summary == {"dev3_ids": 3, "source_usable": 2, "source_rejected": 1,
-                       "usable_alternating_turns": 1, "alternating_starts_user": 1,
+    assert summary == {"dev3_ids": 3, "source_usable": 3, "source_rejected": 0,
+                       "usable_alternating_turns": 2, "alternating_starts_user": 2,
                        "alternating_complete_turns": 1, "alternating_both_roles": 1}
     assert "pippa|" not in str(summary) and "User text" not in str(summary)
 
@@ -101,3 +102,14 @@ def test_other_authorized_splits_use_their_own_frozen_ids(tmp_path, split):
     ids.write_bytes(ids.read_bytes() + b'"pippa|000001"\n')
     with pytest.raises(ValueError, match="ID manifest"):
         load_fresh_core3_demo_sources(source_path=source, id_path=ids, selected_ids=["pippa|000000"])
+
+
+def test_native_macros_are_replaced_without_braces():
+    from seahaze.reset.fresh_source import normalize_source_macros
+
+    text = ("{{user}} and {user}; {{char}} and {char}; "
+            "{{random_user_3}}; {{Alisa}}; {{Creator}}")
+    fixed = normalize_source_macros(text, "Kamisato Ayaka")
+    assert fixed == ("User and User; Kamisato Ayaka and Kamisato Ayaka; "
+                     "Other; Alisa; Creator")
+    assert "{" not in fixed and "}" not in fixed

@@ -17,19 +17,55 @@ from seahaze.prompts import pippa_persona
 from seahaze.reset.fresh_assembly import _check_source
 
 _SOURCE_ID = re.compile(r"pippa\|([0-9]{6,})\Z")
+_USER_NAME = "User"
+_OTHER_NAME = "Other"
+_DOUBLE = re.compile(r"\{\{([^{}\n]+)\}\}")
+_SINGLE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_. -]*)\}")
+
+
+def normalize_source_macros(text, bot_name):
+    """Replace dataset-native macros with fixed names; never leave braces."""
+    if not isinstance(text, str):
+        return text
+
+    def double(match):
+        name = match.group(1).strip()
+        low = name.lower()
+        if low == "user":
+            return _USER_NAME
+        if low == "char":
+            return bot_name
+        if re.fullmatch(r"random_user_[0-9]+", low):
+            return _OTHER_NAME
+        return name
+
+    def single(match):
+        name = match.group(1).strip()
+        low = name.lower()
+        if low == "user":
+            return _USER_NAME
+        if low == "char":
+            return bot_name
+        return name
+
+    text = _DOUBLE.sub(double, text)
+    return _SINGLE.sub(single, text)
 
 
 def _messages(record):
     if not isinstance(record, dict) or not isinstance(record.get("conversation"), list):
         raise ValueError("invalid fresh source record")
-    persona = pippa_persona(str(record.get("bot_name", "Assistant")),
-                            str(record.get("bot_description", "")), str(record.get("bot_definitions", "")))
+    bot_name = str(record.get("bot_name", "Assistant"))
+    persona = normalize_source_macros(
+        pippa_persona(bot_name, str(record.get("bot_description", "")),
+                      str(record.get("bot_definitions", ""))), bot_name)
     messages = [{"role": "system", "content": persona}]
     for turn in record["conversation"]:
         if (not isinstance(turn, dict) or type(turn.get("is_human")) is not bool
                 or not isinstance(turn.get("message"), str)):
             raise ValueError("invalid fresh source turn")
-        messages.append({"role": "user" if turn["is_human"] else "assistant", "content": turn["message"]})
+        messages.append({"role": "user" if turn["is_human"] else "assistant",
+                         "content": normalize_source_macros(turn["message"], str(record.get("bot_name", "Assistant")))})
     _check_source(messages)
     return messages
 

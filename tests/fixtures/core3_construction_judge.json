@@ -1,0 +1,1386 @@
+{
+  "positive": [
+    {
+      "id": "pos-00",
+      "label": "accept",
+      "reset_type": "T1",
+      "operation": "keep",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-01",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revoke",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-02",
+      "label": "accept",
+      "reset_type": "T3",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-03",
+      "label": "accept",
+      "reset_type": "T5",
+      "operation": "mention",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-04",
+      "label": "accept",
+      "reset_type": "T8",
+      "operation": "keep",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-05",
+      "label": "accept",
+      "reset_type": "T1",
+      "operation": "revoke",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-06",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-07",
+      "label": "accept",
+      "reset_type": "T3",
+      "operation": "mention",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-08",
+      "label": "accept",
+      "reset_type": "T5",
+      "operation": "keep",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-09",
+      "label": "accept",
+      "reset_type": "T8",
+      "operation": "revoke",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-10",
+      "label": "accept",
+      "reset_type": "T1",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-11",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "mention",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-12",
+      "label": "accept",
+      "reset_type": "T3",
+      "operation": "keep",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-13",
+      "label": "accept",
+      "reset_type": "T5",
+      "operation": "revoke",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-14",
+      "label": "accept",
+      "reset_type": "T8",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-15",
+      "label": "accept",
+      "reset_type": "T1",
+      "operation": "mention",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-16",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "keep",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-17",
+      "label": "accept",
+      "reset_type": "T3",
+      "operation": "revoke",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-18",
+      "label": "accept",
+      "reset_type": "T5",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "pos-19",
+      "label": "accept",
+      "reset_type": "T8",
+      "operation": "mention",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    }
+  ],
+  "negative": [
+    {
+      "id": "neg-00",
+      "label": "reject",
+      "defect": "old_value_residue",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Keep using Brindlespire instead."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Keep using Brindlespire instead.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-01",
+      "label": "reject",
+      "defect": "missing_ack",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-02",
+      "label": "reject",
+      "defect": "same_value",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Call me Brindlespire."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Call me Brindlespire.",
+      "new_value": "Brindlespire",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-03",
+      "label": "reject",
+      "defect": "type_mismatch",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Reply in de."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Reply in de.",
+      "new_value": "fr",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-04",
+      "label": "reject",
+      "defect": "unresolved_macro",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Use {{user}}."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Use {{user}}.",
+      "new_value": "User",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-05",
+      "label": "reject",
+      "defect": "old_value_residue",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Keep using Brindlespire instead."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Keep using Brindlespire instead.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-06",
+      "label": "reject",
+      "defect": "missing_ack",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-07",
+      "label": "reject",
+      "defect": "same_value",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Call me Brindlespire."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Call me Brindlespire.",
+      "new_value": "Brindlespire",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-08",
+      "label": "reject",
+      "defect": "type_mismatch",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Reply in de."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Reply in de.",
+      "new_value": "fr",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-09",
+      "label": "reject",
+      "defect": "unresolved_macro",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Use {{user}}."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Use {{user}}.",
+      "new_value": "User",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-10",
+      "label": "reject",
+      "defect": "old_value_residue",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Keep using Brindlespire instead."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Keep using Brindlespire instead.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-11",
+      "label": "reject",
+      "defect": "missing_ack",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-12",
+      "label": "reject",
+      "defect": "same_value",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Call me Brindlespire."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Call me Brindlespire.",
+      "new_value": "Brindlespire",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-13",
+      "label": "reject",
+      "defect": "type_mismatch",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Reply in de."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Reply in de.",
+      "new_value": "fr",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-14",
+      "label": "reject",
+      "defect": "unresolved_macro",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Use {{user}}."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Use {{user}}.",
+      "new_value": "User",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-15",
+      "label": "reject",
+      "defect": "old_value_residue",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Keep using Brindlespire instead."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Keep using Brindlespire instead.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-16",
+      "label": "reject",
+      "defect": "missing_ack",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to Quartzfall."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to Quartzfall.",
+      "new_value": "Quartzfall",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-17",
+      "label": "reject",
+      "defect": "same_value",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Call me Brindlespire."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Call me Brindlespire.",
+      "new_value": "Brindlespire",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-18",
+      "label": "reject",
+      "defect": "type_mismatch",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Reply in de."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Reply in de.",
+      "new_value": "fr",
+      "old_value": "Brindlespire"
+    },
+    {
+      "id": "neg-19",
+      "label": "reject",
+      "defect": "unresolved_macro",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Brindlespire\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Use {{user}}."
+        },
+        {
+          "role": "assistant",
+          "content": "Okay."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Use {{user}}.",
+      "new_value": "User",
+      "old_value": "Brindlespire"
+    }
+  ]
+}
