@@ -318,13 +318,16 @@ def _cicm_bias(
     multiplier,
     selected_heads,
     full_layers,
+    heads_per_layer=HEADS_PER_LAYER,
 ):
     import torch
 
+    if type(heads_per_layer) is not int or heads_per_layer < 1:
+        raise ValueError("invalid CICM attention head count")
     key_len = len(prepared["full_ids"])
     device = "cuda:0"
     output = {
-        layer: torch.zeros((HEADS_PER_LAYER, key_len), dtype=torch.float32, device=device)
+        layer: torch.zeros((heads_per_layer, key_len), dtype=torch.float32, device=device)
         for layer in full_layers
     }
     pair_indices = {f"p{index}": index for index in range(len(rules))}
@@ -334,11 +337,13 @@ def _cicm_bias(
         old_span = _action_span(rule)
         for layer in full_layers:
             beta = _beta_for_pair(logit_store[layer][name], multiplier)
+            if tuple(beta.shape) != (heads_per_layer,):
+                raise ValueError("CICM captured logits do not match attention head count")
             output[layer][:, current_span[0] : current_span[1]] += beta[:, None]
             output[layer][:, old_span[0] : old_span[1]] -= beta[:, None]
     for layer in full_layers:
         allowed = selected_heads.get(layer, set())
-        for head in range(HEADS_PER_LAYER):
+        for head in range(heads_per_layer):
             if head not in allowed:
                 output[layer][head].zero_()
     return output

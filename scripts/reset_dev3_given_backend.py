@@ -24,9 +24,10 @@ class GivenBackend(Backend):
             selection = s12_vsteer._discover_heads(
                 self.model, self.tokenizer, self.structure, synthetic_calibration(), calibration_dir, "value",
             )
-        if int(self.structure["num_attention_heads"]) != s29_methods.HEADS_PER_LAYER:
+        self.num_attention_heads = int(self.structure["num_attention_heads"])
+        if self.num_attention_heads < 1:
             self.close()
-            raise ValueError("CICM head count does not match the implementation")
+            raise ValueError("CICM requires a positive attention head count")
         self.selected_heads = s12_vsteer._selected_heads(
             selection["stats_private"], n_q=int(self.structure["num_attention_heads"]),
             n_kv=int(self.structure["num_key_value_heads"]),
@@ -64,6 +65,7 @@ class GivenBackend(Backend):
             bias = s29_methods._cicm_bias(
                 prepared=self.base, rules=[self.rule], logit_store=self.logit_store, multiplier=8,
                 selected_heads=self.extended_heads, full_layers=self.full_layers,
+                heads_per_layer=self.num_attention_heads,
             )
             return s29_methods._decode_cicm(self.model, self.tokenizer, self.base, bias, self.eos,
                                             base_cache=self.cache, last_only=False)
