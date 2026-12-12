@@ -86,6 +86,7 @@ def selected_rule(pair, messages, prepared, auto_span):
 
 
 def infer(args):
+    physical = args.physical_gpu or args.gpu
     import pynvml
     import torch
     from scripts import reset_p13_backend as p13, reset_p13_decode, s26_detect38, s29_methods, s31_version
@@ -95,7 +96,7 @@ def infer(args):
     from scripts.reset_p7_eight_main import memory_fraction
 
     if (not args.execute or os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1"
-            or os.environ.get("CUDA_VISIBLE_DEVICES") != args.gpu or os.getpid() != os.getpgrp()):
+            or os.environ.get("CUDA_VISIBLE_DEVICES") != physical or os.getpid() != os.getpgrp()):
         raise RuntimeError("unauthorized or unisolated selected-pair worker")
     data = (args.out / "items_private.json").read_bytes()
     manifest = json.loads((args.out / "manifest_private.json").read_bytes())
@@ -163,15 +164,15 @@ def infer(args):
                                       "update_index": self.rule["update_index"]},
                     "auto_action_span": [self.rule["action"][0], self.rule["action"][-1] + 1]}
 
-    with (directory / "run.lock").open("a") as lock:
+    with (directory / f"run_{args.label}.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         completed = load_completed(directory, items, manifest, args.model.name, int(args.gpu), conditions=CONDITIONS)
         if len(completed) == len(range(int(args.gpu), len(items), 2)) * len(CONDITIONS):
             return
-        guard, sharing = MemoryGuard(args.gpu), ExternalUseGuard(args.gpu, pynvml)
+        guard, sharing = MemoryGuard(physical), ExternalUseGuard(physical, pynvml)
         if not sharing.safe():
             raise RuntimeError("another GPU process is computing")
-        torch.cuda.set_per_process_memory_fraction(memory_fraction(args.gpu), 0)
+        torch.cuda.set_per_process_memory_fraction(memory_fraction(physical), 0)
         guard.thread.start(); sharing.thread.start()
         backend = None
         try:
@@ -191,7 +192,7 @@ def infer(args):
                 backend.finish_item()
             print(json.dumps({"gpu": args.gpu, "synthetic_smoke": "passed"}), flush=True)
             evaluate(items, manifest, directory, args.model.name, int(args.gpu), backend,
-                     lambda: ensure_gpu_headroom(args.gpu), conditions=CONDITIONS)
+                     lambda: ensure_gpu_headroom(physical), conditions=CONDITIONS)
         finally:
             if backend is not None:
                 backend.close()
@@ -211,6 +212,8 @@ def main():
     run.add_argument("--gpu", choices=("0", "1"), required=True)
     run.add_argument("--execute", action="store_true")
     run.add_argument("--indices", type=Path)
+    run.add_argument("--physical-gpu", choices=("0", "1"))
+    run.add_argument("--label", default="main")
     args = parser.parse_args()
     build(args) if args.phase == "build" else infer(args)
 
