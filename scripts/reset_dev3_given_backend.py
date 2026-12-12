@@ -15,14 +15,16 @@ CONDITIONS = ("none", "v4-given", "v-steer-given-action", "CICM-extended-given",
 
 
 class GivenBackend(Backend):
-    def __init__(self, model_path, selection=None, *, calibration_dir=None):
+    def __init__(self, model_path, selection=None, *, calibration_dir=None, calibration_span="value"):
+        if calibration_span not in {"value", "whole_rule"}:
+            raise ValueError("unknown V-Steer calibration span")
         super().__init__(model_path)
         if selection is None:
             if calibration_dir is None:
                 self.close()
                 raise ValueError("V-Steer needs an independent calibration")
             selection = s12_vsteer._discover_heads(
-                self.model, self.tokenizer, self.structure, synthetic_calibration(), calibration_dir, "value",
+                self.model, self.tokenizer, self.structure, synthetic_calibration(), calibration_dir, calibration_span,
             )
         self.num_attention_heads = int(self.structure["num_attention_heads"])
         if self.num_attention_heads < 1:
