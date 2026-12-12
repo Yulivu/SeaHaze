@@ -70,17 +70,18 @@ def test_revoke_carries_no_new_value_and_original_source_stays_exact():
     assert row["events"][0]["new_value"] is None
 
 
-def test_t3_revision_rejects_source_that_violates_the_old_prefix():
+def test_t3_revision_rewrites_active_source_and_leaves_other_messages_intact():
     prepared = strict_events([event(kind="T3", op="revise")], {})
     assert prepared[0].update_position == 1.0
     results = {"unique-event": {"success": True, "source": "deterministic_l0",
                                 "text_private": "Use newname now."}}
-    with pytest.raises(ValueError, match="unaltered source replies"):
-        build(prepared, results=results)
-    original = source("oldname original reply")
+    original = source()
     row = build(prepared, src=original, results=results)
     assembled = row["assembled"]
-    assert [assembled["messages"][i] for i in assembled["source_message_indices"]] == original
+    actual = [assembled["messages"][i] for i in assembled["source_message_indices"]]
+    assert actual != original
+    assert [m for m in actual if m["role"] != "assistant"] == [m for m in original if m["role"] != "assistant"]
+    assert all(m["content"].startswith("oldname") for m in actual if m["role"] == "assistant")
     pos = assembled["event_positions"][0]["update_message_index"]
     assert not any(m["role"] == "assistant" for m in assembled["messages"][pos + 2:-1])
 

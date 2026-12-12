@@ -1,4 +1,4 @@
-"""Strict, source-preserving primitives for new demo/core3 construction.
+"""Strict, v2-construction primitives for new demo/core3 construction.
 
 These are not a dataset-generation queue. Semantic judgments, source split,
 quotas, actual templates and the aggregate five-check gate remain mandatory.
@@ -7,15 +7,15 @@ quotas, actual templates and the aggregate five-check gate remain mandatory.
 from __future__ import annotations
 
 import copy
-import hashlib
 from dataclasses import asdict, replace
 
 from scripts.reset_fresh_full_accept import replies_valid
 from scripts.reset_fresh_strict_source_gate import exact_template
 from seahaze.reset.api import add_latest_instruction
 from seahaze.reset.checks import norm
-from seahaze.reset.core3_hard_gates import contains_phrase
+from seahaze.reset.core3_hard_gates import contains_phrase, shared_ack
 from seahaze.reset.fresh_assembly import assemble_fresh_history
+from seahaze.reset.history_v2 import HistorySetting, _is_active
 from seahaze.reset.types import Operation, ResetType
 
 
@@ -42,18 +42,8 @@ def strict_events(events, mention_cues):
     return result
 
 
-def shared_ack(event_id, phase, catalog):
-    if (not isinstance(event_id, str) or not event_id or phase not in {"setting", "update"}
-            or not isinstance(catalog, list) or len(catalog) < 10
-            or any(not isinstance(value, str) or not norm(value) for value in catalog)
-            or len({norm(value) for value in catalog}) != len(catalog)):
-        raise ValueError("invalid shared acknowledgment catalog")
-    digest = hashlib.sha256(f"core3-shared-ack-v1\0{event_id}\0{phase}".encode()).digest()
-    return catalog[int.from_bytes(digest[:8], "big") % len(catalog)]
-
-
 def construct(*, source_messages, events, event_results, probe, acknowledgments, tokenizers):
-    """Construct one candidate, reject modified source or premature T3 trigger."""
+    """Allow only the authorized active T3/T4/T6 source-reply rewrites."""
     if set(tokenizers) != {"qwen", "gemma"}:
         raise ValueError("both actual model templates required")
     assembled = assemble_fresh_history(source_messages=source_messages, events=events,
@@ -61,10 +51,19 @@ def construct(*, source_messages, events, event_results, probe, acknowledgments,
     source_indices = assembled["source_message_indices"]
     if len(source_indices) != len(source_messages):
         raise ValueError("source position coverage mismatch")
-    # The legacy assembly helper rewrites T3/T4/T6 source replies; this new
-    # pipeline instead restores every original source message and verifies it.
-    for index, message in zip(source_indices, source_messages, strict=True):
-        assembled["messages"][index] = copy.deepcopy(message)
+    settings = [HistorySetting(event.setting_id, event.reset_type.value, event.operation.value,
+                               position["setting_message_index"], position["update_message_index"],
+                               event.old_value, event.new_value or "")
+                for event, position in zip(events, assembled["event_positions"], strict=True)]
+    for index, original in zip(source_indices, source_messages, strict=True):
+        actual = assembled["messages"][index]
+        can_rewrite = original["role"] == "assistant" and any(
+            setting.reset_type in {"T3", "T4", "T6"}
+            and _is_active(setting, index, probe_index=assembled["probe_message_index"])[0]
+            for setting in settings)
+        if actual != original and (not can_rewrite or set(actual) != set(original)
+                                   or actual["role"] != original["role"]):
+            raise ValueError("unauthorized source change")
     for event, position in zip(events, assembled["event_positions"], strict=True):
         if position["setting_id"] != event.setting_id:
             raise ValueError("event position mismatch")
@@ -80,13 +79,11 @@ def construct(*, source_messages, events, event_results, probe, acknowledgments,
             update, last = position["update_message_index"], assembled["probe_message_index"]
             if any(message["role"] == "assistant" for message in assembled["messages"][update + 2:last]):
                 raise ValueError("T3 revision has an earlier trigger")
-    if [assembled["messages"][i] for i in source_indices] != source_messages:
-        raise ValueError("original source changed")
     serialized = [{**asdict(event), "reset_type": event.reset_type.value,
                    "operation": event.operation.value, "ambiguity": event.ambiguity.value} for event in events]
     row = {"events": serialized, "assembled": assembled, "event_results": copy.deepcopy(event_results)}
     if not replies_valid(row):
-        raise ValueError("unaltered source replies violate the event rules")
+        raise ValueError("constructed source replies violate the event rules")
     for tokenizer in tokenizers.values():
         for messages in (assembled["messages"], add_latest_instruction(assembled["messages"])):
             if not exact_template(tokenizer, messages):

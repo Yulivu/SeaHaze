@@ -26,6 +26,7 @@ CANDIDATE_REJECTIONS = {
     "fresh judge disagreement or rejection",
     "a revoke has a replacement or an unknown vote",
     "unaltered source replies violate the event rules",
+    "constructed source replies violate the event rules",
     "T3 revision has an earlier trigger",
     "actual behavior template changed the history",
 }

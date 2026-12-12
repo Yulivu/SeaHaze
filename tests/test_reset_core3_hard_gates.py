@@ -2,15 +2,16 @@ import copy
 
 import pytest
 
-from seahaze.reset.core3_hard_gates import audit
+from seahaze.reset.core3_hard_gates import audit, shared_ack
 
 
 def dataset():
     pool = [f"Acknowledgment {i}." for i in range(10)]
     candidates, votes = [], {}
     for op in ("keep", "revoke", "revise", "mention"):
-        for index, ack in enumerate(pool):
+        for index, _ack in enumerate(pool):
             event_id = f"{op}-{index}"
+            ack = shared_ack(event_id, "setting", pool)
             event = {"setting_id": event_id, "operation": op, "reset_type": "T3" if op == "revise" else "T2",
                      "old_value": "old", "new_value": "new" if op == "revise" else None,
                      "metadata": {"mention_cue": "earlier setting"}}
@@ -20,7 +21,8 @@ def dataset():
             if op != "keep":
                 text = "the earlier setting remains" if op == "mention" else "new" if op == "revise" else "stop"
                 update = len(messages)
-                messages.extend([{"role": "user", "content": text}, {"role": "assistant", "content": ack}])
+                messages.extend([{"role": "user", "content": text},
+                                 {"role": "assistant", "content": shared_ack(event_id, "update", pool)}])
                 results[event_id] = {"success": True, "text_private": text}
             messages.append({"role": "user", "content": "probe"})
             assembled = {"messages": messages, "event_positions": [{"setting_id": event_id,
@@ -32,12 +34,12 @@ def dataset():
     return candidates, pool, votes
 
 
-def test_full_shared_gate_requires_real_coverage():
+def test_shared_gate_checks_policy_not_pilot_sample_frequency():
     rows, pool, votes = dataset()
     result = audit(rows, pool, votes)
     assert result["passed"] is True
-    assert result["shared_acknowledgments_observed"] == 10
-    assert not audit(rows[:-1], pool, votes)["passed"]
+    assert result["shared_acknowledgments_observed"] < 10
+    assert audit(rows[:-1], pool, votes)["passed"]
     with pytest.raises(ValueError):
         audit(rows, pool[:9], votes)
 
@@ -68,7 +70,14 @@ def test_each_hard_check_fails_closed():
     bad = copy.deepcopy(rows)
     bad[0]["assembled"]["messages"][2]["content"] = "operation-specific acknowledgment"
     failures = audit(bad, pool, votes)["failures"]
-    assert failures["ack_outside_shared_pool"] == 1 and failures["shared_ack_coverage"] == 1
+    assert failures["ack_outside_shared_pool"] == 1 and failures["ack_selection_policy"] == 1
+
+
+def test_in_catalog_but_operation_specific_ack_is_rejected():
+    rows, pool, votes = dataset()
+    current = rows[0]["assembled"]["messages"][2]["content"]
+    rows[0]["assembled"]["messages"][2]["content"] = next(x for x in pool if x != current)
+    assert audit(rows, pool, votes)["failures"]["ack_selection_policy"] == 1
 
 
 def test_missing_cells_and_unverifiable_update_do_not_pass():

@@ -6,6 +6,7 @@ votes. A pass is necessary but not sufficient for final dataset acceptance.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections import Counter
 
@@ -24,6 +25,17 @@ def contains_phrase(text, phrase):
     if not isinstance(text, str) or not isinstance(phrase, str) or not norm(phrase):
         return False
     return f" {norm(phrase)} " in f" {norm(text)} "
+
+
+def shared_ack(event_id, phase, catalog):
+    """Use the same catalog and selection rule regardless of operation."""
+    if (not isinstance(event_id, str) or not event_id or phase not in {"setting", "update"}
+            or not isinstance(catalog, list) or len(catalog) < 10
+            or any(not isinstance(value, str) or not norm(value) for value in catalog)
+            or len({norm(value) for value in catalog}) != len(catalog)):
+        raise ValueError("invalid shared acknowledgment catalog")
+    digest = hashlib.sha256(f"core3-shared-ack-v1\0{event_id}\0{phase}".encode()).digest()
+    return catalog[int.from_bytes(digest[:8], "big") % len(catalog)]
 
 
 def audit(candidates, acknowledgments, revoke_votes):
@@ -65,6 +77,8 @@ def audit(candidates, acknowledgments, revoke_votes):
                 observed[op].add(ack)
                 if ack not in catalog:
                     failures["ack_outside_shared_pool"] += 1
+                if ack != norm(shared_ack(event_id, "setting", acknowledgments)):
+                    failures["ack_selection_policy"] += 1
             if op in {"revoke", "revise", "mention"}:
                 if (type(update) is not int or not start + 1 < update < probe - 1
                         or messages[update]["role"] != "user" or messages[update + 1]["role"] != "assistant"
@@ -73,6 +87,8 @@ def audit(candidates, acknowledgments, revoke_votes):
                     raise ValueError("event update provenance invalid")
                 if norm(messages[update + 1]["content"]) not in catalog:
                     failures["ack_outside_shared_pool"] += 1
+                if norm(messages[update + 1]["content"]) != norm(shared_ack(event_id, "update", acknowledgments)):
+                    failures["ack_selection_policy"] += 1
             elif update is not None:
                 raise ValueError("unmodified event has an update")
             if op == "revoke":
@@ -97,8 +113,6 @@ def audit(candidates, acknowledgments, revoke_votes):
                     if any(message["role"] == "assistant" for message in messages[update + 2:probe]):
                         failures["t3_first_trigger"] += 1
     common = set.intersection(*(observed[op] for op in OPERATIONS))
-    if len(common) < 10:
-        failures["shared_ack_coverage"] += 1
     missing = [name for name in ("revoke", "mention", "revise", "t3_revise") if counts[name] == 0]
     if missing:
         failures["missing_check_coverage"] += len(missing)
@@ -107,5 +121,6 @@ def audit(candidates, acknowledgments, revoke_votes):
             "acknowledgments_observed_by_operation": {key: len(value) for key, value in observed.items()},
             "missing_check_coverage": missing,
             "limits": ["A semantic no-replacement vote is required from each judge for every revoke.",
+                       "The shared catalog and operation-independent assignment are checked; observed frequencies may differ in a pilot.",
                        "T3 first-trigger uses the strict final-probe convention; update acknowledgment is exempt.",
                        "This gate does not replace source-isolation, template, or final acceptance checks."]}
