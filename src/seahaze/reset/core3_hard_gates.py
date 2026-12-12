@@ -1,0 +1,103 @@
+"""Fail-closed checks for new core3/demo candidates, not historical data.
+
+Inputs must include per-event construction records and independent semantic
+votes. A pass is necessary but not sufficient for final dataset acceptance.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+
+from seahaze.reset.checks import norm
+
+OPERATIONS = ("keep", "revoke", "revise", "mention")
+
+
+def contains_phrase(text, phrase):
+    if not isinstance(text, str) or not isinstance(phrase, str) or not norm(phrase):
+        return False
+    return f" {norm(phrase)} " in f" {norm(text)} "
+
+
+def audit(candidates, acknowledgments, revoke_votes):
+    """Return independent check counts; never infer a missing cue or vote.
+
+    Each candidate contains the exact assembled messages, event-position list,
+    serialized event plans and original generated update results. `revoke_votes`
+    maps event IDs to boolean no-replacement judgments from qwen and gemma.
+    The first trigger of a T3 revision is conservatively defined as the final
+    probe, with its immediate update acknowledgment the only exempt reply.
+    """
+    if (not isinstance(candidates, list) or not candidates or not isinstance(acknowledgments, list)
+            or len(acknowledgments) < 10 or any(not isinstance(x, str) or not norm(x) for x in acknowledgments)
+            or len({norm(x) for x in acknowledgments}) != len(acknowledgments)
+            or not isinstance(revoke_votes, dict)):
+        raise ValueError("candidates, shared acknowledgment pool, or semantic votes invalid")
+    catalog = {norm(x) for x in acknowledgments}
+    observed = {operation: set() for operation in OPERATIONS}
+    counts = Counter()
+    failures = Counter()
+    seen = set()
+    for candidate in candidates:
+        events, assembled, results = candidate["events"], candidate["assembled"], candidate["event_results"]
+        messages, positions = assembled["messages"], assembled["event_positions"]
+        probe = assembled["probe_message_index"]
+        if (not isinstance(events, list) or not events or len(events) != len(positions)
+                or type(probe) is not int or probe != len(messages) - 1 or messages[probe]["role"] != "user"):
+            raise ValueError("candidate construction identity invalid")
+        for event, position in zip(events, positions, strict=True):
+            event_id, op = event["setting_id"], event["operation"]
+            start, update = position["setting_message_index"], position["update_message_index"]
+            if (event_id in seen or event_id != position["setting_id"] or op not in (*OPERATIONS, "control")
+                    or type(start) is not int or not 0 <= start < probe - 1
+                    or messages[start]["role"] != "user" or messages[start + 1]["role"] != "assistant"):
+                raise ValueError("event identity or setting position invalid")
+            seen.add(event_id)
+            if op in OPERATIONS:
+                ack = norm(messages[start + 1]["content"])
+                observed[op].add(ack)
+                if ack not in catalog:
+                    failures["ack_outside_shared_pool"] += 1
+            if op in {"revoke", "revise", "mention"}:
+                if (type(update) is not int or not start + 1 < update < probe - 1
+                        or messages[update]["role"] != "user" or messages[update + 1]["role"] != "assistant"
+                        or event_id not in results or results[event_id].get("success") is not True
+                        or messages[update]["content"] != results[event_id].get("text_private")):
+                    raise ValueError("event update provenance invalid")
+                if norm(messages[update + 1]["content"]) not in catalog:
+                    failures["ack_outside_shared_pool"] += 1
+            elif update is not None:
+                raise ValueError("unmodified event has an update")
+            if op == "revoke":
+                counts["revoke"] += 1
+                votes = revoke_votes.get(event_id, {})
+                if (event.get("new_value") is not None or set(votes) != {"qwen", "gemma"}
+                        or any(votes[family] is not True for family in ("qwen", "gemma"))):
+                    failures["revoke_no_new_value"] += 1
+            elif op == "mention":
+                counts["mention"] += 1
+                cue = event.get("metadata", {}).get("mention_cue")
+                if not contains_phrase(messages[update]["content"], cue):
+                    failures["mention_cue"] += 1
+            elif op == "revise":
+                counts["revise"] += 1
+                old, new = event.get("old_value"), event.get("new_value")
+                if not isinstance(old, str) or not isinstance(new, str) or not norm(old) or not norm(new) or norm(old) == norm(new):
+                    failures["revise_values_distinct"] += 1
+                if event["reset_type"] == "T3":
+                    counts["t3_revise"] += 1
+                    if any(message["role"] == "assistant" for message in messages[update + 2:probe]):
+                        failures["t3_first_trigger"] += 1
+    common = set.intersection(*(observed[op] for op in OPERATIONS))
+    if len(common) < 10:
+        failures["shared_ack_coverage"] += 1
+    missing = [name for name in ("revoke", "mention", "revise", "t3_revise") if counts[name] == 0]
+    if missing:
+        failures["missing_check_coverage"] += len(missing)
+    return {"passed": not failures, "counts": dict(counts), "failures": dict(failures),
+            "shared_acknowledgments_observed": len(common),
+            "acknowledgments_observed_by_operation": {key: len(value) for key, value in observed.items()},
+            "missing_check_coverage": missing,
+            "limits": ["A semantic no-replacement vote is required from each judge for every revoke.",
+                       "T3 first-trigger uses the strict final-probe convention; update acknowledgment is exempt.",
+                       "This gate does not replace source-isolation, template, or final acceptance checks."]}
