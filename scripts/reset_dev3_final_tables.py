@@ -106,13 +106,14 @@ def render_markdown(result):
         for group, table in groups.items():
             lines.extend([f"### {group}", "",
                           "| 条件 | 正确 | 复发 | 无效 | 重复退化 | 两判均切题 | 做对且切题 | 切题未知 |"
-                          " 减 v4 [95% CI] | 减 none [95% CI] |",
-                          "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"])
+                          " 生成/计分长度 | 减 v4 [95% CI] | 减 none [95% CI] |",
+                          "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"])
             for condition, row in table.items():
                 n = row["n"]
                 lines.append(f'| {condition} | {row["correct"]}/{n} | {row["recurrence"]}/{n} | '
                              f'{row["invalid"]}/{n} | {row["repeat"]}/{n} | {row["both_relevant"]}/{n} | '
                              f'{row["correct_and_relevant"]}/{n} | {row["relevance_unknown"]}/{n} | '
+                             f'{row["mean_generated_tokens"]:.1f}/{row["mean_scored_tokens"]:.1f} | '
                              f'{delta(row["minus_v4-given"])} | {delta(row["minus_none"])} |')
             lines.append("")
     detector = result["detector"]
