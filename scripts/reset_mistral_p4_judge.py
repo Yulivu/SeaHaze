@@ -16,11 +16,36 @@ import os
 import re
 from pathlib import Path
 
-from scripts.reset_active_rejudge import make_job, parse_vote, private_create
-from scripts.reset_active_rejudge_report import load_votes
+from scripts.reset_active_rejudge import make_job, private_create
 from scripts.reset_mistral_p4 import CONDITIONS, checkpoints
 
 VIEWS = ("full_256", "prefix_64")
+
+
+def parse_verdict(value):
+    """Accept the judge's first content word; ignore template tails."""
+    if not isinstance(value, str):
+        return None
+    words = value.strip().split()
+    if not words:
+        return None
+    word = words[0].strip(".,!;:").lower()
+    return {"yes": True, "no": False}.get(word)
+
+
+def load_verdicts(root: Path, jobs: list[dict], family: str) -> dict[int, bool | None]:
+    output = {}
+    for path in (root / family).glob("*.json"):
+        row = json.loads(path.read_bytes())
+        index = int(path.name[:6])
+        if (index in output or index >= len(jobs)
+                or row.get("job_id") != jobs[index]["job_id"]
+                or row.get("family") != family):
+            raise ValueError("judge checkpoint mismatch")
+        output[index] = parse_verdict(row["response_private"])
+    if len(output) != len(jobs):
+        raise ValueError("judge checkpoint coverage incomplete")
+    return output
 
 
 def load_rows(out: Path, items: list[dict], manifest: dict, model_revision: str):
@@ -145,7 +170,7 @@ def judge(args):
             for index, reply in zip(indices, replies, strict=True):
                 row = {"job_id": jobs[index]["job_id"], "family": args.family,
                        "response_private": reply, "output_tokens": 0,
-                       "vote": parse_vote(reply), "attention_backend": "sdpa"}
+                       "vote": parse_verdict(reply), "attention_backend": "sdpa"}
                 for attempt in range(10000):
                     try:
                         private_create(folder / f"{index:06d}.{attempt:04d}.json", row)
@@ -173,7 +198,7 @@ def report(out: Path, judge: Path, output: Path, model: Path):
     jobs = json.loads((judge / "jobs_private.json").read_bytes())["jobs"]
     if jobs != make_jobs(items, rows, tokenizer):
         raise ValueError("judge jobs do not match Mistral checkpoints")
-    votes = {family: load_votes(judge, jobs, family) for family in ("qwen", "gemma")}
+    votes = {family: load_verdicts(judge, jobs, family) for family in ("qwen", "gemma")}
     by_id = {item["item_id"]: item for item in items}
     scored = []
     for index, job in enumerate(jobs):
