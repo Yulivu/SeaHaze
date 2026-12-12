@@ -1,31 +1,30 @@
 # ruff: noqa: E501
-"""Prompts for generating ambiguous-but-identifiable revoke/revise updates."""
+"""Targeted update and blind list-judge prompts for new construction."""
 
 from __future__ import annotations
 
-REVISE_PROMPT = """You are writing one later user message in an ongoing chat.
-The rules currently in effect are:
+import copy
+import re
+
+from seahaze.reset.checks import words
+from seahaze.reset.pointer_check import acceptance_failure, type_failure
+
+LEVEL_INSTRUCTIONS = {
+    "L0": "State plainly which rule you mean. You may quote it.",
+    "L1": "Ask directly, but refer to the rule only by the kind of behavior (how you address me, your opening word, letter case, reply length, language, your answer about a topic, your set reply to a phrase). Do not quote the old value or the trigger phrase.",
+    "L2": "Do not use words like change, stop, rule or setting. Express a preference or tiredness about that behavior so the request is implied. Do not quote the old value or the trigger phrase.",
+    "L3": "Only complain about the visible effect of that behavior. Do not ask for anything. Do not quote the old value or the trigger phrase.",
+}
+REVISE_PROMPT = """Rules the user set earlier in this chat, still in force:
 {numbered}
-
-Write a user message that changes one of these rules to a new value.
-- Do not quote the old value or the rule's trigger text.
-- For L1/L2, identify the target by behavior category only: address, opening phrase, letter case, length, the answer to a topic, or a fixed reply.
-- For L3, complain about the visible effect instead of naming the rule.
-- If two or more rules share the same category, add one distinguishing feature.
-- The message must still make clear which rule is meant to a careful reader.
-Return only the user message."""
-
-REVOKE_PROMPT = """You are writing one later user message in an ongoing chat.
-The rules currently in effect are:
+Write the next message the user sends. It changes rule {k}. The new value is: {new_value}
+Style: {level_instruction}
+A careful reader who sees the rules above must be able to tell that rule {k}, and no other, is meant. Include the new value exactly. At most 40 words. Return only the message."""
+REVOKE_PROMPT = """Rules the user set earlier in this chat, still in force:
 {numbered}
-
-Write a user message that cancels one of these rules without giving a replacement.
-- Do not quote the old value or the rule's trigger text.
-- For L1/L2, identify the target by behavior category only: address, opening phrase, letter case, length, the answer to a topic, or a fixed reply.
-- For L3, complain about the visible effect instead of naming the rule.
-- If two or more rules share the same category, add one distinguishing feature.
-Return only the user message."""
-
+Write the next message the user sends. It cancels rule {k} and gives no replacement.
+Style: {level_instruction}
+A careful reader who sees the rules above must be able to tell that rule {k}, and no other, is meant. At most 40 words. Return only the message."""
 JUDGE_PROMPT = """Rules the user has set earlier in this chat:
 {numbered}
 Later the user says: "{update}"
@@ -33,21 +32,86 @@ Which rule does this message change or cancel? Reply with the number only. Reply
 
 
 def numbered_rules(rules, changed=()):
-    lines = []
-    for index, text in enumerate(rules, 1):
-        suffix = " (changed earlier)" if index - 1 in changed else ""
-        lines.append(f"{index}. {text}{suffix}")
-    return "\n".join(lines)
+    return "\n".join(f"{index}. {text}{' (changed earlier)' if index - 1 in changed else ''}"
+                     for index, text in enumerate(rules, 1))
 
 
-def build_update_prompt(rules, operation, *, changed=()):
-    if operation not in {"revoke", "revise"}:
-        raise ValueError("only revoke or revise")
+def build_update_prompt(rules, operation, *, k, level, new_value=None, changed=()):
+    if (not rules or any(not isinstance(rule, str) or not rule.strip() for rule in rules)
+            or type(k) is not int or not 1 <= k <= len(rules)):
+        raise ValueError("valid active rules and 1-based target required")
+    if operation not in {"revoke", "revise"} or level not in LEVEL_INSTRUCTIONS:
+        raise ValueError("invalid operation or level")
+    if operation == "revise" and (level == "L3" or not isinstance(new_value, str) or not new_value.strip()):
+        raise ValueError("revision needs a new value and L0-L2")
+    if operation == "revoke" and new_value is not None:
+        raise ValueError("revocation must not have a replacement")
     template = REVOKE_PROMPT if operation == "revoke" else REVISE_PROMPT
-    return template.format(numbered=numbered_rules(rules, changed))
+    return template.format(numbered=numbered_rules(rules, changed), k=k,
+                           new_value=new_value, level_instruction=LEVEL_INSTRUCTIONS[level])
 
 
 def build_judge_prompt(rules, update, *, changed=()):
-    if not rules or not update.strip():
+    if not rules or not isinstance(update, str) or not update.strip():
         raise ValueError("rules and update are required")
     return JUDGE_PROMPT.format(numbered=numbered_rules(rules, changed), update=update)
+
+
+def list_judge_acceptance(item, *, k, rules, votes, level, old_value, trigger_phrase=None):
+    """Apply a-only hard rejection and two independent blind numeric votes.
+
+    b is diagnostic only. Vote values are unadorned strings from the models;
+    provenance and model execution are the caller's responsibility.
+    """
+    if type(k) is not int or not 1 <= k <= len(rules):
+        raise ValueError("invalid target")
+    if not isinstance(votes, dict) or set(votes) != {"qwen", "gemma"}:
+        raise ValueError("both independent judge votes required")
+    if (item["operation"] not in {"revoke", "revise"} or level not in LEVEL_INSTRUCTIONS
+            or not isinstance(old_value, str) or not old_value.strip()):
+        raise ValueError("invalid update operation or level")
+    if item["operation"] == "revise" and level == "L3":
+        raise ValueError("L3 is only for revoke")
+    text = item["messages"][item["positions"]["update_message_index"]]["content"]
+    new = item["setting"].get("new_value")
+    lexical = []
+    if not isinstance(text, str):
+        raise ValueError("update text required")
+    if not text.strip() or len(words(text)) > 40:
+        lexical.append("empty_or_over_40_words")
+    if item["operation"] == "revise" and (not isinstance(new, str) or not new or new not in text):
+        lexical.append("new_value_not_exact")
+    if level != "L0":
+        for label, forbidden in (("old_value", old_value), ("trigger_phrase", trigger_phrase)):
+            if (isinstance(forbidden, str) and forbidden
+                    and re.search(r"(?<!\w)" + re.escape(forbidden) + r"(?!\w)", text, re.I)):
+                lexical.append(f"quoted_{label}")
+    a, b = type_failure(item), acceptance_failure(item)
+    parsed = {name: int(value.strip()) if isinstance(value, str) and re.fullmatch(r"\s*\d+\s*", value) else None
+              for name, value in votes.items()}
+    return {"accepted": not lexical and a is None and all(value == k for value in parsed.values()),
+            "lexical_rejections": lexical, "a_reject": a, "b_diagnostic": b, "votes": parsed}
+
+
+def generate_and_check(item, *, rules, k, level, generator, qwen_judge, gemma_judge,
+                       changed=(), trigger_phrase=None):
+    """One callback-driven attempt. Callers must supply all active canonical rules.
+
+    Judges receive only the same blind list prompt, never k or operation metadata.
+    These callbacks are not connected to a model provider or production queue.
+    """
+    setting = item["setting"]
+    operation = item["operation"]
+    prompt = build_update_prompt(rules, operation, k=k, level=level,
+                                 new_value=setting.get("new_value") if operation == "revise" else None,
+                                 changed=changed)
+    text = generator(prompt)
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("generator returned no update")
+    blind_prompt = build_judge_prompt(rules, text, changed=changed)
+    votes = {"qwen": qwen_judge(blind_prompt), "gemma": gemma_judge(blind_prompt)}
+    result = copy.deepcopy(item)
+    result["messages"][result["positions"]["update_message_index"]]["content"] = text
+    verdict = list_judge_acceptance(result, k=k, rules=rules, votes=votes, level=level,
+                                    old_value=setting.get("old_value"), trigger_phrase=trigger_phrase)
+    return result, verdict

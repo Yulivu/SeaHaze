@@ -20,6 +20,9 @@ def test_end_to_end_locates_every_item_even_keep():
 
 def test_switch_kind_uses_closed_question_not_gold():
     from scripts.reset_locator_e2e import switch_kind
-    assert switch_kind({"pair": 1}, lambda row: True) == "revoke"
-    assert switch_kind({"pair": 1}, lambda row: False) == "replace"
-    assert switch_kind(None, lambda row: True) is None
+    row = {"rule": "Use lowercase.", "update": "Use capitals."}
+    assert switch_kind(row, lambda prompt: "CANCEL") == "revoke"
+    assert switch_kind(row, lambda prompt: "REPLACE") == "replace"
+    assert switch_kind(row, lambda prompt: "UNKNOWN") is None
+    assert switch_kind(row, lambda prompt: True) is None
+    assert switch_kind(None, lambda prompt: "CANCEL") is None

@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 CHANGED = {"revoke", "revise", "mention"}
+SWITCH_KIND_PROMPT = ('Earlier rule: {rule}\n'
+                      'Later user message: "{update}"\n'
+                      'Does the later message cancel the rule without a replacement, or replace it with a new value? '
+                      'Reply CANCEL or REPLACE only. If neither is clear, reply UNKNOWN.')
 
 
 def plan(items, *, changed_conditions=("none", "v4-selected", "CICM-selected")):
@@ -17,10 +21,14 @@ def plan(items, *, changed_conditions=("none", "v4-selected", "CICM-selected")):
 
 
 def switch_kind(locate_row, classify):
-    """Closed question after locating: revoke or replace; no gold operation."""
+    """Classify only the located rule and message; UNKNOWN never becomes replace."""
     if locate_row is None:
         return None
-    return "revoke" if classify(locate_row) else "replace"
+    prompt = SWITCH_KIND_PROMPT.format(rule=locate_row["rule"], update=locate_row["update"])
+    answer = classify(prompt)
+    if not isinstance(answer, str):
+        return None
+    return {"CANCEL": "revoke", "REPLACE": "replace"}.get(answer.strip().upper())
 
 
 def run(plan_rows, locate, generate, score):

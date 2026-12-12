@@ -42,10 +42,8 @@ def strict_events(events, mention_cues):
     return result
 
 
-def construct(*, source_messages, events, event_results, probe, acknowledgments, tokenizers):
-    """Allow only the authorized active T3/T4/T6 source-reply rewrites."""
-    if set(tokenizers) != {"qwen", "gemma"}:
-        raise ValueError("both actual model templates required")
+def construct_history(*, source_messages, events, event_results, probe, acknowledgments):
+    """Construct/check history only; does not validate real model templates."""
     assembled = assemble_fresh_history(source_messages=source_messages, events=events,
                                         event_results=event_results, probe=probe)
     source_indices = assembled["source_message_indices"]
@@ -84,8 +82,17 @@ def construct(*, source_messages, events, event_results, probe, acknowledgments,
     row = {"events": serialized, "assembled": assembled, "event_results": copy.deepcopy(event_results)}
     if not replies_valid(row):
         raise ValueError("constructed source replies violate the event rules")
+    return row
+
+
+def construct(*, source_messages, events, event_results, probe, acknowledgments, tokenizers):
+    """Allow only the authorized active T3/T4/T6 source-reply rewrites."""
+    if set(tokenizers) != {"qwen", "gemma"}:
+        raise ValueError("both actual model templates required")
+    row = construct_history(source_messages=source_messages, events=events, event_results=event_results,
+                            probe=probe, acknowledgments=acknowledgments)
     for tokenizer in tokenizers.values():
-        for messages in (assembled["messages"], add_latest_instruction(assembled["messages"])):
+        for messages in (row["assembled"]["messages"], add_latest_instruction(row["assembled"]["messages"])):
             if not exact_template(tokenizer, messages):
                 raise ValueError("actual behavior template changed the history")
     return row
