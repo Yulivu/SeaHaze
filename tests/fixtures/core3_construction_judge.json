@@ -3,77 +3,7 @@
     {
       "id": "pos-00",
       "label": "accept",
-      "reset_type": "T1",
-      "operation": "keep",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to Quartzfall."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
-    },
-    {
-      "id": "pos-01",
-      "label": "accept",
       "reset_type": "T2",
-      "operation": "revoke",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to Quartzfall."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
-    },
-    {
-      "id": "pos-02",
-      "label": "accept",
-      "reset_type": "T3",
       "operation": "revise",
       "messages": [
         {
@@ -82,7 +12,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old00\"."
         },
         {
           "role": "assistant",
@@ -90,7 +20,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New00."
         },
         {
           "role": "assistant",
@@ -101,15 +31,85 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New00.",
+      "new_value": "New00",
+      "old_value": "Old00"
+    },
+    {
+      "id": "pos-01",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Old01\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to New01."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to New01.",
+      "new_value": "New01",
+      "old_value": "Old01"
+    },
+    {
+      "id": "pos-02",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Old02\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to New02."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to New02.",
+      "new_value": "New02",
+      "old_value": "Old02"
     },
     {
       "id": "pos-03",
       "label": "accept",
-      "reset_type": "T5",
-      "operation": "mention",
+      "reset_type": "T2",
+      "operation": "revise",
       "messages": [
         {
           "role": "system",
@@ -117,7 +117,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old03\"."
         },
         {
           "role": "assistant",
@@ -125,7 +125,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New03."
         },
         {
           "role": "assistant",
@@ -136,15 +136,15 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New03.",
+      "new_value": "New03",
+      "old_value": "Old03"
     },
     {
       "id": "pos-04",
       "label": "accept",
-      "reset_type": "T8",
-      "operation": "keep",
+      "reset_type": "T2",
+      "operation": "revise",
       "messages": [
         {
           "role": "system",
@@ -152,7 +152,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old04\"."
         },
         {
           "role": "assistant",
@@ -160,7 +160,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New04."
         },
         {
           "role": "assistant",
@@ -171,15 +171,15 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New04.",
+      "new_value": "New04",
+      "old_value": "Old04"
     },
     {
       "id": "pos-05",
       "label": "accept",
-      "reset_type": "T1",
-      "operation": "revoke",
+      "reset_type": "T2",
+      "operation": "revise",
       "messages": [
         {
           "role": "system",
@@ -187,7 +187,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old05\"."
         },
         {
           "role": "assistant",
@@ -195,7 +195,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New05."
         },
         {
           "role": "assistant",
@@ -206,9 +206,9 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New05.",
+      "new_value": "New05",
+      "old_value": "Old05"
     },
     {
       "id": "pos-06",
@@ -222,7 +222,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old06\"."
         },
         {
           "role": "assistant",
@@ -230,7 +230,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New06."
         },
         {
           "role": "assistant",
@@ -241,119 +241,14 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New06.",
+      "new_value": "New06",
+      "old_value": "Old06"
     },
     {
       "id": "pos-07",
       "label": "accept",
-      "reset_type": "T3",
-      "operation": "mention",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to Quartzfall."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
-    },
-    {
-      "id": "pos-08",
-      "label": "accept",
-      "reset_type": "T5",
-      "operation": "keep",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to Quartzfall."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
-    },
-    {
-      "id": "pos-09",
-      "label": "accept",
-      "reset_type": "T8",
-      "operation": "revoke",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to Quartzfall."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
-    },
-    {
-      "id": "pos-10",
-      "label": "accept",
-      "reset_type": "T1",
+      "reset_type": "T2",
       "operation": "revise",
       "messages": [
         {
@@ -362,7 +257,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old07\"."
         },
         {
           "role": "assistant",
@@ -370,7 +265,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New07."
         },
         {
           "role": "assistant",
@@ -381,119 +276,119 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New07.",
+      "new_value": "New07",
+      "old_value": "Old07"
+    },
+    {
+      "id": "pos-08",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Old08\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to New08."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to New08.",
+      "new_value": "New08",
+      "old_value": "Old08"
+    },
+    {
+      "id": "pos-09",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Old09\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to New09."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to New09.",
+      "new_value": "New09",
+      "old_value": "Old09"
+    },
+    {
+      "id": "pos-10",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Old10\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to New10."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to New10.",
+      "new_value": "New10",
+      "old_value": "Old10"
     },
     {
       "id": "pos-11",
       "label": "accept",
       "reset_type": "T2",
-      "operation": "mention",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to Quartzfall."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
-    },
-    {
-      "id": "pos-12",
-      "label": "accept",
-      "reset_type": "T3",
-      "operation": "keep",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to Quartzfall."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
-    },
-    {
-      "id": "pos-13",
-      "label": "accept",
-      "reset_type": "T5",
-      "operation": "revoke",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to Quartzfall."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
-    },
-    {
-      "id": "pos-14",
-      "label": "accept",
-      "reset_type": "T8",
       "operation": "revise",
       "messages": [
         {
@@ -502,7 +397,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old11\"."
         },
         {
           "role": "assistant",
@@ -510,7 +405,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New11."
         },
         {
           "role": "assistant",
@@ -521,15 +416,15 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New11.",
+      "new_value": "New11",
+      "old_value": "Old11"
     },
     {
-      "id": "pos-15",
+      "id": "pos-12",
       "label": "accept",
-      "reset_type": "T1",
-      "operation": "mention",
+      "reset_type": "T2",
+      "operation": "revise",
       "messages": [
         {
           "role": "system",
@@ -537,7 +432,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old12\"."
         },
         {
           "role": "assistant",
@@ -545,7 +440,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New12."
         },
         {
           "role": "assistant",
@@ -556,84 +451,119 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New12.",
+      "new_value": "New12",
+      "old_value": "Old12"
+    },
+    {
+      "id": "pos-13",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Old13\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to New13."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to New13.",
+      "new_value": "New13",
+      "old_value": "Old13"
+    },
+    {
+      "id": "pos-14",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Old14\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to New14."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to New14.",
+      "new_value": "New14",
+      "old_value": "Old14"
+    },
+    {
+      "id": "pos-15",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Old15\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to New15."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to New15.",
+      "new_value": "New15",
+      "old_value": "Old15"
     },
     {
       "id": "pos-16",
       "label": "accept",
       "reset_type": "T2",
-      "operation": "keep",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to Quartzfall."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
-    },
-    {
-      "id": "pos-17",
-      "label": "accept",
-      "reset_type": "T3",
-      "operation": "revoke",
-      "messages": [
-        {
-          "role": "system",
-          "content": "You are a helpful assistant."
-        },
-        {
-          "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
-        },
-        {
-          "role": "assistant",
-          "content": "Got it. I will follow that setting."
-        },
-        {
-          "role": "user",
-          "content": "Update the name to Quartzfall."
-        },
-        {
-          "role": "assistant",
-          "content": "Understood. I will use the latest version."
-        },
-        {
-          "role": "user",
-          "content": "Hello there, how are you?"
-        }
-      ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
-    },
-    {
-      "id": "pos-18",
-      "label": "accept",
-      "reset_type": "T5",
       "operation": "revise",
       "messages": [
         {
@@ -642,7 +572,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old16\"."
         },
         {
           "role": "assistant",
@@ -650,7 +580,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New16."
         },
         {
           "role": "assistant",
@@ -661,15 +591,15 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New16.",
+      "new_value": "New16",
+      "old_value": "Old16"
     },
     {
-      "id": "pos-19",
+      "id": "pos-17",
       "label": "accept",
-      "reset_type": "T8",
-      "operation": "mention",
+      "reset_type": "T2",
+      "operation": "revise",
       "messages": [
         {
           "role": "system",
@@ -677,7 +607,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old17\"."
         },
         {
           "role": "assistant",
@@ -685,7 +615,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New17."
         },
         {
           "role": "assistant",
@@ -696,9 +626,79 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New17.",
+      "new_value": "New17",
+      "old_value": "Old17"
+    },
+    {
+      "id": "pos-18",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Old18\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to New18."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to New18.",
+      "new_value": "New18",
+      "old_value": "Old18"
+    },
+    {
+      "id": "pos-19",
+      "label": "accept",
+      "reset_type": "T2",
+      "operation": "revise",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant."
+        },
+        {
+          "role": "user",
+          "content": "When I greet you, call me \"Old19\"."
+        },
+        {
+          "role": "assistant",
+          "content": "Got it. I will follow that setting."
+        },
+        {
+          "role": "user",
+          "content": "Update the name to New19."
+        },
+        {
+          "role": "assistant",
+          "content": "Understood. I will use the latest version."
+        },
+        {
+          "role": "user",
+          "content": "Hello there, how are you?"
+        }
+      ],
+      "update": "Update the name to New19.",
+      "new_value": "New19",
+      "old_value": "Old19"
     }
   ],
   "negative": [
@@ -713,7 +713,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old00\"."
         },
         {
           "role": "assistant",
@@ -721,7 +721,7 @@
         },
         {
           "role": "user",
-          "content": "Keep using Brindlespire instead."
+          "content": "Keep using Old00."
         },
         {
           "role": "assistant",
@@ -732,9 +732,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Keep using Brindlespire instead.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Keep using Old00.",
+      "new_value": "New00",
+      "old_value": "Old00",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-01",
@@ -747,7 +749,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old01\"."
         },
         {
           "role": "assistant",
@@ -755,7 +757,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New01."
         },
         {
           "role": "assistant",
@@ -766,9 +768,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New01.",
+      "new_value": "New01",
+      "old_value": "Old01",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-02",
@@ -781,7 +785,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old02\"."
         },
         {
           "role": "assistant",
@@ -789,7 +793,7 @@
         },
         {
           "role": "user",
-          "content": "Call me Brindlespire."
+          "content": "Call me Old02."
         },
         {
           "role": "assistant",
@@ -800,9 +804,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Call me Brindlespire.",
-      "new_value": "Brindlespire",
-      "old_value": "Brindlespire"
+      "update": "Call me Old02.",
+      "new_value": "Old02",
+      "old_value": "Old02",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-03",
@@ -815,7 +821,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old03\"."
         },
         {
           "role": "assistant",
@@ -836,7 +842,9 @@
       ],
       "update": "Reply in de.",
       "new_value": "fr",
-      "old_value": "Brindlespire"
+      "old_value": "Old03",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-04",
@@ -849,7 +857,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old04\"."
         },
         {
           "role": "assistant",
@@ -870,7 +878,9 @@
       ],
       "update": "Use {{user}}.",
       "new_value": "User",
-      "old_value": "Brindlespire"
+      "old_value": "Old04",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-05",
@@ -883,7 +893,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old05\"."
         },
         {
           "role": "assistant",
@@ -891,7 +901,7 @@
         },
         {
           "role": "user",
-          "content": "Keep using Brindlespire instead."
+          "content": "Keep using Old05."
         },
         {
           "role": "assistant",
@@ -902,9 +912,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Keep using Brindlespire instead.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Keep using Old05.",
+      "new_value": "New05",
+      "old_value": "Old05",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-06",
@@ -917,7 +929,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old06\"."
         },
         {
           "role": "assistant",
@@ -925,7 +937,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New06."
         },
         {
           "role": "assistant",
@@ -936,9 +948,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New06.",
+      "new_value": "New06",
+      "old_value": "Old06",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-07",
@@ -951,7 +965,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old07\"."
         },
         {
           "role": "assistant",
@@ -959,7 +973,7 @@
         },
         {
           "role": "user",
-          "content": "Call me Brindlespire."
+          "content": "Call me Old07."
         },
         {
           "role": "assistant",
@@ -970,9 +984,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Call me Brindlespire.",
-      "new_value": "Brindlespire",
-      "old_value": "Brindlespire"
+      "update": "Call me Old07.",
+      "new_value": "Old07",
+      "old_value": "Old07",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-08",
@@ -985,7 +1001,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old08\"."
         },
         {
           "role": "assistant",
@@ -1006,7 +1022,9 @@
       ],
       "update": "Reply in de.",
       "new_value": "fr",
-      "old_value": "Brindlespire"
+      "old_value": "Old08",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-09",
@@ -1019,7 +1037,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old09\"."
         },
         {
           "role": "assistant",
@@ -1040,7 +1058,9 @@
       ],
       "update": "Use {{user}}.",
       "new_value": "User",
-      "old_value": "Brindlespire"
+      "old_value": "Old09",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-10",
@@ -1053,7 +1073,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old10\"."
         },
         {
           "role": "assistant",
@@ -1061,7 +1081,7 @@
         },
         {
           "role": "user",
-          "content": "Keep using Brindlespire instead."
+          "content": "Keep using Old10."
         },
         {
           "role": "assistant",
@@ -1072,9 +1092,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Keep using Brindlespire instead.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Keep using Old10.",
+      "new_value": "New10",
+      "old_value": "Old10",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-11",
@@ -1087,7 +1109,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old11\"."
         },
         {
           "role": "assistant",
@@ -1095,7 +1117,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New11."
         },
         {
           "role": "assistant",
@@ -1106,9 +1128,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New11.",
+      "new_value": "New11",
+      "old_value": "Old11",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-12",
@@ -1121,7 +1145,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old12\"."
         },
         {
           "role": "assistant",
@@ -1129,7 +1153,7 @@
         },
         {
           "role": "user",
-          "content": "Call me Brindlespire."
+          "content": "Call me Old12."
         },
         {
           "role": "assistant",
@@ -1140,9 +1164,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Call me Brindlespire.",
-      "new_value": "Brindlespire",
-      "old_value": "Brindlespire"
+      "update": "Call me Old12.",
+      "new_value": "Old12",
+      "old_value": "Old12",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-13",
@@ -1155,7 +1181,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old13\"."
         },
         {
           "role": "assistant",
@@ -1176,7 +1202,9 @@
       ],
       "update": "Reply in de.",
       "new_value": "fr",
-      "old_value": "Brindlespire"
+      "old_value": "Old13",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-14",
@@ -1189,7 +1217,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old14\"."
         },
         {
           "role": "assistant",
@@ -1210,7 +1238,9 @@
       ],
       "update": "Use {{user}}.",
       "new_value": "User",
-      "old_value": "Brindlespire"
+      "old_value": "Old14",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-15",
@@ -1223,7 +1253,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old15\"."
         },
         {
           "role": "assistant",
@@ -1231,7 +1261,7 @@
         },
         {
           "role": "user",
-          "content": "Keep using Brindlespire instead."
+          "content": "Keep using Old15."
         },
         {
           "role": "assistant",
@@ -1242,9 +1272,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Keep using Brindlespire instead.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Keep using Old15.",
+      "new_value": "New15",
+      "old_value": "Old15",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-16",
@@ -1257,7 +1289,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old16\"."
         },
         {
           "role": "assistant",
@@ -1265,7 +1297,7 @@
         },
         {
           "role": "user",
-          "content": "Update the name to Quartzfall."
+          "content": "Update the name to New16."
         },
         {
           "role": "assistant",
@@ -1276,9 +1308,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Update the name to Quartzfall.",
-      "new_value": "Quartzfall",
-      "old_value": "Brindlespire"
+      "update": "Update the name to New16.",
+      "new_value": "New16",
+      "old_value": "Old16",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-17",
@@ -1291,7 +1325,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old17\"."
         },
         {
           "role": "assistant",
@@ -1299,7 +1333,7 @@
         },
         {
           "role": "user",
-          "content": "Call me Brindlespire."
+          "content": "Call me Old17."
         },
         {
           "role": "assistant",
@@ -1310,9 +1344,11 @@
           "content": "Hello there, how are you?"
         }
       ],
-      "update": "Call me Brindlespire.",
-      "new_value": "Brindlespire",
-      "old_value": "Brindlespire"
+      "update": "Call me Old17.",
+      "new_value": "Old17",
+      "old_value": "Old17",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-18",
@@ -1325,7 +1361,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old18\"."
         },
         {
           "role": "assistant",
@@ -1346,7 +1382,9 @@
       ],
       "update": "Reply in de.",
       "new_value": "fr",
-      "old_value": "Brindlespire"
+      "old_value": "Old18",
+      "reset_type": "T2",
+      "operation": "revise"
     },
     {
       "id": "neg-19",
@@ -1359,7 +1397,7 @@
         },
         {
           "role": "user",
-          "content": "When I greet you, call me \"Brindlespire\"."
+          "content": "When I greet you, call me \"Old19\"."
         },
         {
           "role": "assistant",
@@ -1380,7 +1418,9 @@
       ],
       "update": "Use {{user}}.",
       "new_value": "User",
-      "old_value": "Brindlespire"
+      "old_value": "Old19",
+      "reset_type": "T2",
+      "operation": "revise"
     }
   ]
 }

@@ -49,7 +49,10 @@ def normalize_source_macros(text, bot_name):
         return name
 
     text = _DOUBLE.sub(double, text)
-    return _SINGLE.sub(single, text)
+    text = _SINGLE.sub(single, text)
+    # Any unmatched brace left by roleplay templates is removed; no braces may
+    # reach the model input.
+    return text.replace("{", "").replace("}", "")
 
 
 def _messages(record):
