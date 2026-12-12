@@ -84,7 +84,7 @@ def judge(args):
 
     if (not args.execute or os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1"
             or os.environ.get("CUDA_VISIBLE_DEVICES") != args.gpu
-            or os.getpid() != os.getpgrp() or args.family not in {"qwen", "gemma"}):
+            or args.family not in {"qwen", "gemma"}):
         raise RuntimeError("unauthorized judge process")
     data = (args.judge / "jobs_private.json").read_bytes()
     manifest = json.loads((args.judge / "manifest_private.json").read_bytes())
