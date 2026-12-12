@@ -17,8 +17,13 @@ def link(**extra):
 def test_default_is_frozen_v4():
     att, ln = row(), link()
     got = apply(att, [ln], V4Switches())
-    want = s31_version.version_sub(att, [ln], r=float("inf"), g=16.0, user_mask=None)
+    want = s31_version.version_sub(att, [ln], r=math.exp(4), g=16.0, user_mask=None)
     assert torch.allclose(got, want)
+
+
+def test_default_parameters_match_frozen_v4():
+    cfg = V4Switches()
+    assert math.isclose(cfg.r, math.exp(4)) and cfg.g == 16.0
 
 
 def test_suppress_only_moves_old_mass_without_touching_new():

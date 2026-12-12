@@ -8,11 +8,18 @@ def test_keep_items_run_none_only_and_changed_run_methods():
     assert rows[1]["conditions"] == ["none", "v4-selected", "CICM-selected"]
 
 
-def test_end_to_end_keeps_no_link_for_keep():
+def test_end_to_end_locates_every_item_even_keep():
     rows = plan([{"item_id": "k", "operation": "keep"}])
     seen = []
     out = run(rows, locate=lambda row: "PAIR",
               generate=lambda row, cond, pair: (seen.append((cond, pair)) or "ok"),
               score=lambda reply: {"valid": bool(reply)})
-    assert seen == [("none", None)]
+    assert seen == [("none", "PAIR")]
     assert out[0]["valid"] is True
+
+
+def test_switch_kind_uses_closed_question_not_gold():
+    from scripts.reset_locator_e2e import switch_kind
+    assert switch_kind({"pair": 1}, lambda row: True) == "revoke"
+    assert switch_kind({"pair": 1}, lambda row: False) == "replace"
+    assert switch_kind(None, lambda row: True) is None

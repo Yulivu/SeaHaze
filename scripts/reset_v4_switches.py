@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import torch
@@ -16,7 +17,7 @@ class V4Switches:
     revoke_suppress_only: bool = False
     amplify_user: bool = False
     g: float = 16.0
-    r: float = float("inf")
+    r: float = math.exp(4)
 
     def __post_init__(self):
         if self.suppress_only and self.amplify_only:

@@ -73,7 +73,7 @@ def _run_link(model, tokenizer, prepared, cache, eos, links, max_new):
     return ids, tokenizer.decode(ids, skip_special_tokens=True)
 
 
-def _run_version(model, tokenizer, prepared, cache, eos, links, g, max_new):
+def _run_version(model, tokenizer, prepared, cache, eos, links, g, max_new, switches=None):
     mask = s31_version.user_mask_for_prepared(prepared, device="cuda:0")
     return s31_version.generate_with_version(
         model,
@@ -86,6 +86,7 @@ def _run_version(model, tokenizer, prepared, cache, eos, links, g, max_new):
         eos=eos,
         user_mask=mask,
         record_user_mask=mask,
+        switches=switches,
     )
 
 

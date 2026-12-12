@@ -232,6 +232,7 @@ def generate_with_version(
     user_mask=None,
     record_user_mask=None,
     aggregate=False,
+    switches=None,
 ):
     """Greedy decode with substitution applied at every answer position."""
     import copy
@@ -241,6 +242,8 @@ def generate_with_version(
     s16.CTX.update(
         sub_links=links,
         sub_g=float(g),
+        sub_r=float("inf"),
+        sub_switches=switches,
         sub_record=record,
         sub_user_mask=user_mask,
         sub_aggregate=aggregate,
@@ -273,6 +276,8 @@ def generate_with_version(
             s16.CTX.update(
                 sub_links=None,
                 sub_g=1.0,
+                sub_r=float("inf"),
+                sub_switches=None,
                 sub_record=None,
                 sub_user_mask=None,
                 sub_record_user_mask=None,

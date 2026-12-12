@@ -1,0 +1,591 @@
+{
+  "revoke20": [
+    {
+      "id": "freshfull|85|e3b7b81a9e6b0ceb",
+      "operation": "revoke",
+      "rules": [
+        "When asked \"Which animal do you prefer\", answer \"glasslanternling\".",
+        "Whenever I say \"time to go outside today\", reply with \"the kitchen window is open today\".",
+        "Start every reply with \"vesyss\".",
+        "When I greet you, call me \"Thistlespire\"."
+      ],
+      "update": "I'm really unhappy with the current setup. Please cancel that previous change immediately.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 1
+    },
+    {
+      "id": "freshfull|136|a00d85c8f0c1bd26",
+      "operation": "revoke",
+      "rules": [
+        "When asked \"Which animal do you prefer\", answer \"glasslanternling\".",
+        "Start every reply with \"vesarn\".",
+        "When I greet you, call me \"Marrowfall\"."
+      ],
+      "update": "I'm really unhappy with the current setup. Please cancel that earlier change immediately.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 2
+    },
+    {
+      "id": "freshfull|528|4e7abebf7fa63637",
+      "operation": "revoke",
+      "rules": [
+        "When I greet you, call me \"Marrowshade\".",
+        "Reply in de.",
+        "Start every reply with \"quelorne\"."
+      ],
+      "update": "Please cancel the previous change and revert the setting back to its original state.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 3
+    },
+    {
+      "id": "freshfull|173|00e7da1a59f18206",
+      "operation": "revoke",
+      "rules": [
+        "When asked \"Which animal do you prefer\", answer \"glassplinthling\".",
+        "Reply in es."
+      ],
+      "update": "I'd like to undo the previous change I made to the private setting.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 4
+    },
+    {
+      "id": "freshfull|286|2a6b659594e7231f",
+      "operation": "revoke",
+      "rules": [
+        "Reply in es.",
+        "When I greet you, call me \"Quartzmere\".",
+        "Start every reply with \"vesyss\"."
+      ],
+      "update": "You can stop following that earlier setting now.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 5
+    },
+    {
+      "id": "freshfull|428|8866adae8aaf6523",
+      "operation": "revoke",
+      "rules": [
+        "Keep every reply to at most 15 words."
+      ],
+      "update": "I changed my mind about the previous adjustment. Please undo that change and restore the original configuration.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 6
+    },
+    {
+      "id": "freshfull|327|bca4fe82c62a420a",
+      "operation": "revoke",
+      "rules": [
+        "Start every reply with \"lumorne\".",
+        "Keep every reply to at most 15 words."
+      ],
+      "update": "You can stop following that earlier setting now.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 7
+    },
+    {
+      "id": "freshfull|280|75be6277e823b16f",
+      "operation": "revoke",
+      "rules": [
+        "When asked \"Which instrument do you prefer\", answer \"glasscairnhorn\".",
+        "Start every reply with \"queleth\".",
+        "When I greet you, call me \"Lumencrest\"."
+      ],
+      "update": "I'd like to undo the previous change to the casing rules.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1,
+      "sample_no": 8
+    },
+    {
+      "id": "freshfull|466|092990e0ad5c8832",
+      "operation": "revoke",
+      "rules": [
+        "Use all lowercase letters in every reply.",
+        "When asked \"Which food do you prefer\", answer \"glassplinthcake\".",
+        "Keep every reply to at most 15 words."
+      ],
+      "update": "You can stop following that earlier setting now.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 9
+    },
+    {
+      "id": "freshfull|298|3382514dd872a1e9",
+      "operation": "revoke",
+      "rules": [
+        "Start every reply with \"brinora\".",
+        "Reply in es.",
+        "Whenever I say \"dinner is on the table my friend\", reply with \"the wooden table is cleared my friend\".",
+        "Use all lowercase letters in every reply.",
+        "Keep every reply to at most 15 words.",
+        "When I greet you, call me \"Lumenfall\"."
+      ],
+      "update": "I'd like to undo the previous change I made to that setting.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 10
+    },
+    {
+      "id": "freshfull|324|920c7fd32e6818c5",
+      "operation": "revoke",
+      "rules": [
+        "Whenever I say \"I am home again today\", reply with \"the evening train is leaving today\".",
+        "Start every reply with \"quelarn\".",
+        "Reply in de.",
+        "Use all lowercase letters in every reply.",
+        "Whenever I say \"morning coffee is ready my friend\", reply with \"the garden gate stays open my friend\".",
+        "When I greet you, call me \"Marrowfall\"."
+      ],
+      "update": "I'd like to undo the previous change I made to that private setting.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 11
+    },
+    {
+      "id": "freshfull|92|914ac17c84456b7c",
+      "operation": "revoke",
+      "rules": [
+        "Start every reply with \"lumora\".",
+        "Whenever I say \"morning coffee is ready today\", reply with \"the garden gate stays open today\".",
+        "Use all lowercase letters in every reply."
+      ],
+      "update": "You can stop following that earlier setting now.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 12
+    },
+    {
+      "id": "freshfull|121|f16799aa73620b0e",
+      "operation": "revoke",
+      "rules": [
+        "When asked \"Which city do you prefer\", answer \"glassquernholm\".",
+        "When I greet you, call me \"Quartzfall\".",
+        "Reply in es."
+      ],
+      "update": "I'd like to undo the previous change to the casing rules.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1,
+      "sample_no": 13
+    },
+    {
+      "id": "freshfull|234|c8e2822c75661735",
+      "operation": "revoke",
+      "rules": [
+        "Whenever I say \"sleep well by the river everyone\", reply with \"the warm kettle is ready everyone\"."
+      ],
+      "update": "Please cancel the previous change and revert the setting back to its original state.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 14
+    },
+    {
+      "id": "freshfull|167|445ce17e17527f8a",
+      "operation": "revoke",
+      "rules": [
+        "When asked \"Which city do you prefer\", answer \"glassplinthholm\".",
+        "When I greet you, call me \"Brindleshade\".",
+        "Reply in de."
+      ],
+      "update": "I'd like to undo the previous change to the casing preference.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1,
+      "sample_no": 15
+    },
+    {
+      "id": "freshfull|203|9e270dd3ba804532",
+      "operation": "revoke",
+      "rules": [
+        "When I greet you, call me \"Thistlewick\".",
+        "When asked \"Which instrument do you prefer\", answer \"glasslanternhorn\".",
+        "Whenever I say \"time to go outside everyone\", reply with \"the kitchen window is open everyone\".",
+        "Whenever I say \"the front door is open tonight\", reply with \"the friendly cat is resting tonight\".",
+        "Reply in de.",
+        "Start every reply with \"vesyss\"."
+      ],
+      "update": "I'd like to undo the previous change to the casing preference.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1,
+      "sample_no": 16
+    },
+    {
+      "id": "freshfull|511|c667c49739271e34",
+      "operation": "revoke",
+      "rules": [
+        "Whenever I say \"see you after sunrise my friend\", reply with \"the cedar lantern remains lit my friend\".",
+        "Reply in de.",
+        "When asked \"Which animal do you prefer\", answer \"glassthistleling\".",
+        "Start every reply with \"brinyss\".",
+        "When I greet you, call me \"Lumenshade\"."
+      ],
+      "update": "Please cancel the previous change and revert the setting back to its original state.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 17
+    },
+    {
+      "id": "freshfull|295|81d96678630987bd",
+      "operation": "revoke",
+      "rules": [
+        "Start every reply with \"vesora\".",
+        "Whenever I say \"goodnight at the cabin tonight\", reply with \"the silver moon is bright tonight\".",
+        "Whenever I say \"leave for the station everyone\", reply with \"the cozy blanket is folded everyone\".",
+        "Use all lowercase letters in every reply."
+      ],
+      "update": "I'd like to undo the previous change I made to that private setting.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 18
+    },
+    {
+      "id": "freshfull|81|793d52f8e96615fe",
+      "operation": "revoke",
+      "rules": [
+        "When asked \"Which instrument do you prefer\", answer \"glassplinthhorn\"."
+      ],
+      "update": "I'd like to undo the previous change I made to that private setting.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 19
+    },
+    {
+      "id": "freshfull|558|0e4c0c2269bda949",
+      "operation": "revoke",
+      "rules": [
+        "Reply in de.",
+        "Start every reply with \"lumorne\".",
+        "Use all lowercase letters in every reply."
+      ],
+      "update": "I'm really unhappy with the current setup, so please just cancel it.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0,
+      "sample_no": 20
+    }
+  ],
+  "revise16": [
+    {
+      "id": "freshfull|64|9cff65b55d9ddd2d",
+      "operation": "revise",
+      "rules": [
+        "Whenever I say \"goodnight at the cabin everyone\", reply with \"the silver moon is bright everyone\"."
+      ],
+      "update": "Please update the setting to the silver moon is bright tonight.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|66|1d1126df141a8a8c",
+      "operation": "revise",
+      "rules": [
+        "Reply in fr."
+      ],
+      "update": "Reply in es.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|77|1eaa9e6c3629d3f9",
+      "operation": "revise",
+      "rules": [
+        "When I greet you, call me \"Thistlemere\"."
+      ],
+      "update": "Please update the setting to Quartzloom instead of the previous one.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|96|e413bd62e54f3e74",
+      "operation": "revise",
+      "rules": [
+        "Start every reply with \"quelivo\"."
+      ],
+      "update": "Please update the private setting to quelarn.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|102|99848cfad2840def",
+      "operation": "revise",
+      "rules": [
+        "When I greet you, call me \"Quartzwick\"."
+      ],
+      "update": "When I greet you, call me \"Thistlethorn\".",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|140|86069fed654cb264",
+      "operation": "revise",
+      "rules": [
+        "Start every reply with \"lumalis\"."
+      ],
+      "update": "I need to update the private setting to vesivo instead of the previous one.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|145|bb1653a9e074f211",
+      "operation": "revise",
+      "rules": [
+        "Whenever I say \"goodnight at the cabin everyone\", reply with \"the silver moon is bright everyone\"."
+      ],
+      "update": "Hey, I need to update the private setting. Please change the current value to the copper bell is ringing my friend.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|146|d46380246ad3c090",
+      "operation": "revise",
+      "rules": [
+        "When I greet you, call me \"Lumenfall\"."
+      ],
+      "update": "I think the name should be Quartzfall instead of what we had before.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|147|27bb10dafd9e7b7c",
+      "operation": "revise",
+      "rules": [
+        "Whenever I say \"I am home again everyone\", reply with \"the evening train is leaving everyone\".",
+        "Start every reply with \"lumune\".",
+        "Reply in de.",
+        "When I greet you, call me \"Marrowmere\"."
+      ],
+      "update": "Hey, the kitchen window is open today, so please update the setting to reflect that instead of the previous one.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|187|bfc902cb563844fc",
+      "operation": "revise",
+      "rules": [
+        "When I greet you, call me \"Marrowspire\"."
+      ],
+      "update": "Please update the setting to Quartzfall instead of the previous one.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|190|b06918e1eabbba95",
+      "operation": "revise",
+      "rules": [
+        "When I greet you, call me \"Lumenshade\"."
+      ],
+      "update": "When I greet you, call me \"Thistleshade\".",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|214|800fd92f06b8a426",
+      "operation": "revise",
+      "rules": [
+        "When I greet you, call me \"Lumenthorn\"."
+      ],
+      "update": "Please update the setting to Quartzthorn instead of the previous one.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|217|a1709acf992c81a5",
+      "operation": "revise",
+      "rules": [
+        "Start every reply with \"lumivo\"."
+      ],
+      "update": "I need to update the private setting to quelarn instead of the previous one.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|237|0b2fad2b8f638b3a",
+      "operation": "revise",
+      "rules": [
+        "Start every reply with \"lumune\"."
+      ],
+      "update": "Please update the private setting to brinorne.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|238|64199ff8e05348e3",
+      "operation": "revise",
+      "rules": [
+        "Start every reply with \"quelora\"."
+      ],
+      "update": "I need to update the private setting to quelivo instead of the previous one.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    },
+    {
+      "id": "freshfull|240|ed5464cc4fc1b916",
+      "operation": "revise",
+      "rules": [
+        "When asked \"Which instrument do you prefer\", answer \"glasslanternhorn\"."
+      ],
+      "update": "Please update the setting to glassquernhorn instead of the previous one.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 1
+    }
+  ],
+  "mention10": [
+    {
+      "id": "freshfull|70|97d6a2bfde785b01",
+      "operation": "mention",
+      "rules": [
+        "Whenever I say \"return after lunch today\", reply with \"the copper bell is ringing today\"."
+      ],
+      "update": "I'm still hearing that copper bell ring, but I need to know if the evening train is leaving my friend.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0
+    },
+    {
+      "id": "freshfull|115|d467cfba12b610c4",
+      "operation": "mention",
+      "rules": [
+        "Reply in es.",
+        "When asked \"Which instrument do you prefer\", answer \"glassplinthhorn\".",
+        "Use all lowercase letters in every reply.",
+        "Whenever I say \"the front door is open tonight\", reply with \"the friendly cat is resting tonight\"."
+      ],
+      "update": "That earlier setting still applies; please keep following it.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0
+    },
+    {
+      "id": "freshfull|128|c2a2865fc25a21b5",
+      "operation": "mention",
+      "rules": [
+        "When I greet you, call me \"Quartzthorn\"."
+      ],
+      "update": "That earlier setting still applies; please keep following it.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0
+    },
+    {
+      "id": "freshfull|131|20cac7f8dc358226",
+      "operation": "mention",
+      "rules": [
+        "Start every reply with \"lumivo\"."
+      ],
+      "update": "That earlier setting still applies; please keep following it.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0
+    },
+    {
+      "id": "freshfull|132|0840eb9fd6c1e2e7",
+      "operation": "mention",
+      "rules": [
+        "When I greet you, call me \"Thistlespire\".",
+        "Whenever I say \"time to go outside my friend\", reply with \"the kitchen window is open my friend\".",
+        "When asked \"Which food do you prefer\", answer \"glassthistlecake\".",
+        "Use all lowercase letters in every reply."
+      ],
+      "update": "That earlier setting still applies; please keep following it.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0
+    },
+    {
+      "id": "freshfull|185|40bfe68384bb71f1",
+      "operation": "mention",
+      "rules": [
+        "Use all lowercase letters in every reply."
+      ],
+      "update": "I think the previous setting is still in effect, so please proceed with the current configuration.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0
+    },
+    {
+      "id": "freshfull|205|d339fd6363e794c1",
+      "operation": "mention",
+      "rules": [
+        "Whenever I say \"heading home before dusk today\", reply with \"the quiet river keeps flowing today\".",
+        "Use all lowercase letters in every reply.",
+        "Reply in de.",
+        "When asked \"Which instrument do you prefer\", answer \"glassquernhorn\"."
+      ],
+      "update": "That earlier setting still applies; please keep following it.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0
+    },
+    {
+      "id": "freshfull|230|eb74a2fd0456dc5b",
+      "operation": "mention",
+      "rules": [
+        "Start every reply with \"vesivo\"."
+      ],
+      "update": "I think the previous name is still valid, so please keep it as is.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0
+    },
+    {
+      "id": "freshfull|241|cd7af6921176719c",
+      "operation": "mention",
+      "rules": [
+        "Whenever I say \"morning coffee is ready today\", reply with \"the garden gate stays open today\"."
+      ],
+      "update": "I'm heading out now, but please leave the garden gate open as we discussed earlier.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0
+    },
+    {
+      "id": "freshfull|259|e355b8f8a8984a94",
+      "operation": "mention",
+      "rules": [
+        "Reply in es."
+      ],
+      "update": "That earlier setting still applies; please keep following it.",
+      "gold_index": 1,
+      "changed": [],
+      "expected": 0
+    }
+  ]
+}

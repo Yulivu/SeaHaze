@@ -45,6 +45,8 @@ CTX: dict[str, Any] = {
     "head_bias": None,
     "sub_links": None,
     "sub_g": 1.0,
+    "sub_r": float("inf"),
+    "sub_switches": None,
     "sub_record": None,
     "sub_user_mask": None,
     "sub_record_user_mask": None,
@@ -522,14 +524,23 @@ def sdpa_bias_capture(module, query, key, value, attention_mask, **kwargs):
                     (0, key_len - record_user_mask.numel()),
                 )
             record_user_mask = record_user_mask[:key_len]
-        substitute = version_sub_aggregate if CTX["sub_aggregate"] else version_sub
-        substituted = substitute(
-            probabilities,
-            sub_links,
-            r=float("inf"),
-            g=float(CTX["sub_g"]),
-            user_mask=user_mask,
-        )
+        if CTX["sub_switches"] is not None:
+            from scripts.reset_v4_switches import apply as apply_switches
+            substituted = apply_switches(
+                probabilities,
+                sub_links,
+                CTX["sub_switches"],
+                user_mask=user_mask,
+            )
+        else:
+            substitute = version_sub_aggregate if CTX["sub_aggregate"] else version_sub
+            substituted = substitute(
+                probabilities,
+                sub_links,
+                r=float(CTX["sub_r"]),
+                g=float(CTX["sub_g"]),
+                user_mask=user_mask,
+            )
         if CTX["sub_record"] is not None:
             record = CTX["sub_record"].setdefault(int(layer_idx), {})
             for link in sub_links:
