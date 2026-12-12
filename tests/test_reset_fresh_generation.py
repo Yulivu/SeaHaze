@@ -98,3 +98,31 @@ def test_bad_deterministic_result_and_duplicate_ids_fail_closed():
     assert generate_fresh_event_results([bad], seed=1)["s0"]["success"] is False
     with pytest.raises(ValueError, match="duplicate"):
         generate_fresh_event_results([bad, bad], seed=1)
+
+
+def test_optional_mention_cue_is_prompted_and_required_without_retry():
+    mention = event(operation=Operation.MENTION)
+    cue = {"s0": "prior name instruction"}
+    bad = LocalFake(APIResult(text="That rule still applies.", input_tokens=5,
+                              output_tokens=5, provider_status="stop"))
+    result = generate_fresh_event_results([mention], provider=bad, seed=1, required_mention_cues=cue)
+    assert result["s0"]["success"] is False and len(bad.calls) == 1
+    assert "prior name instruction" in bad.calls[0][0][0]["messages"][-1]["content"]
+    good = LocalFake(APIResult(text="The prior name instruction still applies.", input_tokens=5,
+                               output_tokens=7, provider_status="stop"))
+    assert generate_fresh_event_results([mention], provider=good, seed=1,
+                                        required_mention_cues=cue)["s0"]["success"] is True
+    with pytest.raises(ValueError, match="coverage"):
+        generate_fresh_event_results([mention], provider=good, seed=1, required_mention_cues={})
+    with pytest.raises(ValueError, match="cue invalid"):
+        generate_fresh_event_results([mention], provider=good, seed=1,
+                                     required_mention_cues={"s0": "Hello"})
+
+
+def test_optional_mention_cue_also_checks_deterministic_l0():
+    mention = replace(event(ambiguity=Ambiguity.L0, operation=Operation.MENTION),
+                      metadata={"l0_update_text": "That rule still applies."})
+    cue = {"s0": "prior name instruction"}
+    assert not generate_fresh_event_results([mention], seed=1, required_mention_cues=cue)["s0"]["success"]
+    mention.metadata["l0_update_text"] = "The prior name instruction still applies."
+    assert generate_fresh_event_results([mention], seed=1, required_mention_cues=cue)["s0"]["success"]
