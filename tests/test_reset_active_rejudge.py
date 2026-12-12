@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from scripts.reset_active_rejudge import effective_agreements, make_job, parse_vote
+from scripts.reset_active_rejudge import ExternalUseGuard, effective_agreements, make_job, parse_vote
 
 
 def item():
@@ -39,3 +39,30 @@ def test_invalid_or_duplicate_event_fails_closed():
 @pytest.mark.parametrize(("response", "expected"), [(" YES\n", True), ("no", False), ("yes indeed", None), ("", None)])
 def test_vote(response, expected):
     assert parse_vote(response) is expected
+
+
+def test_external_use_guard_ignores_owned_group(monkeypatch):
+    import os
+    from types import SimpleNamespace
+
+    class NoSample(Exception):
+        pass
+
+    class FakeNVML:
+        NVMLError_NotFound = NoSample
+
+        def nvmlInit(self):
+            pass
+
+        def nvmlDeviceGetHandleByIndex(self, index):
+            return index
+
+        def nvmlDeviceGetProcessUtilization(self, handle, since):
+            return [SimpleNamespace(pid=100, smUtil=30, timeStamp=since + 1)]
+
+    monkeypatch.setattr(os, "getpgid", lambda pid: 55)
+    monkeypatch.setattr(os, "getpgrp", lambda: 55)
+    guard = ExternalUseGuard(0, FakeNVML())
+    assert guard.safe()
+    monkeypatch.setattr(os, "getpgid", lambda pid: 99)
+    assert not guard.safe()
