@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import statistics
 from collections import defaultdict
@@ -93,6 +94,53 @@ def detector_annotated_counts(items, mapping, histories, states):
     return result
 
 
+def render_markdown(result):
+    def delta(value):
+        if value is None:
+            return "—"
+        return f'{100 * value["mean"]:+.2f} [{100 * value["ci_low"]:+.2f}, {100 * value["ci_high"]:+.2f}]'
+
+    lines = ["# dev3 最终汇总", "", "配对差以百分点表示，按底子对话重抽样，95% 区间；未使用唯一性过滤。", ""]
+    for length, groups in result["tables"].items():
+        lines.extend([f"## 八条件与双判：{length}", ""])
+        for group, table in groups.items():
+            lines.extend([f"### {group}", "",
+                          "| 条件 | 正确 | 复发 | 无效 | 重复退化 | 两判均切题 | 做对且切题 | 切题未知 |"
+                          " 减 v4 [95% CI] | 减 none [95% CI] |",
+                          "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"])
+            for condition, row in table.items():
+                n = row["n"]
+                lines.append(f'| {condition} | {row["correct"]}/{n} | {row["recurrence"]}/{n} | '
+                             f'{row["invalid"]}/{n} | {row["repeat"]}/{n} | {row["both_relevant"]}/{n} | '
+                             f'{row["correct_and_relevant"]}/{n} | {row["relevance_unknown"]}/{n} | '
+                             f'{delta(row["minus_v4-given"])} | {delta(row["minus_none"])} |')
+            lines.append("")
+    detector = result["detector"]
+    lines.extend(["## HF 找位置：目标事件", "", "| 分组 | 正确连接/改口 | 错连/改口 | 提及误连/提及 |",
+                  "|---|---:|---:|---:|"])
+    for group, counts in sorted(detector["focus_counts"].items()):
+        ct, mt = counts.get("changed_total", 0), counts.get("mention_total", 0)
+        lines.append(f'| {group} | {counts.get("changed_correct_link", 0)}/{ct} | '
+                     f'{counts.get("changed_wrong_link", 0)}/{ct} | {counts.get("mention_false_links", 0)}/{mt} |')
+    annotated = result["detector_annotated_histories"]
+    lines.extend(["", "## HF 找位置：去重历史的造题标注事件", "",
+                  f'- 设定召回：{annotated["settings_recalled"]}/{annotated["annotated_settings"]}；'
+                  f'所有消息预测设定数：{annotated["predicted_settings_all_messages"]}。',
+                  f'- 正确连接：{annotated["correct_changed_links"]}/{annotated["annotated_changed_links"]}；'
+                  f'标注改口错连：{annotated["wrong_links_at_annotated_changes"]}；'
+                  f'标注提及误连：{annotated["links_at_annotated_mentions"]}。',
+                  f'- 未标注消息的连接：{annotated["links_at_unlabeled_messages"]}，不能认定为误连。',
+                  '- 原始消息没有完整真值，整体设定精确率和普通消息误连接率未知。', "",
+                  '| 连接类型 | 数量 | p 最小 | p 中位 | p 最大 |', '|---|---:|---:|---:|---:|'])
+    for category, values in annotated["p_distribution"].items():
+        def fmt(value):
+            return "—" if value is None else f"{value:.4f}"
+
+        lines.append(f'| {category} | {values["n"]} | {fmt(values["min"])} | '
+                     f'{fmt(values["median"])} | {fmt(values["max"])} |')
+    return "\n".join(lines) + "\n"
+
+
 def run(root, model, phrase_table, out, draws):
     state = json.loads((root / "result_status.json").read_bytes())
     if state.get("queue_complete") is not True or state.get("stage") != "complete":
@@ -149,6 +197,11 @@ def run(root, model, phrase_table, out, draws):
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     _private_create(out / "tables_private.json", result)
     _private_create(out / "scored_private.json", all_scored)
+    with (out / "report.md").open("x", encoding="utf-8") as handle:
+        os.chmod(handle.name, 0o600)
+        handle.write(render_markdown(result))
+        handle.flush()
+        os.fsync(handle.fileno())
     return result
 
 

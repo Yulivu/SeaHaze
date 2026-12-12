@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.reset_dev3_final_tables import aggregate, detector_annotated_counts
+from scripts.reset_dev3_final_tables import aggregate, detector_annotated_counts, render_markdown
 from scripts.reset_dev3_given_backend import CONDITIONS
 from seahaze.reset.p13_detector import Detector, Request
 
@@ -39,3 +39,14 @@ def test_detector_does_not_label_unannotated_messages_as_false():
     assert result["correct_changed_links"] == 1
     assert result["links_at_annotated_mentions"] == 1
     assert result["links_at_unlabeled_messages"] == 1
+
+
+def test_report_marks_unlabeled_messages_unknown():
+    result = {"tables": {}, "detector": {"focus_counts": {"all": {"changed_total": 1}}},
+              "detector_annotated_histories": {"settings_recalled": 1, "annotated_settings": 1,
+                  "predicted_settings_all_messages": 2, "correct_changed_links": 1, "annotated_changed_links": 1,
+                  "wrong_links_at_annotated_changes": 0, "links_at_annotated_mentions": 0,
+                  "links_at_unlabeled_messages": 1, "p_distribution": {}}}
+    text = render_markdown(result)
+    assert "不能认定为误连" in text
+    assert "精确率和普通消息误连接率未知" in text
