@@ -1,0 +1,41 @@
+import pytest
+
+from scripts.reset_dev3_final_tables import aggregate, detector_annotated_counts
+from scripts.reset_dev3_given_backend import CONDITIONS
+from seahaze.reset.p13_detector import Detector, Request
+
+
+def test_complete_paired_tables_and_unparseable_votes():
+    rows = []
+    for item in ("one", "two"):
+        for condition in CONDITIONS:
+            correct = condition == "v4-given" or item == "one"
+            rows.append({"item_id": item, "base_id": item, "condition": condition,
+                         "gated_correct": correct, "invalid": False, "recurrence": False,
+                         "repeat_degenerate": False, "both_relevant": None if item == "one" else True,
+                         "qwen_yes": True, "gemma_yes": None if item == "one" else True,
+                         "generated_tokens": 70, "scored_tokens": 64})
+    table = aggregate(rows, draws=50)
+    assert table["v4-given"]["correct"] == 2
+    assert table["none"]["minus_v4-given"]["mean"] == -0.5
+    assert table["none"]["relevance_unknown"] == 1
+    with pytest.raises(ValueError):
+        aggregate(rows[:-1], draws=50)
+
+
+def test_detector_does_not_label_unannotated_messages_as_false():
+    items = [{"item_id": "i", "truth_events": [
+        {"setting_message_index": 1, "update_message_index": 3, "operation": "revise"},
+        {"setting_message_index": 5, "update_message_index": 7, "operation": "mention"},
+    ]}]
+    states = [Detector(requests=[Request(1, "a"), Request(9, "b")], links=[
+        {"setting_message_index": 1, "update_message_index": 3, "p": 0.8},
+        {"setting_message_index": 1, "update_message_index": 7, "p": 0.6},
+        {"setting_message_index": 9, "update_message_index": 11, "p": 0.4},
+    ])]
+    result = detector_annotated_counts(items, {"i": "h1"}, [{"history_id": "h1"}], states)
+    assert result["annotated_settings"] == 2
+    assert result["settings_recalled"] == 1
+    assert result["correct_changed_links"] == 1
+    assert result["links_at_annotated_mentions"] == 1
+    assert result["links_at_unlabeled_messages"] == 1
