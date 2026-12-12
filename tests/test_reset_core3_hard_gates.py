@@ -47,6 +47,10 @@ def test_each_hard_check_fails_closed():
     bad = copy.deepcopy(rows)
     bad[10]["events"][0]["new_value"] = "replacement"
     assert audit(bad, pool, votes)["failures"]["revoke_no_new_value"] == 1
+    bad = copy.deepcopy(rows)
+    bad[10]["assembled"]["messages"][3]["content"] = "Stop, say another name instead."
+    bad[10]["event_results"]["revoke-0"]["text_private"] = "Stop, say another name instead."
+    assert audit(bad, pool, votes)["failures"]["revoke_no_new_value"] == 1
     missing = copy.deepcopy(votes)
     del missing["revoke-0"]
     assert audit(rows, pool, missing)["failures"]["revoke_no_new_value"] == 1

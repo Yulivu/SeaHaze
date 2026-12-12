@@ -6,11 +6,18 @@ votes. A pass is necessary but not sufficient for final dataset acceptance.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 from seahaze.reset.checks import norm
 
 OPERATIONS = ("keep", "revoke", "revise", "mention")
+_REPLACEMENT_FORM = re.compile(r"\b(?:instead|say)\b|\bswitch\s+to\b|\bupdate\s+(?:it|this|that)\s+to\b", re.I)
+
+
+def revoke_wording_allowed(event, text):
+    """Conservative lexical check, in addition to independent semantic votes."""
+    return event.new_value is None and isinstance(text, str) and not _REPLACEMENT_FORM.search(text)
 
 
 def contains_phrase(text, phrase):
@@ -72,7 +79,8 @@ def audit(candidates, acknowledgments, revoke_votes):
                 counts["revoke"] += 1
                 votes = revoke_votes.get(event_id, {})
                 if (event.get("new_value") is not None or set(votes) != {"qwen", "gemma"}
-                        or any(votes[family] is not True for family in ("qwen", "gemma"))):
+                        or any(votes[family] is not True for family in ("qwen", "gemma"))
+                        or _REPLACEMENT_FORM.search(messages[update]["content"])):
                     failures["revoke_no_new_value"] += 1
             elif op == "mention":
                 counts["mention"] += 1

@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 from scripts.reset_core3_accept import accept_candidate, aggregate
+from scripts.reset_core3_pilot_event_run import checked_request
 from scripts.reset_core3_pilot_run import verified_records
 from scripts.reset_core3_pilot_worker import plan_digest
 from scripts.reset_core3_source_preflight import check_ids
@@ -30,11 +31,31 @@ CANDIDATE_REJECTIONS = {
 }
 
 
+def retry_counts(runtime, records):
+    """Count durable per-event retries without exposing messages or source text."""
+    attempts = Counter()
+    for path in sorted((runtime / "event_requests").glob("*.json")):
+        parts = path.name[:-5].rsplit(".", 2)
+        if len(parts) != 3 or parts[0] not in records or not parts[1].isdigit() or not parts[2].isdigit():
+            raise ValueError("event retry filename invalid")
+        key, index, attempt = parts[0], int(parts[1]), int(parts[2])
+        row = json.loads(path.read_bytes())
+        checked_request(records[key], index, attempt, row)
+        if attempt != attempts[key, index] + 1:
+            raise ValueError("event retry sequence has a gap")
+        attempts[key, index] += 1
+    counts = {split: Counter() for split in ("demo", "core3")}
+    for (key, index), total in attempts.items():
+        event = event_from_raw(records[key]["events"][index])
+        counts[key.split("-", 1)[0]][f"{event.reset_type.value}:{event.operation.value}"] += total - 1
+    return {split: dict(values) for split, values in counts.items()}
+
+
 def assess(record, qwen, gemma, *, source_messages, acknowledgments, tokenizers, models):
     digest = plan_digest(record)
     if qwen.get("plan_sha256") != digest:
         raise ValueError("Qwen checkpoint provenance mismatch")
-    if qwen.get("status") in {"generation_rejected", "plan_rejected"}:
+    if qwen.get("status") in {"generation_rejected", "plan_rejected", "event_retry_exhausted"}:
         if gemma is not None:
             raise ValueError("unexpected Gemma checkpoint")
         return {"plan_sha256": digest, "status": qwen["status"]}
@@ -88,6 +109,7 @@ def finish(*, runtime, source, ids, ack_path, out, commit, tokenizers, reclaim=N
     out.mkdir(mode=0o700, parents=False, exist_ok=True)
     (out / "items").mkdir(mode=0o700, exist_ok=True)
     split_rows = {split: [] for split in ("demo", "core3")}
+    retries = retry_counts(runtime, records)
     for key, record in sorted(records.items()):
         qwen = json.loads((runtime / "qwen" / f"{key}.json").read_bytes())
         gemma_path = runtime / "gemma" / f"{key}.json"
@@ -112,6 +134,11 @@ def finish(*, runtime, source, ids, ack_path, out, commit, tokenizers, reclaim=N
                      "final_dataset_accepted": False, "reason": "no constructed candidates"}
         summaries[split] = {"planned": len(rows), "statuses": dict(Counter(row["status"] for row in rows)),
                             "rejection_reasons": dict(Counter(row["reason"] for row in rows if "reason" in row)),
+                            "event_retries_by_type_operation": retries[split],
+                            "constructed_items_by_type_operation": dict(Counter(
+                                f"{row['assignment']['reset_type']}:{row['assignment']['operation']}"
+                                for row in accepted if "reset_type" in row["assignment"]
+                                and "operation" in row["assignment"])),
                             "five_hard_checks": audit}
     summary = {"stage": "pilot_automatic_checks_not_final_dataset", "code_commit": commit,
                "runtime_manifest_sha256": hashlib.sha256((runtime / "manifest_private.json").read_bytes()).hexdigest(),

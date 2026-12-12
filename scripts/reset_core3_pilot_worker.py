@@ -22,7 +22,7 @@ def plan_digest(record):
     return hashlib.sha256(raw).hexdigest()
 
 
-def generate_and_judge(record, provider, *, seed):
+def generate_and_judge(record, provider, *, seed, temperature=0, l0_variant=0):
     """Perform Qwen generation and both independent Qwen judgments for one item."""
     digest = plan_digest(record)
     if record.get("status") != "event_plan_only":
@@ -30,7 +30,8 @@ def generate_and_judge(record, provider, *, seed):
     events = [event_from_raw(value) for value in record["events"]]
     cues = {event.setting_id: event.metadata.get("mention_cue") for event in events
             if event.operation == Operation.MENTION}
-    results = generate_fresh_event_results(events, provider=provider, seed=seed, required_mention_cues=cues)
+    results = generate_fresh_event_results(events, provider=provider, seed=seed, temperature=temperature,
+                                           l0_variant=l0_variant, required_mention_cues=cues)
     if any(value.get("success") is not True for value in results.values()):
         return {"plan_sha256": digest, "status": "generation_rejected", "results": results}
     ordinary = build_fresh_judge_jobs(events, results)

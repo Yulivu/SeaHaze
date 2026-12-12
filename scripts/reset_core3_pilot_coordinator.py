@@ -121,13 +121,13 @@ def run(args):
         for gpu, family in (("0", "qwen"), ("1", "gemma")):
             if not before(deadline) or not infrastructure_alive(infra):
                 return
-            cmd = [sys.executable, "-m", "scripts.reset_core3_pilot_run", "run", "--root", str(args.pilot),
+            cmd = [sys.executable, "-m", "scripts.reset_core3_pilot_event_run", "run", "--root", str(args.pilot),
                    "--reclaim", str(args.root), "--model", manifest["models"][family], "--family", family,
                    "--gpu", gpu, "--deadline", args.deadline, "--execute"]
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu, RESET_ALLOW_LOCAL_MODEL="1", TRANSFORMERS_OFFLINE="1",
                        HF_HUB_OFFLINE="1", TOKENIZERS_PARALLELISM="false", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1",
                        OPENBLAS_NUM_THREADS="1", PYTHONUNBUFFERED="1")
-            spawn(cmd, env, args.root / f"pilot_launcher_{family}.log", registry, "scripts.reset_core3_pilot_run")
+            spawn(cmd, env, args.root / f"pilot_launcher_{family}.log", registry, "scripts.reset_core3_pilot_event_run")
 
 
 def main():
