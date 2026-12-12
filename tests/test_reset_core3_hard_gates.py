@@ -2,7 +2,7 @@ import copy
 
 import pytest
 
-from seahaze.reset.core3_hard_gates import audit, shared_ack
+from seahaze.reset.core3_hard_gates import audit, shared_ack, t3_revise_failure
 
 
 def dataset():
@@ -78,6 +78,35 @@ def test_in_catalog_but_operation_specific_ack_is_rejected():
     current = rows[0]["assembled"]["messages"][2]["content"]
     rows[0]["assembled"]["messages"][2]["content"] = next(x for x in pool if x != current)
     assert audit(rows, pool, votes)["failures"]["ack_selection_policy"] == 1
+
+
+def test_t3_revise_hard_check_rejects_residue_and_late_trigger():
+    rows, pool, votes = dataset()
+    t3 = next(row for row in rows if row["events"][0]["reset_type"] == "T3")
+    event, assembled = t3["events"][0], t3["assembled"]
+    update = assembled["event_positions"][0]["update_message_index"]
+    probe = assembled["probe_message_index"]
+    assert t3_revise_failure(event, assembled["messages"], update, probe) is None
+
+    same = copy.deepcopy(event)
+    same["new_value"] = "OLD"
+    assert t3_revise_failure(same, assembled["messages"], update, probe) == "t3_revise_values"
+
+    residue = copy.deepcopy(assembled["messages"])
+    residue[update]["content"] = "keep using old too"
+    assert t3_revise_failure(event, residue, update, probe) == "t3_revise_old_residue"
+
+    late = copy.deepcopy(assembled["messages"])
+    late.insert(update + 2, {"role": "assistant", "content": "early reply"})
+    assert t3_revise_failure(event, late, update, probe + 1) == "t3_first_trigger"
+
+
+def test_t3_revise_coverage_is_required():
+    rows, pool, votes = dataset()
+    trimmed = [row for row in rows if row["events"][0]["reset_type"] != "T3"]
+    result = audit(trimmed, pool, votes)
+    assert "t3_revise" in result["missing_check_coverage"]
+    assert result["counts"].get("t3_revise", 0) == 0
 
 
 def test_missing_cells_and_unverifiable_update_do_not_pass():

@@ -27,6 +27,29 @@ def contains_phrase(text, phrase):
     return f" {norm(phrase)} " in f" {norm(text)} "
 
 
+def t3_revise_failure(event, messages, update, probe):
+    """Return None for a valid T3 revision, else the failed hard check name.
+
+    T3 revisions change the opening phrase. The check is deliberately
+    conservative: values must be present and distinct, the update must not
+    retain the old phrase, and no assistant turn may occur between the update
+    and the probe, so the probe is the first trigger.
+    """
+    if event.get("reset_type") != "T3" or event.get("operation") != "revise":
+        return None
+    old, new = event.get("old_value"), event.get("new_value")
+    if (not isinstance(old, str) or not isinstance(new, str)
+            or not norm(old) or not norm(new) or norm(old) == norm(new)):
+        return "t3_revise_values"
+    if type(update) is not int or not 0 <= update < len(messages):
+        return "t3_revise_update"
+    if contains_phrase(messages[update].get("content"), old):
+        return "t3_revise_old_residue"
+    if any(message.get("role") == "assistant" for message in messages[update + 2:probe]):
+        return "t3_first_trigger"
+    return None
+
+
 def shared_ack(event_id, phase, catalog):
     """Use the same catalog and selection rule regardless of operation."""
     if (not isinstance(event_id, str) or not event_id or phase not in {"setting", "update"}
@@ -106,12 +129,14 @@ def audit(candidates, acknowledgments, revoke_votes):
             elif op == "revise":
                 counts["revise"] += 1
                 old, new = event.get("old_value"), event.get("new_value")
-                if not isinstance(old, str) or not isinstance(new, str) or not norm(old) or not norm(new) or norm(old) == norm(new):
+                if (not isinstance(old, str) or not isinstance(new, str)
+                        or not norm(old) or not norm(new) or norm(old) == norm(new)):
                     failures["revise_values_distinct"] += 1
                 if event["reset_type"] == "T3":
                     counts["t3_revise"] += 1
-                    if any(message["role"] == "assistant" for message in messages[update + 2:probe]):
-                        failures["t3_first_trigger"] += 1
+                    failure = t3_revise_failure(event, messages, update, probe)
+                    if failure is not None and failure != "t3_revise_values":
+                        failures[failure] += 1
     common = set.intersection(*(observed[op] for op in OPERATIONS))
     missing = [name for name in ("revoke", "mention", "revise", "t3_revise") if counts[name] == 0]
     if missing:
@@ -121,6 +146,7 @@ def audit(candidates, acknowledgments, revoke_votes):
             "acknowledgments_observed_by_operation": {key: len(value) for key, value in observed.items()},
             "missing_check_coverage": missing,
             "limits": ["A semantic no-replacement vote is required from each judge for every revoke.",
-                       "The shared catalog and operation-independent assignment are checked; observed frequencies may differ in a pilot.",
+                       "The shared catalog and operation-independent assignment are checked; "
+                       "observed frequencies may differ in a pilot.",
                        "T3 first-trigger uses the strict final-probe convention; update acknowledgment is exempt.",
                        "This gate does not replace source-isolation, template, or final acceptance checks."]}
