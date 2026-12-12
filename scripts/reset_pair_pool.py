@@ -123,7 +123,8 @@ def infer(args):
     from seahaze.reset.p12_unique import native_prompt_ids
     from seahaze.reset.runner import LocalRuntimeConfig, VLLMTextProvider
 
-    if (not args.execute or os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1"
+    if (not args.execute or args.batch < 1 or not 0 < args.gpu_memory_utilization <= .7
+            or os.environ.get("RESET_ALLOW_LOCAL_MODEL") != "1"
             or os.environ.get("CUDA_VISIBLE_DEVICES") != args.gpu or os.getpid() != os.getpgrp()):
         raise RuntimeError("unauthorized or unisolated GPU worker")
     raw = (args.out / "jobs_private.json").read_bytes()
@@ -146,8 +147,16 @@ def infer(args):
                 continue
             i = int(match.group(1))
             if (i in done or i >= len(jobs) or i % 2 != int(args.gpu) or row["item_id"] != jobs[i]["item_id"]
+                    or row.get("jobs_digest") != manifest["jobs_digest"]
+                    or row.get("model_revision") != args.model.name
                     or len(row["pairs"]) != len(jobs[i]["pairs"])):
                 raise ValueError("candidate checkpoint mismatch")
+            for pair, expected in zip(row["pairs"], jobs[i]["pairs"], strict=True):
+                p = pair["probabilities"]
+                if (pair["old_index"] != expected["old_index"] or pair["update_index"] != expected["update_index"]
+                        or len(p) != 4 or any(not math.isfinite(v) or not 0 <= v <= 1 for v in p)
+                        or abs(sum(p) - 1) > 1e-6 or abs(pair["change_probability"] - p[0] - p[1]) > 1e-6):
+                    raise ValueError("invalid pair score checkpoint")
             done.add(i)
         pending = [i for i in range(len(jobs)) if i % 2 == int(args.gpu) and i not in done]
         if not pending:
@@ -181,7 +190,8 @@ def infer(args):
                         probs = normalized_scores(output.outputs[0].logprobs[0], ids)
                         results.append({"old_index": pair["old_index"], "update_index": pair["update_index"],
                                         "probabilities": probs, "change_probability": probs[0] + probs[1]})
-                row = {"item_id": item["item_id"], "pairs": results}
+                row = {"item_id": item["item_id"], "jobs_digest": manifest["jobs_digest"],
+                       "model_revision": args.model.name, "pairs": results}
                 for attempt in range(10000):
                     try:
                         private_create(directory / f"{i:06d}.{attempt:04d}.json", row)
