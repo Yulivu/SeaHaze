@@ -54,7 +54,7 @@ def build_update_prompt(rules, operation, *, k, level, new_value=None, changed=(
 
 
 def build_supplement_prompt(rules, operation, *, k, level, new_value=None, changed=(),
-                            old_value=None, trigger=None):
+                            old_value=None, trigger=None, unique_target=False):
     """Same task and gates as build_update_prompt, with the old value masked.
 
     Used only for a separately authorized top-up of failed items. The model
@@ -70,6 +70,9 @@ def build_supplement_prompt(rules, operation, *, k, level, new_value=None, chang
         extra.append("Never repeat, quote, paraphrase or allude to the current value or its exact wording.")
     if operation == "revise":
         extra.append("Copy the new value exactly as given, preserving its capitalization and characters.")
+    if unique_target:
+        extra.append(f"Exactly one rule may fit this message. If a neighboring rule covers a related "
+                     f"behavior, refer only to the specific behavior of rule {k} so no other rule can fit.")
     return f"{prompt}\n{' '.join(extra)}"
 
 

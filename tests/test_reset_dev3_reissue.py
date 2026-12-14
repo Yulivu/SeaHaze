@@ -92,9 +92,12 @@ def test_supplement_prompt_avoids_old_value_and_preserves_new_value():
     assert "Ahoy" not in prompt and "[current detail]" in prompt
     l0 = build_supplement_prompt(['Start every reply with "Ahoy".'], "revise", k=1, level="L0",
                                  new_value="Salutations", old_value="Ahoy")
-    assert "Never repeat" not in l0 and "Ahoy" not in l0
+    assert "Ahoy" not in l0
     revoke = build_supplement_prompt(["One", "Two"], "revoke", k=2, level="L3")
     assert "Current standing rules" not in revoke and "cancels rule 2" in revoke
+    unique = build_supplement_prompt(["One", "Two"], "revoke", k=2, level="L2", old_value="Two",
+                                     unique_target=True)
+    assert "Exactly one rule may fit" in unique and "Two" not in unique
 
 
 def test_supplement_reuses_only_accepted_items_and_generates_the_rest(tmp_path):

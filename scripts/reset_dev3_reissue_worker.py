@@ -16,7 +16,7 @@ from seahaze.reset.private_checkpoints import digest
 MAX_ATTEMPTS = 10
 FAMILIES = ("qwen", "gemma")
 RETRY_POLICY = {"version": "per-item-seed-v1", "first_temperature": 0, "retry_temperature": 0.7}
-SUPPLEMENT_POLICY = {"version": "masked-old-value-v2", "reuse": "accepted-only"}
+SUPPLEMENT_POLICY = {"version": "unique-target-v3", "reuse": "accepted-only"}
 ROW_KINDS = ("generation", "qwen_list", "qwen_replacement", "gemma_list", "gemma_replacement")
 
 
