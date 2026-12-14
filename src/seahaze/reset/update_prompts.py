@@ -53,6 +53,21 @@ def build_update_prompt(rules, operation, *, k, level, new_value=None, changed=(
                            new_value=new_value, level_instruction=LEVEL_INSTRUCTIONS[level])
 
 
+def build_supplement_prompt(rules, operation, *, k, level, new_value=None, changed=()):
+    """Same task and gates as build_update_prompt, without inviting an old-value restatement.
+
+    Used only for a separately authorized top-up of failed items. Lexical and
+    semantic acceptance remain unchanged.
+    """
+    prompt = build_update_prompt(rules, operation, k=k, level=level, new_value=new_value, changed=changed)
+    extra = ["Write a new message, not the current rule and not a summary of it."]
+    if level != "L0":
+        extra.append("Never repeat, quote, paraphrase or allude to the current value or its exact wording.")
+    if operation == "revise":
+        extra.append("Copy the new value exactly as given, preserving its capitalization and characters.")
+    return f"{prompt}\n{' '.join(extra)}"
+
+
 def build_judge_prompt(rules, update, *, changed=()):
     if not rules or not isinstance(update, str) or not update.strip():
         raise ValueError("rules and update are required")

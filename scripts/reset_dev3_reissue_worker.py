@@ -16,6 +16,49 @@ from seahaze.reset.private_checkpoints import digest
 MAX_ATTEMPTS = 10
 FAMILIES = ("qwen", "gemma")
 RETRY_POLICY = {"version": "per-item-seed-v1", "first_temperature": 0, "retry_temperature": 0.7}
+SUPPLEMENT_POLICY = {"version": "no-old-value-v1", "reuse": "accepted-only"}
+ROW_KINDS = ("generation", "qwen_list", "qwen_replacement", "gemma_list", "gemma_replacement")
+
+
+def case_prompt(case):
+    """Return the frozen generation prompt chosen for this case."""
+    prompt = case.get("generation_prompt")
+    if prompt is None:
+        return generation_prompt(case["event"], case["context"])
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("invalid stored generation prompt")
+    return prompt
+
+
+def supplement_cases(cases, accepted, builder):
+    """Keep accepted cases on their original prompt; rebuild the rest without old-value cues."""
+    ids = {case["item"]["item_id"] for case in cases}
+    if (not isinstance(accepted, dict) or not set(accepted).issubset(ids)
+            or not callable(builder)):
+        raise ValueError("invalid reused acceptance map")
+    updated = []
+    for case in cases:
+        item_id = case["item"]["item_id"]
+        prompt = case_prompt(case) if item_id in accepted else builder(case["event"], case["context"])
+        updated.append({**case, "generation_prompt": prompt})
+    return updated
+
+
+def find_accepted(cases, rows, identities):
+    """Return item ID to accepted attempt; fail on incomplete or ambiguous history."""
+    accepted = {}
+    for case in cases:
+        item_id = case["item"]["item_id"]
+        for attempt in range(MAX_ATTEMPTS):
+            result = decision(case, rows, attempt, identities)
+            if result["status"].startswith("pending"):
+                break
+            if result["status"] == "accepted":
+                if item_id in accepted:
+                    raise ValueError("duplicate accepted attempt")
+                accepted[item_id] = attempt
+                break
+    return accepted
 
 
 def make_cases(items, records):
@@ -93,7 +136,7 @@ def decision(case, rows, attempt, identities):
     generation = rows.get(row_key(item_id, attempt, "generation"))
     if generation is None:
         return {"status": "pending_generation"}
-    if not _valid_row(generation, "qwen", identities["qwen"], generation_prompt(event, context), 64):
+    if not _valid_row(generation, "qwen", identities["qwen"], case_prompt(case), 64):
         return {"status": "rejected", "reason": "generation_status"}
     try:
         blind, replacement = candidate_jobs(event, context, generation["text"])
@@ -111,7 +154,8 @@ def decision(case, rows, attempt, identities):
             if not _valid_row(row, family, identities[family], prompt, 8):
                 return {"status": "rejected", "reason": f"{family}_{label}_status"}
             votes[family][label] = row
-    candidate, verdict = candidate_verdict(item, event, context, generation, votes, judge_identities=identities)
+    candidate, verdict = candidate_verdict(item, event, context, generation, votes,
+                                           judge_identities=identities, prompt=case_prompt(case))
     return {"status": "accepted" if verdict["accepted"] else "rejected", "verdict": verdict,
             **({"candidate": candidate} if verdict["accepted"] else {})}
 
@@ -167,14 +211,14 @@ def run_family_round(cases, store, provider_factory, *, family, attempt, identit
                 rows[key] = row
 
     if family == "qwen":
-        obtain([(case["item"]["item_id"], "generation", generation_prompt(case["event"], case["context"]))
+        obtain([(case["item"]["item_id"], "generation", case_prompt(case))
                 for case in pending], 64, generation=True)
 
     votes = []
     for case in pending:
         item_id, event, context = case["item"]["item_id"], case["event"], case["context"]
         generation = rows.get(row_key(item_id, attempt, "generation"))
-        prompt = generation_prompt(event, context)
+        prompt = case_prompt(case)
         if generation is None:
             raise ValueError("Qwen generation must precede Gemma voting")
         if not _valid_row(generation, "qwen", identities["qwen"], prompt, 64):

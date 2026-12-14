@@ -69,6 +69,43 @@ def checked_selfchecks(paths, identities, threshold_path, *, fixture=None):
     return summarize_joint(rows, answers["qwen"], answers["gemma"])
 
 
+def supplement_plan(previous_run, cases, identities, *, original_sha256, events_sha256,
+                    threshold_sha256, seed):
+    """Verify and reuse every accepted item from a previous run; return the rest for a top-up."""
+    from seahaze.reset.update_prompts import build_supplement_prompt
+
+    manifest = json.loads((previous_run / "manifest.json").read_bytes())
+    previous = manifest["identity"]
+    if (previous.get("models") != identities or previous.get("original_sha256") != original_sha256
+            or previous.get("events_sha256") != events_sha256
+            or previous.get("threshold_sha256") != threshold_sha256 or previous.get("seed") != seed):
+        raise ValueError("supplement source identity differs")
+    with Checkpoints(previous_run, previous, worker.keys(cases)) as store:
+        rows = store.load()
+    accepted = worker.find_accepted(cases, rows, {name: digest(value) for name, value in identities.items()})
+    if not accepted:
+        raise ValueError("supplement source has no accepted item")
+
+    def builder(event, context):
+        return build_supplement_prompt(context["rules"], event.operation.value, k=context["k"],
+                                       level=event.ambiguity.value, new_value=event.new_value,
+                                       changed=context["changed"])
+
+    remaining = {case["item"]["item_id"] for case in cases} - set(accepted)
+    if not remaining:
+        raise ValueError("supplement source is already complete")
+    copied = {}
+    for item_id, attempt in accepted.items():
+        copied[item_id] = {}
+        for kind in worker.ROW_KINDS:
+            key = worker.row_key(item_id, attempt, kind)
+            if key in rows:
+                copied[item_id][kind] = rows[key]
+    return {"cases": worker.supplement_cases(cases, accepted, builder), "accepted": accepted,
+            "copied": copied, "remaining": sorted(remaining), "previous": previous,
+            "previous_digest": digest(previous)}
+
+
 def main(argv=None, *, provider_factory=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("original", "manifest", "events", "qwen-model", "gemma-model", "qwen-selfcheck",
@@ -83,6 +120,8 @@ def main(argv=None, *, provider_factory=None):
     parser.add_argument("--gpu", required=True)
     parser.add_argument("--immutable-model-cache", type=Path)
     parser.add_argument("--selfcheck-fixture", type=Path)
+    parser.add_argument("--supplement-from", type=Path,
+                        help="previous reissue run whose accepted items are reused unchanged")
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args(argv)
     if (not re.fullmatch(r"[0-9]+", args.gpu) or not 0 <= args.attempt < worker.MAX_ATTEMPTS
@@ -111,6 +150,13 @@ def main(argv=None, *, provider_factory=None):
                            "files": model_files(getattr(args, f"{family}_model"),
                                                 immutable_cache=args.immutable_model_cache)}
                   for family in ("qwen", "gemma")}
+    supplement = None
+    if args.supplement_from is not None:
+        supplement = supplement_plan(
+            args.supplement_from, cases, identities,
+            original_sha256=file_hash(args.original), events_sha256=file_hash(args.events),
+            threshold_sha256=file_hash(args.thresholds), seed=args.seed)
+        cases = supplement["cases"]
     joint = checked_selfchecks({"qwen": args.qwen_selfcheck, "gemma": args.gemma_selfcheck},
                                identities, args.thresholds, fixture=args.selfcheck_fixture)
     model_ids = {family: digest(value) for family, value in identities.items()}
@@ -125,7 +171,29 @@ def main(argv=None, *, provider_factory=None):
                 "versions": {name: importlib.metadata.version(name)
                              for name in ("vllm", "torch", "transformers", "tokenizers")},
                 "gpu_memory_utilization": GPU_MEMORY_UTILIZATION}
+    if supplement is not None:
+        identity["supplement"] = {
+            "schema": 1, "policy": worker.SUPPLEMENT_POLICY,
+            "previous_identity_sha256": supplement["previous_digest"],
+            "previous_input_sha256": supplement["previous"].get("input_sha256"),
+            "reused_items": len(supplement["accepted"]),
+            "reused_rows_sha256": digest({item: {kind: digest(row) for kind, row in value.items()}
+                                          for item, value in supplement["copied"].items()}),
+            "remaining_items": supplement["remaining"],
+        }
     with Checkpoints(args.run, identity, worker.keys(cases)) as store:
+        if supplement is not None:
+            present = store.load()
+            for item_id, value in supplement["copied"].items():
+                for kind, row in value.items():
+                    key = worker.row_key(item_id, 0, kind)
+                    if key in present:
+                        if present[key] != row:
+                            raise ValueError("copied supplement row differs")
+                    else:
+                        store.save(key, row)
+            print(json.dumps({"stage": "reissue_supplement_reuse", "reused": len(supplement["accepted"]),
+                              "remaining": supplement["remaining"]}))
         if args.family == "publish":
             if args.mistral_model is None:
                 raise ValueError("publish requires the Mistral tokenizer")

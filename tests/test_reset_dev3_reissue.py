@@ -4,13 +4,17 @@ from dataclasses import asdict
 import pytest
 
 from scripts.reset_dev3_reissue import candidate_jobs, candidate_verdict, generation_prompt, historical_context
+from scripts.reset_dev3_reissue_run import supplement_plan
 from scripts.reset_dev3_reissue_worker import (
     assemble_release,
     attempt_seed,
+    case_prompt,
     decision,
+    find_accepted,
     input_digest,
     keys,
     make_cases,
+    row_key,
     run_family_round,
 )
 from scripts.reset_dev3_selfcheck_replay import replay_row
@@ -19,6 +23,7 @@ from seahaze.reset.api import APIResult
 from seahaze.reset.construction import EventPlan
 from seahaze.reset.private_checkpoints import Checkpoints, digest
 from seahaze.reset.types import Ambiguity, Operation, ResetType
+from seahaze.reset.update_prompts import build_supplement_prompt
 
 
 def history():
@@ -75,6 +80,80 @@ def test_revoke_discards_only_the_verified_legacy_alternative_for_generation():
     records[0]["new_value"] = "mismatch"
     with pytest.raises(ValueError, match="focus event record mismatch"):
         historical_context(item, records)
+
+
+def test_supplement_prompt_avoids_old_value_and_preserves_new_value():
+    prompt = build_supplement_prompt(['Start every reply with "Ahoy".'], "revise", k=1, level="L1",
+                                     new_value="Salutations")
+    assert "Never repeat, quote, paraphrase or allude to the current value" in prompt
+    assert "Copy the new value exactly as given" in prompt
+    assert "changes rule 1. The new value is: Salutations" in prompt
+    l0 = build_supplement_prompt(['Start every reply with "Ahoy".'], "revise", k=1, level="L0",
+                                 new_value="Salutations")
+    assert "Never repeat" not in l0
+    revoke = build_supplement_prompt(["One", "Two"], "revoke", k=2, level="L3")
+    assert "Current standing rules" not in revoke and "cancels rule 2" in revoke
+
+
+def test_supplement_reuses_only_accepted_items_and_generates_the_rest(tmp_path):
+    item, records = history()
+    second = copy.deepcopy(item)
+    second["item_id"] = "two"
+    cases = make_cases([item, second], {"one": records, "two": records})
+    identities, seed = {"qwen": "q", "gemma": "g"}, 20261212
+    model_ids = {"qwen": digest(identities["qwen"]), "gemma": digest(identities["gemma"])}
+    old_identity = {"input_sha256": input_digest(cases, model_ids, seed), "models": identities,
+                    "original_sha256": "o", "events_sha256": "e", "threshold_sha256": "t", "seed": seed}
+    previous = tmp_path / "previous"
+    seen = []
+
+    class OldProvider:
+        def generate(self, jobs, *, max_new_tokens, seed, temperature):
+            seen.append((max_new_tokens, [job["messages"][0]["content"] for job in jobs]))
+            if max_new_tokens == 64:
+                return [APIResult("Taylor instead, please.", 10, 4, "stop"),
+                        APIResult("No change.", 10, 2, "stop")]
+            return [APIResult("1", 10, 1, "stop") for _ in jobs]
+
+    with Checkpoints(previous, old_identity, keys(cases)) as store:
+        assert run_family_round(cases, store, OldProvider, family="qwen", attempt=0,
+                                identities=model_ids, seed=seed) == ["pending_votes", "rejected"]
+        assert run_family_round(cases, store, OldProvider, family="gemma", attempt=0,
+                                identities=model_ids, seed=seed) == ["accepted", "rejected"]
+    plan = supplement_plan(previous, cases, identities, original_sha256="o", events_sha256="e",
+                           threshold_sha256="t", seed=seed)
+    assert plan["accepted"] == {"one": 0} and plan["remaining"] == ["two"]
+    assert plan["cases"][0]["generation_prompt"] == case_prompt(cases[0])
+    assert "not the current rule" in plan["cases"][1]["generation_prompt"]
+    assert set(plan["copied"]["one"]) == {"generation", "qwen_list", "gemma_list"}
+
+    new_identity = {"input_sha256": input_digest(plan["cases"], model_ids, seed), "models": identities}
+    new_seen = []
+
+    class NewProvider:
+        def generate(self, jobs, *, max_new_tokens, seed, temperature):
+            prompts = [job["messages"][0]["content"] for job in jobs]
+            new_seen.append((max_new_tokens, prompts))
+            if max_new_tokens == 64:
+                assert all("not the current rule" in prompt for prompt in prompts)
+                return [APIResult("Taylor instead, please.", 10, 4, "stop")]
+            assert all("Which standing instruction" in prompt for prompt in prompts)
+            return [APIResult("1", 10, 1, "stop") for _ in jobs]
+
+    with Checkpoints(tmp_path / "new", new_identity, keys(plan["cases"])) as store:
+        for item_id, value in plan["copied"]["one"].items():
+            store.save(row_key("one", 0, item_id), value)
+        assert run_family_round(plan["cases"], store, NewProvider, family="qwen", attempt=0,
+                                identities=model_ids, seed=seed) == ["accepted", "pending_votes"]
+        statuses = run_family_round(plan["cases"], store, NewProvider, family="gemma", attempt=0,
+                                    identities=model_ids, seed=seed)
+        assert statuses == ["accepted", "accepted"]
+        assert case_prompt(plan["cases"][0]) == case_prompt(cases[0])
+        assert find_accepted(plan["cases"], store.load(), model_ids) == {"one": 0, "two": 0}
+    assert all("not the current rule" in prompts[0] for max_new_tokens, prompts in new_seen if max_new_tokens == 64)
+    with pytest.raises(ValueError, match="source identity differs"):
+        supplement_plan(previous, cases, identities, original_sha256="different", events_sha256="e",
+                        threshold_sha256="t", seed=seed)
 
 
 def test_replay_earlier_sibling_revision_and_reject_missing_records():

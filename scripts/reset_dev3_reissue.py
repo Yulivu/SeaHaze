@@ -117,10 +117,11 @@ def _vote(record, *, family, identity, prompt, max_tokens):
     return record["text"]
 
 
-def candidate_verdict(item, event, context, generation, votes, *, judge_identities):
+def candidate_verdict(item, event, context, generation, votes, *, judge_identities, prompt=None):
     """Fail closed on missing provenance; b is diagnostic, replacement vote independent."""
-    prompt = generation_prompt(event, context)
-    if (not isinstance(generation, dict) or generation.get("prompt_sha256") != digest(prompt)
+    prompt = generation_prompt(event, context) if prompt is None else prompt
+    if (not isinstance(prompt, str) or not prompt.strip()
+            or not isinstance(generation, dict) or generation.get("prompt_sha256") != digest(prompt)
             or generation.get("provider_status") != "stop" or type(generation.get("output_tokens")) is not int
             or not 1 <= generation["output_tokens"] <= 64 or not isinstance(generation.get("text"), str)):
         raise ValueError("candidate generation provenance mismatch")
