@@ -187,6 +187,8 @@ def test_find_accepted_binds_each_prior_generation_prompt(tmp_path):
         prompts = {case["item"]["item_id"]: {digest(case_prompt(case)): case_prompt(case)}
                    for case in cases}
         assert find_accepted(cases, rows, model_ids, prompts=prompts) == {"one": 0, "two": 0}
+        rebuilt = supplement_cases(cases, {"one": "verified prior"}, lambda event, context: "new")
+        assert [case["generation_prompt"] for case in rebuilt] == ["verified prior", "new"]
         original = {case["item"]["item_id"]: {digest(case_prompt(case)): case_prompt(case)}
                     for case in base}
         with pytest.raises(ValueError, match="unknown generation prompt"):

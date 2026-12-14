@@ -111,6 +111,10 @@ def supplement_plan(previous_run, cases, identities, *, original_sha256, events_
         raise ValueError("supplement source has no accepted item")
 
     builder = builder_for(worker.SUPPLEMENT_POLICY["version"] == "masked-old-value-v2")
+    accepted_prompts = {}
+    for item_id, attempt in accepted.items():
+        row = rows[worker.row_key(item_id, attempt, "generation")]
+        accepted_prompts[item_id] = prompts[item_id][row["prompt_sha256"]]
     remaining = {case["item"]["item_id"] for case in cases} - set(accepted)
     if not remaining:
         raise ValueError("supplement source is already complete")
@@ -121,7 +125,7 @@ def supplement_plan(previous_run, cases, identities, *, original_sha256, events_
             key = worker.row_key(item_id, attempt, kind)
             if key in rows:
                 copied[item_id][kind] = rows[key]
-    return {"cases": worker.supplement_cases(cases, accepted, builder), "accepted": accepted,
+    return {"cases": worker.supplement_cases(cases, accepted_prompts, builder), "accepted": accepted,
             "copied": copied, "remaining": sorted(remaining), "previous": previous,
             "previous_digest": digest(previous)}
 

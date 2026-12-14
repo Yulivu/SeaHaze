@@ -30,16 +30,17 @@ def case_prompt(case):
     return prompt
 
 
-def supplement_cases(cases, accepted, builder):
-    """Keep accepted cases on their original prompt; rebuild the rest without old-value cues."""
+def supplement_cases(cases, prompts, builder):
+    """Keep each accepted case on its verified prior prompt; rebuild the rest."""
     ids = {case["item"]["item_id"] for case in cases}
-    if (not isinstance(accepted, dict) or not set(accepted).issubset(ids)
+    if (not isinstance(prompts, dict) or not set(prompts).issubset(ids)
+            or any(not isinstance(prompt, str) or not prompt.strip() for prompt in prompts.values())
             or not callable(builder)):
-        raise ValueError("invalid reused acceptance map")
+        raise ValueError("invalid reused prompt map")
     updated = []
     for case in cases:
         item_id = case["item"]["item_id"]
-        prompt = case_prompt(case) if item_id in accepted else builder(case["event"], case["context"])
+        prompt = prompts[item_id] if item_id in prompts else builder(case["event"], case["context"])
         updated.append({**case, "generation_prompt": prompt})
     return updated
 
