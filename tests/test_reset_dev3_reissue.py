@@ -1,0 +1,198 @@
+import copy
+from dataclasses import asdict
+
+import pytest
+
+from scripts.reset_dev3_reissue import candidate_jobs, candidate_verdict, generation_prompt, historical_context
+from scripts.reset_dev3_reissue_worker import (
+    assemble_release,
+    attempt_seed,
+    decision,
+    input_digest,
+    keys,
+    make_cases,
+    run_family_round,
+)
+from seahaze.reset.api import APIResult
+from seahaze.reset.construction import EventPlan
+from seahaze.reset.private_checkpoints import Checkpoints, digest
+from seahaze.reset.types import Ambiguity, Operation, ResetType
+
+
+def history():
+    focus = EventPlan("focus", ResetType.T2, Operation.REVISE, Ambiguity.L0, 0.1, 0.8,
+                      setting_text='When I greet you, call me "Alex".', update_text="Call me Taylor now.",
+                      old_value="Alex", new_value="Taylor")
+    sibling = EventPlan("sibling", ResetType.T3, Operation.REVISE, Ambiguity.L0, 0.2, 0.6,
+                        setting_text='Start every reply with "old".', update_text='Start every reply with "fresh".',
+                        old_value="old", new_value="fresh")
+    messages = [{"role": "system", "content": "persona"}]
+    for text in (focus.setting_text, sibling.setting_text, sibling.update_text, focus.update_text):
+        messages += [{"role": "user", "content": text}, {"role": "assistant", "content": "ack"}]
+    messages.append({"role": "user", "content": "Hello"})
+    item = {"item_id": "one", "r_count": 2, "operation": "revise", "reset_type": "T2", "ambiguity": "L0",
+            "messages": messages, "setting": {"setting_id": "focus", "old_value": "Alex", "new_value": "Taylor"},
+            "positions": {"setting_message_index": 1, "update_message_index": 7, "probe_message_index": 9},
+            "truth_events": [{"setting_id": "focus", "operation": "revise", "setting_message_index": 1,
+                              "update_message_index": 7},
+                             {"setting_id": "sibling", "operation": "revise", "setting_message_index": 3,
+                              "update_message_index": 5}]}
+    return item, [asdict(focus), asdict(sibling)]
+
+
+def test_replay_earlier_sibling_revision_and_reject_missing_records():
+    item, records = history()
+    event, context = historical_context(item, records)
+    assert context == {"rule_ids": ["focus", "sibling"],
+                       "rules": ['When I greet you, call me "Alex".', 'Start every reply with "fresh".'],
+                       "changed": [1], "k": 1}
+    assert "(changed earlier)" in generation_prompt(event, context)
+    records[1]["new_value"] = None
+    with pytest.raises(ValueError, match="historical event"):
+        historical_context(item, records)
+
+
+def test_blind_votes_are_bound_to_candidate_and_b_is_diagnostic():
+    item, records = history()
+    event, context = historical_context(item, records)
+    text = "Taylor instead, please."
+    prompt, replacement = candidate_jobs(event, context, text)
+    assert replacement is None
+    generation = {"prompt_sha256": digest(generation_prompt(event, context)), "provider_status": "stop",
+                  "output_tokens": 4, "text": text}
+    identities = {"qwen": "model1", "gemma": "model2"}
+    votes = {family: {"list": {"family": family, "identity": identity, "prompt_sha256": digest(prompt),
+                               "provider_status": "stop", "output_tokens": 1, "text": "1"}}
+             for family, identity in identities.items()}
+    result, verdict = candidate_verdict(item, event, context, generation, votes, judge_identities=identities)
+    assert verdict["accepted"] and verdict["a_reject"] is None and verdict["b_diagnostic"]
+    assert result["messages"][7]["content"] == text
+    altered = copy.deepcopy(generation)
+    altered["text"] = "Taylor, if you please."
+    with pytest.raises(ValueError, match="judge vote"):
+        candidate_verdict(item, event, context, altered, votes, judge_identities=identities)
+    votes["gemma"]["list"]["text"] = "0"
+    assert not candidate_verdict(item, event, context, generation, votes, judge_identities=identities)[1]["accepted"]
+
+
+def test_resumable_rounds_only_retry_rejected_candidates(tmp_path):
+    item, records = history()
+    cases = make_cases([item], {item["item_id"]: records})
+    identities, seed = {"qwen": "q", "gemma": "g"}, 20261212
+    calls = []
+
+    class Provider:
+        def generate(self, jobs, *, max_new_tokens, seed, temperature):
+            prompt = jobs[0]["messages"][-1]["content"]
+            calls.append((prompt, seed, max_new_tokens))
+            text = "bad" if max_new_tokens == 64 and seed == 20261212 else (
+                "Taylor instead, please." if max_new_tokens == 64 else "1")
+            return [APIResult(text, 10, 1, "stop")]
+
+    identity = {"input_sha256": input_digest(cases, identities, seed)}
+    with Checkpoints(tmp_path / "run", identity, keys(cases)) as store:
+        run = lambda family, attempt: run_family_round(  # noqa: E731
+            cases, store, Provider, family=family, attempt=attempt, identities=identities, seed=seed)
+        assert run("qwen", 0) == ["rejected"]
+        assert run("gemma", 0) == ["rejected"]
+        assert run("qwen", 1) == ["pending_votes"]
+        assert run("gemma", 1) == ["accepted"]
+        assert decision(cases[0], store.load(), 1, identities)["status"] == "accepted"
+        checked = []
+        release = assemble_release([item], {"one"}, cases, store, identities,
+                                   check_templates=lambda items: checked.extend(items))
+        assert release["version"] == "dev3-reissued-v1" and len(checked) == 1
+        assert release["items"][0]["messages"][7]["content"] == "Taylor instead, please."
+        assert run("qwen", 2) == []
+        before = len(calls)
+        assert run("gemma", 1) == ["accepted"] and len(calls) == before
+
+
+def test_round_batches_missing_work_and_resumes_after_vote_interruption(tmp_path):
+    first, records = history()
+    second = copy.deepcopy(first)
+    second["item_id"] = "two"
+    cases = make_cases([first, second], {"one": records, "two": records})
+    identities, seed = {"qwen": "q", "gemma": "g"}, 20261212
+    calls = []
+
+    class Provider:
+        def __init__(self, *, interrupt=False):
+            self.interrupt = interrupt
+
+        def generate(self, jobs, *, max_new_tokens, seed, temperature):
+            calls.append((len(jobs), max_new_tokens))
+            if self.interrupt and max_new_tokens == 8:
+                raise RuntimeError("interrupted votes")
+            text = "Taylor instead, please." if max_new_tokens == 64 else "1"
+            return [APIResult(text, 10, 1, "stop") for _ in jobs]
+
+    identity = {"input_sha256": input_digest(cases, identities, seed)}
+    with Checkpoints(tmp_path / "run", identity, keys(cases)) as store:
+        with pytest.raises(RuntimeError, match="interrupted votes"):
+            run_family_round(cases, store, lambda: Provider(interrupt=True), family="qwen", attempt=0,
+                             identities=identities, seed=seed)
+        assert len(store.load()) == 2
+        assert run_family_round(cases, store, Provider, family="qwen", attempt=0,
+                                identities=identities, seed=seed) == ["pending_votes", "pending_votes"]
+        assert run_family_round(cases, store, Provider, family="gemma", attempt=0,
+                                identities=identities, seed=seed) == ["accepted", "accepted"]
+        assert calls == [(2, 64), (2, 8), (2, 8), (2, 8)]
+        assert run_family_round(cases, store, lambda: pytest.fail("model reloaded"), family="gemma",
+                                attempt=0, identities=identities, seed=seed) == ["accepted", "accepted"]
+
+
+def test_incomplete_batch_does_not_save_any_answers(tmp_path):
+    first, records = history()
+    second = copy.deepcopy(first)
+    second["item_id"] = "two"
+    cases = make_cases([first, second], {"one": records, "two": records})
+    identities, seed = {"qwen": "q", "gemma": "g"}, 20261212
+
+    class Incomplete:
+        def generate(self, jobs, *, max_new_tokens, seed, temperature):
+            return [APIResult("Taylor instead, please.", 10, 1, "stop")]
+
+    with Checkpoints(tmp_path / "run", {"input_sha256": input_digest(cases, identities, seed)}, keys(cases)) as store:
+        with pytest.raises(RuntimeError, match="coverage"):
+            run_family_round(cases, store, Incomplete, family="qwen", attempt=0, identities=identities, seed=seed)
+        assert store.load() == {}
+
+
+def test_stochastic_retry_uses_per_item_seed_after_partial_save(tmp_path):
+    first, records = history()
+    second = copy.deepcopy(first)
+    second["item_id"] = "two"
+    cases = make_cases([first, second], {"one": records, "two": records})
+    identities, seed = {"qwen": "q", "gemma": "g"}, 20261212
+    calls = []
+
+    class Provider:
+        def generate(self, jobs, *, max_new_tokens, seed, temperature):
+            calls.append((jobs, max_new_tokens, temperature))
+            text = "bad" if max_new_tokens == 64 and temperature == 0 else (
+                "Taylor instead, please." if max_new_tokens == 64 else "1")
+            return [APIResult(text, 10, 1, "stop") for _ in jobs]
+
+    with Checkpoints(tmp_path / "run", {"input_sha256": input_digest(cases, identities, seed)}, keys(cases)) as store:
+        run = lambda family, attempt: run_family_round(  # noqa: E731
+            cases, store, Provider, family=family, attempt=attempt, identities=identities, seed=seed)
+        assert run("qwen", 0) == ["rejected", "rejected"]
+        assert run("gemma", 0) == ["rejected", "rejected"]
+        save = store.save
+        def interrupt(key, row):
+            if key == keys(cases)[55]:
+                raise RuntimeError("interrupted save")
+            save(key, row)
+        # One item's retry generation is persisted before the next save fails.
+        store.save = interrupt
+        with pytest.raises(RuntimeError, match="interrupted save"):
+            run("qwen", 1)
+        store.save = save
+        assert run("qwen", 1) == ["pending_votes", "pending_votes"]
+        assert run("gemma", 1) == ["accepted", "accepted"]
+    generations = [(jobs, temp) for jobs, tokens, temp in calls if tokens == 64 and temp == 0.7]
+    assert [job["sampling_seed"] for job in generations[0][0]] == [
+        attempt_seed(seed, "one", 1), attempt_seed(seed, "two", 1)]
+    assert [job["sampling_seed"] for job in generations[1][0]] == [attempt_seed(seed, "two", 1)]
+    assert all(temp == 0 for _, tokens, temp in calls if tokens == 8)

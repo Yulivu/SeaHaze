@@ -10,11 +10,13 @@ from __future__ import annotations
 import hashlib
 import json
 
-from seahaze.reset.fresh_assembly import _resolved_update, _validate_event
+from seahaze.reset.fresh_assembly import _resolved_targeted_update, _resolved_update, _validate_event
 from seahaze.reset.types import Operation
 
 
-def build_jobs(events, results):
+def build_jobs(events, results, *, protocol="legacy"):
+    if protocol not in {"legacy", "targeted_v1"}:
+        raise ValueError("unknown no-replacement protocol")
     if not isinstance(events, list) or not isinstance(results, dict):
         raise ValueError("invalid events or results")
     ids = [event.setting_id for event in events]
@@ -27,7 +29,8 @@ def build_jobs(events, results):
             continue
         if event.new_value is not None or event.setting_id not in results:
             raise ValueError("revocation provenance or new value invalid")
-        text = _resolved_update(event, results[event.setting_id])
+        resolver = _resolved_targeted_update if protocol == "targeted_v1" else _resolved_update
+        text = resolver(event, results[event.setting_id])
         jobs.append({"item_id": event.setting_id, "messages": [
             {"role": "system", "content": "Answer yes or no only. Does the candidate message specify "
              "a new replacement value or behavior for the described setting? A request only to stop "
@@ -52,13 +55,13 @@ def bind_bundle(jobs, bundle):
     return {**bundle, "jobs_sha256": jobs_digest(jobs)}
 
 
-def collect(events, results, qwen, gemma):
+def collect(events, results, qwen, gemma, *, protocol="legacy"):
     """Convert two complete, job-bound replacement votes to audit inputs.
 
     A model answer of 'no' means no replacement was identified; unknown votes
     fail closed. Ordinary change/stop agreement remains an additional gate.
     """
-    jobs = build_jobs(events, results)
+    jobs = build_jobs(events, results, protocol=protocol)
     digest = jobs_digest(jobs)
     required = {job["item_id"] for job in jobs}
     models = []

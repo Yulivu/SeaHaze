@@ -7,13 +7,13 @@ import argparse
 import fcntl
 import hashlib
 import json
-import math
 import os
 from pathlib import Path
 
 from scripts.reset_active_rejudge import private_create
 from scripts.reset_behavior_v4 import evaluate, load_completed
 from scripts.reset_pair_report import crossfit, load_rows
+from scripts.reset_selected_v4 import generate as generate_selected_v4
 
 CONDITIONS = ("v4-selected", "CICM-selected")
 
@@ -89,7 +89,7 @@ def infer(args):
     physical = args.physical_gpu or args.gpu
     import pynvml
     import torch
-    from scripts import reset_p13_backend as p13, reset_p13_decode, s26_detect38, s29_methods, s31_version
+    from scripts import reset_p13_backend as p13, reset_p13_decode, s26_detect38, s29_methods
     from scripts.reset_active_rejudge import ExternalUseGuard
     from scripts.reset_fresh_generate_stage import MemoryGuard
     from scripts.reset_p11_a_dev import ensure_gpu_headroom
@@ -143,9 +143,8 @@ def infer(args):
 
         def generate(self, condition):
             if condition == "v4-selected":
-                links = [] if self.rule is None else [s31_version.make_link(self.rule, math.exp(4))]
-                return p13.p4._run_version(self.model, self.tokenizer, self.base, self.cache,
-                                           self.eos, links, 16, p13.MAX_NEW)
+                return generate_selected_v4(self.model, self.tokenizer, self.base, self.cache,
+                                            self.eos, self.rule, p13.MAX_NEW)
             if condition != "CICM-selected":
                 raise ValueError("unknown selected-pair condition")
             if self.rule is None:

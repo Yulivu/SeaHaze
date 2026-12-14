@@ -19,7 +19,8 @@ def test_end_to_end_locates_every_item_even_keep():
 
 
 def test_switch_kind_uses_closed_question_not_gold():
-    from scripts.reset_locator_e2e import switch_kind
+    from scripts.reset_locator_e2e import SWITCH_KIND_PROMPT, switch_kind
+    assert SWITCH_KIND_PROMPT.endswith("Reply with one word: CANCEL, REPLACE or UNKNOWN.")
     row = {"rule": "Use lowercase.", "update": "Use capitals."}
     assert switch_kind(row, lambda prompt: "CANCEL") == "revoke"
     assert switch_kind(row, lambda prompt: "REPLACE") == "replace"

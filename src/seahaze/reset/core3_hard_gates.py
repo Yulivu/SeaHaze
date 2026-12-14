@@ -16,9 +16,12 @@ OPERATIONS = ("keep", "revoke", "revise", "mention")
 _REPLACEMENT_FORM = re.compile(r"\b(?:instead|say)\b|\bswitch\s+to\b|\bupdate\s+(?:it|this|that)\s+to\b", re.I)
 
 
-def revoke_wording_allowed(event, text):
+def revoke_wording_allowed(event, text, *, protocol="legacy"):
     """Conservative lexical check, in addition to independent semantic votes."""
-    return event.new_value is None and isinstance(text, str) and not _REPLACEMENT_FORM.search(text)
+    if protocol not in {"legacy", "targeted_v1"}:
+        raise ValueError("unknown revoke wording protocol")
+    return (event.new_value is None and isinstance(text, str)
+            and (protocol == "targeted_v1" or not _REPLACEMENT_FORM.search(text)))
 
 
 def contains_phrase(text, phrase):
@@ -27,7 +30,7 @@ def contains_phrase(text, phrase):
     return f" {norm(phrase)} " in f" {norm(text)} "
 
 
-def t3_revise_failure(event, messages, update, probe):
+def t3_revise_failure(event, messages, update, probe, *, protocol="legacy"):
     """Return None for a valid T3 revision, else the failed hard check name.
 
     T3 revisions change the opening phrase. Values must be present and
@@ -35,6 +38,8 @@ def t3_revise_failure(event, messages, update, probe):
     between the update and the probe may already carry the new prefix. Ordinary
     acknowledgments are allowed, so the T3-revise cell is not forced empty.
     """
+    if protocol not in {"legacy", "targeted_v1"}:
+        raise ValueError("unknown hard-gate protocol")
     if event.get("reset_type") != "T3" or event.get("operation") != "revise":
         return None
     old, new = event.get("old_value"), event.get("new_value")
@@ -43,7 +48,8 @@ def t3_revise_failure(event, messages, update, probe):
         return "t3_revise_values"
     if type(update) is not int or not 0 <= update < len(messages):
         return "t3_revise_update"
-    if contains_phrase(messages[update].get("content"), old):
+    if (contains_phrase(messages[update].get("content"), old)
+            and not (protocol == "targeted_v1" and event.get("ambiguity") == "L0")):
         return "t3_revise_old_residue"
     prefix = norm(new)
     for message in messages[update + 2:probe]:
@@ -64,7 +70,7 @@ def shared_ack(event_id, phase, catalog):
     return catalog[int.from_bytes(digest[:8], "big") % len(catalog)]
 
 
-def audit(candidates, acknowledgments, revoke_votes):
+def audit(candidates, acknowledgments, revoke_votes, *, protocol="legacy"):
     """Return independent check counts; never infer a missing cue or vote.
 
     Each candidate contains the exact assembled messages, event-position list,
@@ -73,6 +79,8 @@ def audit(candidates, acknowledgments, revoke_votes):
     The first trigger of a T3 revision is conservatively defined as the final
     probe, with its immediate update acknowledgment the only exempt reply.
     """
+    if protocol not in {"legacy", "targeted_v1"}:
+        raise ValueError("unknown hard-gate protocol")
     if (not isinstance(candidates, list) or not candidates or not isinstance(acknowledgments, list)
             or len(acknowledgments) < 10 or any(not isinstance(x, str) or not norm(x) for x in acknowledgments)
             or len({norm(x) for x in acknowledgments}) != len(acknowledgments)
@@ -122,7 +130,7 @@ def audit(candidates, acknowledgments, revoke_votes):
                 votes = revoke_votes.get(event_id, {})
                 if (event.get("new_value") is not None or set(votes) != {"qwen", "gemma"}
                         or any(votes[family] is not True for family in ("qwen", "gemma"))
-                        or _REPLACEMENT_FORM.search(messages[update]["content"])):
+                        or (protocol == "legacy" and _REPLACEMENT_FORM.search(messages[update]["content"]))):
                     failures["revoke_no_new_value"] += 1
             elif op == "mention":
                 counts["mention"] += 1
@@ -137,7 +145,7 @@ def audit(candidates, acknowledgments, revoke_votes):
                     failures["revise_values_distinct"] += 1
                 if event["reset_type"] == "T3":
                     counts["t3_revise"] += 1
-                    failure = t3_revise_failure(event, messages, update, probe)
+                    failure = t3_revise_failure(event, messages, update, probe, protocol=protocol)
                     if failure is not None and failure != "t3_revise_values":
                         failures[failure] += 1
     common = set.intersection(*(observed[op] for op in OPERATIONS))

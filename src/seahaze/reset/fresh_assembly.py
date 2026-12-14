@@ -92,6 +92,34 @@ def _resolved_update(event, result):
     return text
 
 
+def _resolved_targeted_update(event, result):
+    """New list-judge protocol lexical gate; independent semantic gates still apply."""
+    if event.operation not in {Operation.REVOKE, Operation.REVISE}:
+        raise ValueError("targeted protocol supports revoke/revise only")
+    if ((event.operation == Operation.REVOKE and event.new_value is not None)
+            or (event.operation == Operation.REVISE and event.ambiguity == Ambiguity.L3)):
+        raise ValueError("invalid targeted operation or level")
+    if (not isinstance(result, dict) or result.get("success") is not True or result.get("source") != "model"
+            or result.get("thinking_disabled") is not True or type(result.get("attempt_count")) is not int
+            or result["attempt_count"] != 1):
+        raise ValueError("targeted generation provenance invalid")
+    text = result.get("text_private")
+    if not _clean_text(text) or len(words(text)) > 40:
+        raise ValueError("targeted update empty, unresolved or over 40 words")
+    if event.operation == Operation.REVISE and (not event.new_value or event.new_value not in text):
+        raise ValueError("targeted update lacks exact new value")
+    if event.ambiguity != Ambiguity.L0:
+        forbidden = [event.old_value]
+        if event.reset_type in {ResetType.T1, ResetType.T8}:
+            trigger = re.search(r'"([^"]+)"', event.setting_text)
+            if trigger is None:
+                raise ValueError("cannot recover targeted trigger")
+            forbidden.append(trigger.group(1))
+        if any(re.search(r"(?<!\w)" + re.escape(value) + r"(?!\w)", text, re.I) for value in forbidden):
+            raise ValueError("targeted update exposes old value or trigger")
+    return text
+
+
 def has_fresh_turn_boundaries(source_messages):
     """Check alternating original turns, including assistant-first PIPPA chats."""
     roles = [message["role"] for message in source_messages[1:]]
@@ -149,13 +177,15 @@ def _enforce_fresh_word_limits(messages, metadata, source_indices):
         message["content"] = text[:lo].rstrip()
 
 
-def assemble_fresh_history(*, source_messages, events, event_results, probe):
+def assemble_fresh_history(*, source_messages, events, event_results, probe, protocol="legacy"):
     """Return a fresh history; no placeholder-bearing history is ever built.
 
     `events` have no update text. Every change/mention event has exactly one
     resolved result, keyed by its setting ID. Failed attempts must be replaced
     by independently generated and judged event seeds before assembly.
     """
+    if protocol not in {"legacy", "targeted_v1"}:
+        raise ValueError("unknown assembly protocol")
     _check_source(source_messages)
     if not isinstance(events, list) or not events or not _clean_text(probe):
         raise ValueError("fresh events or probe missing")
@@ -169,8 +199,13 @@ def assemble_fresh_history(*, source_messages, events, event_results, probe):
     required = {event.setting_id for event in events if event.operation in _CHANGED}
     if set(event_results) != required:
         raise ValueError("fresh event result coverage mismatch")
-    resolved = [replace(event, update_text=_resolved_update(event, event_results[event.setting_id]))
-                if event.operation in _CHANGED else replace(event) for event in events]
+    def resolve(event):
+        if protocol == "targeted_v1" and event.operation in {Operation.REVOKE, Operation.REVISE}:
+            return _resolved_targeted_update(event, event_results[event.setting_id])
+        return _resolved_update(event, event_results[event.setting_id])
+
+    resolved = [replace(event, update_text=resolve(event)) if event.operation in _CHANGED else replace(event)
+                for event in events]
 
     messages, indices = _inject_at_turn_boundaries(source_messages, resolved)
     messages.append({"role": "user", "content": probe})

@@ -46,11 +46,14 @@ def test_assess_rejects_judge_failures_and_aborts_on_changed_identity(tmp_path):
     row, qwen, gemma = pilot_row("demo", "pippa|000001", models)
     args = {"source_messages": [{"role": "system", "content": "Persona."},
                                  {"role": "user", "content": "Hello."},
-                                 {"role": "assistant", "content": "Greetings."}],
+                                 {"role": "assistant", "content": "Greetings, Jordan."}],
             "acknowledgments": [f"Acknowledgment {i}." for i in range(10)],
             "tokenizers": {"qwen": Tokenizer(), "gemma": Tokenizer()},
             "models": {k: str(v.resolve()) for k, v in models.items()}}
     assert assess(row, qwen, gemma, **args)["status"] == "candidate_constructed_not_final"
+    conflicting = copy.deepcopy(args)
+    conflicting["source_messages"][-1]["content"] = "Greetings."
+    assert assess(row, qwen, gemma, **conflicting)["reason"] == "source_reply_T2_triggered_value_missing"
     bad = copy.deepcopy(gemma)
     bad["gemma_change"]["votes_private"]["demo-event"] = False
     assert assess(row, qwen, bad, **args)["status"] == "candidate_rejected"
@@ -63,7 +66,7 @@ def test_assess_rejects_judge_failures_and_aborts_on_changed_identity(tmp_path):
 def test_finish_uses_frozen_nonsealed_sources_and_remains_pilot(tmp_path):
     source = tmp_path / "pippa_deduped.jsonl"
     record = {"bot_name": "A", "conversation": [{"is_human": True, "message": "Hi."},
-              {"is_human": False, "message": "Hello."}]}
+              {"is_human": False, "message": "Hello, Jordan."}]}
     source.write_text("".join(json.dumps(record) + "\n" for _ in range(61)))
     ids = tmp_path / "ids"
     ids.mkdir()

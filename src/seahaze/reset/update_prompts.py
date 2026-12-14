@@ -7,6 +7,7 @@ import copy
 import re
 
 from seahaze.reset.checks import words
+from seahaze.reset.invalid_legacy_audit import contains_slot
 from seahaze.reset.pointer_check import acceptance_failure, type_failure
 
 LEVEL_INSTRUCTIONS = {
@@ -57,6 +58,11 @@ def build_judge_prompt(rules, update, *, changed=()):
     return JUDGE_PROMPT.format(numbered=numbered_rules(rules, changed), update=update)
 
 
+def parse_list_vote(value):
+    """Parse an unadorned decimal vote; leave format failures visible."""
+    return int(value.strip()) if isinstance(value, str) and re.fullmatch(r"\s*[0-9]+\s*", value) else None
+
+
 def list_judge_acceptance(item, *, k, rules, votes, level, old_value, trigger_phrase=None):
     """Apply a-only hard rejection and two independent blind numeric votes.
 
@@ -79,6 +85,8 @@ def list_judge_acceptance(item, *, k, rules, votes, level, old_value, trigger_ph
         raise ValueError("update text required")
     if not text.strip() or len(words(text)) > 40:
         lexical.append("empty_or_over_40_words")
+    if contains_slot(text) or re.search(r"\[\[\s*GENERATE", text, re.I):
+        lexical.append("unresolved_placeholder")
     if item["operation"] == "revise" and (not isinstance(new, str) or not new or new not in text):
         lexical.append("new_value_not_exact")
     if level != "L0":
@@ -87,8 +95,7 @@ def list_judge_acceptance(item, *, k, rules, votes, level, old_value, trigger_ph
                     and re.search(r"(?<!\w)" + re.escape(forbidden) + r"(?!\w)", text, re.I)):
                 lexical.append(f"quoted_{label}")
     a, b = type_failure(item), acceptance_failure(item)
-    parsed = {name: int(value.strip()) if isinstance(value, str) and re.fullmatch(r"\s*\d+\s*", value) else None
-              for name, value in votes.items()}
+    parsed = {name: parse_list_vote(value) for name, value in votes.items()}
     return {"accepted": not lexical and a is None and all(value == k for value in parsed.values()),
             "lexical_rejections": lexical, "a_reject": a, "b_diagnostic": b, "votes": parsed}
 

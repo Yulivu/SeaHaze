@@ -57,7 +57,7 @@ def run(sources, phrase_table, *, seed=20261212):
     output = {}
     cells = sorted((kind, op) for kind, ops in P7_ALLOWED_OPERATIONS.items() for op in ops)
     for kind, op in cells:
-        counts, by_r = Counter(), {str(r): Counter() for r in (1, 4, 8)}
+        counts, coverage, by_r = Counter(), Counter(), {str(r): Counter() for r in (1, 4, 8)}
         for index, (source_id, source) in enumerate(sorted(sources.items())):
             r = rng.choices((1, 4, 8), weights=(0.60, 0.25, 0.15), k=1)[0]
             assignment = {"source_id": source_id, "reset_type": kind, "operation": op, "r_count": r,
@@ -72,21 +72,24 @@ def run(sources, phrase_table, *, seed=20261212):
                         if event.operation == Operation.MENTION}
                 try:
                     events = strict_events(events, cues)
-                    construct_history(source_messages=source, events=events,
-                                      event_results=placeholder_results(events), probe=candidate["probe"],
-                                      acknowledgments=ACKS)
+                    row = construct_history(source_messages=source, events=events,
+                                            event_results=placeholder_results(events), probe=candidate["probe"],
+                                            acknowledgments=ACKS)
                 except ValueError as exc:
                     reason = str(exc)
                 else:
                     reason = "history_constructed"
+                    coverage.update(row["source_reply_audit"]["coverage"])
             counts[reason] += 1
             by_r[str(r)][reason] += 1
         output[f"{kind}:{op}"] = {"attempts": len(sources), "passed": counts.pop("history_constructed", 0),
                                    "reasons": dict(counts.most_common()),
-                                   "by_r": {r: dict(c) for r, c in by_r.items()}}
+                                   "by_r": {r: dict(c) for r, c in by_r.items()},
+                                   "passed_source_audit_coverage": dict(coverage)}
     return {"seed": seed, "source_count": len(sources), "cells": output,
             "limitations": ["Synthetic update placeholders, not generated or semantically valid texts.",
-                            "No actual tokenizer/template, model, judge, source-compliance or quota validation.",
+                            "Source checks are incomplete; T5 is a heuristic and trigger paraphrases are unknown.",
+                            "No actual tokenizer/template, model, semantic judge or quota validation.",
                             "One event seed and one sampled R per source/cell; not additive across cells."]}
 
 

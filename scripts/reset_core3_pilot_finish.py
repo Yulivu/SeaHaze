@@ -19,7 +19,6 @@ from scripts.reset_core3_source_preflight import check_ids
 from scripts.reset_dev3_retry_worker import atomic_create, event_from_raw
 from seahaze.reset.fresh_source import load_fresh_core3_demo_sources
 
-
 # Rejections attributable to a candidate are recorded; corrupt provenance and
 # unexpected failures abort instead of being silently counted as rejections.
 CANDIDATE_REJECTIONS = {
@@ -29,6 +28,10 @@ CANDIDATE_REJECTIONS = {
     "constructed source replies violate the event rules",
     "T3 revision has an earlier trigger",
     "actual behavior template changed the history",
+    "source_reply_T1_triggered_value_missing",
+    "source_reply_T2_triggered_value_missing",
+    "source_reply_T8_triggered_value_missing",
+    "source_reply_T5_language_heuristic_disagreement",
 }
 
 

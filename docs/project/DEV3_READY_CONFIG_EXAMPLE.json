@@ -1,0 +1,14 @@
+{
+  "gpu": "0",
+  "seed": 20261212,
+  "original": "runs/dev3_inputs/items_private.json",
+  "manifest": "runs/dev3_inputs/manifest_private.json",
+  "events": "runs/dev3_inputs/events_by_item_private.json",
+  "reference": "runs/core3_noninterference_20261212_cpu_private.json",
+  "thresholds": "runs/dev3_inputs/approved_selfcheck_thresholds.json",
+  "models": {
+    "qwen": {"path": "../../models/qwen-snapshot", "revision": "0000000000000000000000000000000000000000"},
+    "gemma": {"path": "../../models/gemma-snapshot", "revision": "1111111111111111111111111111111111111111"},
+    "mistral": {"path": "../../models/mistral-snapshot", "revision": "2222222222222222222222222222222222222222"}
+  }
+}

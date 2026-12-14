@@ -71,7 +71,13 @@ class VLLMTextProvider:
         kwargs = {"temperature": temperature, "max_tokens": max_new_tokens}
         if seed is not None:
             kwargs["seed"] = seed
-        params = self.SamplingParams(**kwargs)
+        if any("sampling_seed" in job for job in jobs):
+            if any(type(job.get("sampling_seed")) is not int or not 0 <= job["sampling_seed"] < 2**31
+                   for job in jobs):
+                raise ValueError("every job must have a valid sampling_seed")
+            params = [self.SamplingParams(**{**kwargs, "seed": job["sampling_seed"]}) for job in jobs]
+        else:
+            params = self.SamplingParams(**kwargs)
         outputs = self.llm.generate(self.prompts(jobs), params)
         results = []
         for output in outputs:

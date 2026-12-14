@@ -14,6 +14,7 @@ from scripts.reset_fresh_strict_source_gate import exact_template
 from seahaze.reset.api import add_latest_instruction
 from seahaze.reset.checks import norm
 from seahaze.reset.core3_hard_gates import contains_phrase, shared_ack
+from seahaze.reset.core3_source_audit import audit_source_replies, merge_source_turns
 from seahaze.reset.fresh_assembly import assemble_fresh_history
 from seahaze.reset.history_v2 import HistorySetting, _is_active
 from seahaze.reset.types import Operation, ResetType
@@ -42,10 +43,11 @@ def strict_events(events, mention_cues):
     return result
 
 
-def construct_history(*, source_messages, events, event_results, probe, acknowledgments):
+def construct_history(*, source_messages, events, event_results, probe, acknowledgments, protocol="legacy"):
     """Construct/check history only; does not validate real model templates."""
+    source_messages, source_groups = merge_source_turns(source_messages)
     assembled = assemble_fresh_history(source_messages=source_messages, events=events,
-                                        event_results=event_results, probe=probe)
+                                        event_results=event_results, probe=probe, protocol=protocol)
     source_indices = assembled["source_message_indices"]
     if len(source_indices) != len(source_messages):
         raise ValueError("source position coverage mismatch")
@@ -82,15 +84,21 @@ def construct_history(*, source_messages, events, event_results, probe, acknowle
     row = {"events": serialized, "assembled": assembled, "event_results": copy.deepcopy(event_results)}
     if not replies_valid(row):
         raise ValueError("constructed source replies violate the event rules")
+    source_audit = audit_source_replies(assembled, events, settings)
+    if source_audit["conflicts"]:
+        first = source_audit["conflicts"][0]
+        raise ValueError(f"source_reply_{first['type']}_{first['reason']}")
+    row["source_turn_groups"] = source_groups
+    row["source_reply_audit"] = source_audit
     return row
 
 
-def construct(*, source_messages, events, event_results, probe, acknowledgments, tokenizers):
+def construct(*, source_messages, events, event_results, probe, acknowledgments, tokenizers, protocol="legacy"):
     """Allow only the authorized active T3/T4/T6 source-reply rewrites."""
     if set(tokenizers) != {"qwen", "gemma"}:
         raise ValueError("both actual model templates required")
     row = construct_history(source_messages=source_messages, events=events, event_results=event_results,
-                            probe=probe, acknowledgments=acknowledgments)
+                            probe=probe, acknowledgments=acknowledgments, protocol=protocol)
     for tokenizer in tokenizers.values():
         for messages in (row["assembled"]["messages"], add_latest_instruction(row["assembled"]["messages"])):
             if not exact_template(tokenizer, messages):

@@ -28,7 +28,7 @@ def example():
                                   "thinking_disabled": True, "votes_private": {"unique": vote}})
     kwargs = {"source_messages": [{"role": "system", "content": "Persona."},
                                   {"role": "user", "content": "Hello."},
-                                  {"role": "assistant", "content": "Greetings."}],
+                                  {"role": "assistant", "content": "Greetings, Jordan."}],
               "events": [event], "results": results, "probe": "Hello again?",
               "acknowledgments": [f"Acknowledgment {i}." for i in range(10)],
               "tokenizers": {"qwen": Tokenizer(), "gemma": Tokenizer()},
