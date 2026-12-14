@@ -1,0 +1,59 @@
+{
+ "groups": {
+  "R1:CICM-selected": {
+   "chained_pair": 31,
+   "invalid": 1,
+   "n": 57,
+   "pass": 30
+  },
+  "R1:none": {
+   "chained_pair": 31,
+   "invalid": 2,
+   "n": 57,
+   "pass": 17
+  },
+  "R1:v4-selected": {
+   "chained_pair": 31,
+   "invalid": 1,
+   "n": 57,
+   "pass": 28
+  },
+  "R4:CICM-selected": {
+   "chained_pair": 15,
+   "invalid": 0,
+   "n": 20,
+   "pass": 12
+  },
+  "R4:none": {
+   "chained_pair": 15,
+   "invalid": 0,
+   "n": 20,
+   "pass": 10
+  },
+  "R4:v4-selected": {
+   "chained_pair": 15,
+   "invalid": 0,
+   "n": 20,
+   "pass": 11
+  },
+  "R8:CICM-selected": {
+   "chained_pair": 12,
+   "invalid": 0,
+   "n": 14,
+   "pass": 8
+  },
+  "R8:none": {
+   "chained_pair": 12,
+   "invalid": 0,
+   "n": 14,
+   "pass": 8
+  },
+  "R8:v4-selected": {
+   "chained_pair": 12,
+   "invalid": 0,
+   "n": 14,
+   "pass": 8
+  }
+ },
+ "stage": "s3_selected_done"
+}

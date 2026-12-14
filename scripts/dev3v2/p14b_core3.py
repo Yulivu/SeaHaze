@@ -647,7 +647,7 @@ class Core3Backend:
         return Impl(model_path, model_family=model_family, calibration_dir=calibration_dir)
 
 
-def behavior(run, family, gpu, conditions, calibration=None):
+def behavior(run, family, gpu, conditions, calibration=None, shard_index=0, shard_count=1):
     from scripts.reset_dev3_given_backend import GivenBackend
 
     release = json.loads((run / "release_private.json").read_bytes())
@@ -669,6 +669,8 @@ def behavior(run, family, gpu, conditions, calibration=None):
         backend = Core3Backend(str(model), model_family=family, calibration_dir=cal)
         try:
             for number, item in enumerate(items, 1):
+                if shard_count > 1 and (number - 1) % shard_count != shard_index:
+                    continue
                 if conditions == ("old-zero-given",) and item["operation"] != "revoke":
                     continue
                 need = [c for c in conditions if not (out / f'{item["item_id"]}__{c}.json').exists()]
@@ -696,7 +698,8 @@ def behavior(run, family, gpu, conditions, calibration=None):
             backend.close()
     finally:
         guard.stop.set()
-    rows = [json.loads(p.read_bytes()) for p in sorted(out.glob("*.json"))]
+    rows = [json.loads(p.read_bytes()) for p in sorted(out.glob("*.json"))
+            if p.name != "summary.json"]
     summary = {}
     for row in rows:
         key = f'{row["condition"]}:R{row["r_count"]}:{row["operation"]}'
@@ -739,6 +742,8 @@ def main():
     beh.add_argument("--gpu", default="0")
     beh.add_argument("--conditions", default="none,replay-update,CICM-extended-given,v-steer-given-action,v4-given")
     beh.add_argument("--calibration", default=None)
+    beh.add_argument("--shard-index", type=int, default=0)
+    beh.add_argument("--shard-count", type=int, default=1)
 
     args = parser.parse_args()
     if args.cmd == "plan":
@@ -751,7 +756,8 @@ def main():
     elif args.cmd == "settle":
         settle(args.run, args.attempts, args.cap_per_cell)
     elif args.cmd == "behavior":
-        behavior(args.run, args.family, args.gpu, tuple(args.conditions.split(",")), args.calibration)
+        behavior(args.run, args.family, args.gpu, tuple(args.conditions.split(",")), args.calibration,
+                 args.shard_index, args.shard_count)
 
 
 if __name__ == "__main__":

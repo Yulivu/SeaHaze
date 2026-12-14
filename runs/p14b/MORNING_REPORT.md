@@ -12,7 +12,7 @@
 
 ## 1. core3 主表（五方法 × 两模型 × R=1/4/8 × 撤回/改口）
 
-状态：pilot 已通过；scale1 已按每格 70 计划、双判官 settle 接受 360 题（6 格各 60）。Qwen 主行为 360/360 已生成完毕；Qwen/Mistral 撤回 old-zero 回填均已完成。Mistral 主行为已在 GPU0 重新启动（原 Qwen 进程在汇总时读到 old-zero 产生的 summary.json 报 KeyError；脚本已修复并新进程加载修复版）。GPU1 正在跑 §3 链式位置。
+状态：pilot 已通过；scale1 已按每格 70 计划、双判官 settle 接受 360 题（6 格各 60）。Qwen 主行为 360/360 已生成完毕；Qwen/Mistral 撤回 old-zero 回填均已完成。GPU1 空闲后已并入 core3：Mistral 主行为按奇偶分片在 GPU0/GPU1 并行（一卡一模型），19:43 时已完成 93/360 行，剩余自动续跑。
 
 | 方法 | 模型 | R | 撤回 对/总 | 改口 对/总 | 备注 |
 |---|---|---|---|---|---|
@@ -69,7 +69,8 @@
 - 44 条重发改文题（刷新分数）：整段历史全对且零错链 23/44；改口轮连对 34/44（revise 14/16，revoke 20/28）。
 - 其余 129 条（v1 已存分数，CPU 补算完成）：整段全对且零错链 32/129；改口轮连对 41/129；错链 setting 1 / chat 3 / update 12。
 - 全部 173 条改文题合计：整段全对且零错链 55/173；改口轮连对 75/173；错链 setting 2 / chat 3 / update 26。
-- 链预测落盘：`runs/p14b/s3/predictions.json`（65 条有单一预测 pair）；下一步用链式位置跑 dev3 改口题 none/CICM/our。
+- 链预测落盘：`runs/p14b/s3/predictions.json`（65 条有单一预测 pair）。
+- dev3 改口题（91 条 revise，Qwen）按链式位置（最高置信预测 pair，无链接回退 none）完成：none 35/91、v4-selected 47/91、CICM-selected 50/91（R=1：17/28/30；R=4：10/11/12；R=8：8/8/8；58 条有链式 pair）。表见 `runs/p14b/s3/selected.md`。
 
 ## 4. 跳过与报错
 
