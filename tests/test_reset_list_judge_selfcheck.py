@@ -42,17 +42,18 @@ def test_fixture_is_blind_and_complete():
     assert summarize(rows, {})["groups"]["all"]["missing"] == 46
 
 
-def test_diagnostic_keeps_same_cases_but_cannot_unlock_reissue(tmp_path):
+@pytest.mark.parametrize("version", ["v2", "v3"])
+def test_diagnostic_keeps_same_cases_but_cannot_unlock_reissue(tmp_path, version):
     from scripts.reset_dev3_reissue_run import checked_selfchecks
 
-    original, diagnostic = fixture_jobs(), fixture_jobs(diagnostic_v2=True)
+    original, diagnostic = fixture_jobs(), fixture_jobs(**{f"diagnostic_{version}": True})
     for previous, current in zip(original, diagnostic, strict=True):
         assert previous["prompt"] != current["prompt"]
         assert {**current, "prompt": previous["prompt"]} == previous
     thresholds = tmp_path / "thresholds.json"
     thresholds.write_text('{"nonzero":18,"zero":24}')
     root = tmp_path / "qwen"
-    identity = {"stage": "list_judge_diagnostic_v2", "family": "qwen", "jobs_sha256": digest(diagnostic)}
+    identity = {"stage": f"list_judge_diagnostic_{version}", "family": "qwen", "jobs_sha256": digest(diagnostic)}
     with Checkpoints(root, identity, [row["id"] for row in diagnostic]):
         pass
     with pytest.raises(ValueError, match="selfcheck model"):
