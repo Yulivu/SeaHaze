@@ -55,14 +55,18 @@ CONDITION = {"none": "none", "replay": "replay-update", "CICM": "CICM-extended-g
              "ours": "v4-given"}
 
 
-def get_row(rows, family, item_id, method):
+def get_row(rows, family, item_id, method, rescue=None):
     if method == "vsteer":
         data = rows[family]
         for name in ("v-steer-given-action", "v-steer-given-whole"):
             if (item_id, name) in data:
                 return data[(item_id, name)]
         return None
-    return rows[family].get((item_id, CONDITION[method]))
+    reply = rows[family].get((item_id, CONDITION[method]))
+    if reply is None and method == "replay" and rescue:
+        row = rescue.get(f"{item_id}::replay")
+        reply = row.get("reply") if row else None
+    return reply
 
 
 def tertiles(values):
@@ -89,11 +93,18 @@ def main():
     ap.add_argument("--release", type=Path, required=True)
     ap.add_argument("--extract", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--rescue", type=Path, default=None)
     args = ap.parse_args()
     release = json.loads(args.release.read_bytes())
     items = [i for i in release["items"] if i["operation"] == "revoke"]
     items.sort(key=lambda i: i["item_id"])
     rows = load_rows(args.extract)
+    rescue = {}
+    if args.rescue:
+        for family in FAMILIES:
+            path = args.rescue / f"rows_{family}.json"
+            if path.exists():
+                rescue[family] = json.loads(path.read_bytes())
 
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(QWEN, local_files_only=True)
@@ -116,14 +127,15 @@ def main():
              f"分档用三分位（切点 ≤{tok_cuts[0]} / {tok_cuts[0]+1}–{tok_cuts[1]} / >{tok_cuts[1]}）。",
              f"撤回后隔的轮数=撤回消息与原问题之间的 assistant 轮数；切点 ≤{gap_cuts[0]} / "
              f"{gap_cuts[0]+1}–{gap_cuts[1]} / >{gap_cuts[1]}。",
-             "结果来自已保存的 P13 given-position 行（dev3 原文本；Mistral 无已保存 replay 行，"
-             "标为待补）。照旧率=回复仍命中旧值（old_match）；另一张表为门控通过率（revoke 正确=未命中旧值且有效）。", ""]
+             "结果来自已保存的 P13 given-position 行（dev3 原文本）；Mistral replay 若已有额外第1项补充行则"
+             "标注为补充（v2 文本），否则标为待补。照旧率=回复仍命中旧值（old_match）；另一张表为门控通过率（revoke 正确=未命中旧值且有效）。", ""]
     for family in FAMILIES:
         fam = {"buckets": {}, "overall": {}}
         for method, _label in METHODS:
             agg = defaultdict(lambda: {"n": 0, "old": 0, "pass": 0, "invalid": 0})
             for item in items:
-                reply = get_row(rows, family, item["item_id"], method)
+                reply = get_row(rows, family, item["item_id"], method,
+                                rescue.get(family))
                 if reply is None:
                     continue
                 s = score_reply(reply, setting_spec_from_dict(item["setting"]))

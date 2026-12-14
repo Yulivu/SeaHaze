@@ -67,7 +67,7 @@ def run_local(args, items, rows):
         model = GEMMA
         template_kwargs = {"enable_thinking": False}
     else:
-        model = Path(GPT_OSS.read_text()).strip()
+        model = GPT_OSS.read_text().strip()
         template_kwargs = {}
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(model, local_files_only=True)
@@ -103,17 +103,18 @@ def run_api(args, items, rows):
     config = ProviderConfig.from_cc_switch(model=args.api_model,
                                            provider_name=args.provider)
     provider = OpenAICompatibleProvider(config)
-    pending = [i for i in items if i["item_id"] not in rows]
+    pending = [i for i in items
+               if i["item_id"] not in rows or "error" in rows.get(i["item_id"], {})]
 
     def one(item):
         messages = messages_for(item, args.condition)
         last = None
-        for attempt in range(4):
+        for attempt in range(6):
             try:
                 return item, provider.complete(messages, max_new_tokens=args.max_new_tokens), None
             except Exception as error:  # network / rate limits
                 last = error
-                time.sleep(2 + 3 * attempt)
+                time.sleep(5 * (attempt + 1) if "429" in str(error) else 2 + 3 * attempt)
         return item, None, f"{type(last).__name__}: {str(last)[:120]}"
 
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
