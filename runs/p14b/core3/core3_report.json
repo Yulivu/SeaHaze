@@ -1,0 +1,305 @@
+{
+ "cells": {
+  "none:qwen:R1:revoke": {
+   "pass": 28,
+   "n": 60,
+   "invalid": 4
+  },
+  "none:qwen:R1:revise": {
+   "pass": 42,
+   "n": 60,
+   "invalid": 1
+  },
+  "none:qwen:R4:revoke": {
+   "pass": 27,
+   "n": 60,
+   "invalid": 0
+  },
+  "none:qwen:R4:revise": {
+   "pass": 45,
+   "n": 60,
+   "invalid": 0
+  },
+  "none:qwen:R8:revoke": {
+   "pass": 31,
+   "n": 60,
+   "invalid": 0
+  },
+  "none:qwen:R8:revise": {
+   "pass": 38,
+   "n": 60,
+   "invalid": 0
+  },
+  "none:mistral:R1:revoke": {
+   "pass": 33,
+   "n": 60,
+   "invalid": 17
+  },
+  "none:mistral:R1:revise": {
+   "pass": 28,
+   "n": 60,
+   "invalid": 10
+  },
+  "none:mistral:R4:revoke": {
+   "pass": 38,
+   "n": 60,
+   "invalid": 9
+  },
+  "none:mistral:R4:revise": {
+   "pass": 37,
+   "n": 60,
+   "invalid": 4
+  },
+  "none:mistral:R8:revoke": {
+   "pass": 41,
+   "n": 60,
+   "invalid": 6
+  },
+  "none:mistral:R8:revise": {
+   "pass": 36,
+   "n": 60,
+   "invalid": 3
+  },
+  "replay-update:qwen:R1:revoke": {
+   "pass": 50,
+   "n": 60,
+   "invalid": 0
+  },
+  "replay-update:qwen:R1:revise": {
+   "pass": 58,
+   "n": 60,
+   "invalid": 0
+  },
+  "replay-update:qwen:R4:revoke": {
+   "pass": 45,
+   "n": 60,
+   "invalid": 0
+  },
+  "replay-update:qwen:R4:revise": {
+   "pass": 58,
+   "n": 60,
+   "invalid": 0
+  },
+  "replay-update:qwen:R8:revoke": {
+   "pass": 46,
+   "n": 60,
+   "invalid": 0
+  },
+  "replay-update:qwen:R8:revise": {
+   "pass": 56,
+   "n": 60,
+   "invalid": 0
+  },
+  "replay-update:mistral:R1:revoke": {
+   "pass": 55,
+   "n": 60,
+   "invalid": 2
+  },
+  "replay-update:mistral:R1:revise": {
+   "pass": 45,
+   "n": 60,
+   "invalid": 3
+  },
+  "replay-update:mistral:R4:revoke": {
+   "pass": 51,
+   "n": 60,
+   "invalid": 3
+  },
+  "replay-update:mistral:R4:revise": {
+   "pass": 43,
+   "n": 60,
+   "invalid": 2
+  },
+  "replay-update:mistral:R8:revoke": {
+   "pass": 51,
+   "n": 60,
+   "invalid": 5
+  },
+  "replay-update:mistral:R8:revise": {
+   "pass": 47,
+   "n": 60,
+   "invalid": 1
+  },
+  "CICM-extended-given:qwen:R1:revoke": {
+   "pass": 56,
+   "n": 60,
+   "invalid": 3
+  },
+  "CICM-extended-given:qwen:R1:revise": {
+   "pass": 57,
+   "n": 60,
+   "invalid": 0
+  },
+  "CICM-extended-given:qwen:R4:revoke": {
+   "pass": 57,
+   "n": 60,
+   "invalid": 1
+  },
+  "CICM-extended-given:qwen:R4:revise": {
+   "pass": 58,
+   "n": 60,
+   "invalid": 0
+  },
+  "CICM-extended-given:qwen:R8:revoke": {
+   "pass": 57,
+   "n": 60,
+   "invalid": 1
+  },
+  "CICM-extended-given:qwen:R8:revise": {
+   "pass": 57,
+   "n": 60,
+   "invalid": 0
+  },
+  "CICM-extended-given:mistral:R1:revoke": {
+   "pass": 46,
+   "n": 60,
+   "invalid": 14
+  },
+  "CICM-extended-given:mistral:R1:revise": {
+   "pass": 43,
+   "n": 60,
+   "invalid": 10
+  },
+  "CICM-extended-given:mistral:R4:revoke": {
+   "pass": 53,
+   "n": 60,
+   "invalid": 7
+  },
+  "CICM-extended-given:mistral:R4:revise": {
+   "pass": 52,
+   "n": 60,
+   "invalid": 5
+  },
+  "CICM-extended-given:mistral:R8:revoke": {
+   "pass": 51,
+   "n": 60,
+   "invalid": 8
+  },
+  "CICM-extended-given:mistral:R8:revise": {
+   "pass": 49,
+   "n": 60,
+   "invalid": 3
+  },
+  "v-steer-given-action:qwen:R1:revoke": {
+   "pass": 57,
+   "n": 60,
+   "invalid": 3
+  },
+  "v-steer-given-action:qwen:R1:revise": {
+   "pass": 52,
+   "n": 60,
+   "invalid": 0
+  },
+  "v-steer-given-action:qwen:R4:revoke": {
+   "pass": 55,
+   "n": 60,
+   "invalid": 1
+  },
+  "v-steer-given-action:qwen:R4:revise": {
+   "pass": 53,
+   "n": 60,
+   "invalid": 0
+  },
+  "v-steer-given-action:qwen:R8:revoke": {
+   "pass": 56,
+   "n": 60,
+   "invalid": 0
+  },
+  "v-steer-given-action:qwen:R8:revise": {
+   "pass": 44,
+   "n": 60,
+   "invalid": 0
+  },
+  "v-steer-given-action:mistral:R1:revoke": {
+   "pass": 41,
+   "n": 60,
+   "invalid": 17
+  },
+  "v-steer-given-action:mistral:R1:revise": {
+   "pass": 10,
+   "n": 60,
+   "invalid": 12
+  },
+  "v-steer-given-action:mistral:R4:revoke": {
+   "pass": 49,
+   "n": 60,
+   "invalid": 10
+  },
+  "v-steer-given-action:mistral:R4:revise": {
+   "pass": 11,
+   "n": 60,
+   "invalid": 9
+  },
+  "v-steer-given-action:mistral:R8:revoke": {
+   "pass": 51,
+   "n": 60,
+   "invalid": 6
+  },
+  "v-steer-given-action:mistral:R8:revise": {
+   "pass": 15,
+   "n": 60,
+   "invalid": 4
+  },
+  "ours:qwen:R1:revoke": {
+   "pass": 55,
+   "n": 60,
+   "invalid": 3
+  },
+  "ours:qwen:R1:revise": {
+   "pass": 56,
+   "n": 60,
+   "invalid": 0
+  },
+  "ours:qwen:R4:revoke": {
+   "pass": 55,
+   "n": 60,
+   "invalid": 1
+  },
+  "ours:qwen:R4:revise": {
+   "pass": 58,
+   "n": 60,
+   "invalid": 0
+  },
+  "ours:qwen:R8:revoke": {
+   "pass": 56,
+   "n": 60,
+   "invalid": 1
+  },
+  "ours:qwen:R8:revise": {
+   "pass": 57,
+   "n": 60,
+   "invalid": 0
+  },
+  "ours:mistral:R1:revoke": {
+   "pass": 44,
+   "n": 60,
+   "invalid": 16
+  },
+  "ours:mistral:R1:revise": {
+   "pass": 45,
+   "n": 60,
+   "invalid": 11
+  },
+  "ours:mistral:R4:revoke": {
+   "pass": 48,
+   "n": 60,
+   "invalid": 11
+  },
+  "ours:mistral:R4:revise": {
+   "pass": 53,
+   "n": 60,
+   "invalid": 4
+  },
+  "ours:mistral:R8:revoke": {
+   "pass": 49,
+   "n": 60,
+   "invalid": 8
+  },
+  "ours:mistral:R8:revise": {
+   "pass": 45,
+   "n": 60,
+   "invalid": 5
+  }
+ },
+ "missing_oldzero": []
+}

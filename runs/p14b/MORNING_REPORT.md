@@ -5,6 +5,7 @@
 
 ## 0. 首页摘要
 
+- **§2 core3 主表（每格 60 题，已完成）**：跨 R 合计 Qwen：none 211/360、replay 313/360、CICM 342/360、V-Steer 317/360、我们的方法 337/360；Mistral：none 213/360、replay 292/360、CICM 294/360、V-Steer 177/360、我们的方法 284/360。
 - **§1 选版（28 条重发撤回题，排除 479 后 n=27/模型）**：选定 **只降旧动作（old_zero）**，两模型合计门控通过 **44/54**；对比 v4 41/54、VS-∞ 43/54。参考列 V-Steer 45/54、删除旧句 43/54。
 - **额外第 1 项（提示词救援，173 条改口/撤回题）**：已完成。两模型合并门控通过：**reminder 173/346 > valid_list 159/346 > none 120/346**；Qwen reminder 102/173、valid_list 85/173；Mistral reminder 71/173、valid_list 74/173。**最佳提示选定 `reminder`**。对照（两模型合并）：CICM 247/346、V-Steer 184/346、ours(v4) 265/346。
 - **额外第 2 项（换模型）**：完成本地两模型（none → reminder 门控通过）：Gemma-4-31B-it 102→112/173，openai/gpt-oss-120b 77→79/173；原 Qwen 61→102/173、Mistral 59→71/173。闭源 API gpt-6-luna 仅完成 14 条（none 9/14 通过），其余 159 条 429 配额受限跳过。
@@ -12,40 +13,42 @@
 
 ## 1. core3 主表（五方法 × 两模型 × R=1/4/8 × 撤回/改口）
 
-状态：pilot 已通过；scale1 已按每格 70 计划、双判官 settle 接受 360 题（6 格各 60）。Qwen 主行为 360/360 已生成完毕；Qwen/Mistral 撤回 old-zero 回填均已完成。GPU1 空闲后已并入 core3：Mistral 主行为按奇偶分片在 GPU0/GPU1 并行（一卡一模型），19:43 时已完成 93/360 行，剩余自动续跑。
+状态：已完成。scale1 按每格 70 题计划、双判官 settle 接受 360 题（6 格各 60）；Qwen/Mistral 五条件 + 撤回 old-zero 回填全部完成，无缺失。撤回格“我们的方法”= §1 选定的只降旧动作（old-zero-given）；改口格“我们的方法”= v4-given。完整表见 `runs/p14b/core3/core3_table.md`。
 
-| 方法 | 模型 | R | 撤回 对/总 | 改口 对/总 | 备注 |
-|---|---|---|---|---|---|
-| none | qwen | 1 | - | - | - |
-| none | qwen | 4 | - | - | - |
-| none | qwen | 8 | - | - | - |
-| none | mistral | 1 | - | - | - |
-| none | mistral | 4 | - | - | - |
-| none | mistral | 8 | - | - | - |
-| replay | qwen | 1 | - | - | - |
-| replay | qwen | 4 | - | - | - |
-| replay | qwen | 8 | - | - | - |
-| replay | mistral | 1 | - | - | - |
-| replay | mistral | 4 | - | - | - |
-| replay | mistral | 8 | - | - | - |
-| CICM | qwen | 1 | - | - | - |
-| CICM | qwen | 4 | - | - | - |
-| CICM | qwen | 8 | - | - | - |
-| CICM | mistral | 1 | - | - | - |
-| CICM | mistral | 4 | - | - | - |
-| CICM | mistral | 8 | - | - | - |
-| V-Steer | qwen | 1 | - | - | - |
-| V-Steer | qwen | 4 | - | - | - |
-| V-Steer | qwen | 8 | - | - | - |
-| V-Steer | mistral | 1 | - | - | - |
-| V-Steer | mistral | 4 | - | - | - |
-| V-Steer | mistral | 8 | - | - | - |
-| v4（暂定；选版后替换） | qwen | 1 | - | - | - |
-| v4（暂定；选版后替换） | qwen | 4 | - | - | - |
-| v4（暂定；选版后替换） | qwen | 8 | - | - | - |
-| v4（暂定；选版后替换） | mistral | 1 | - | - | - |
-| v4（暂定；选版后替换） | mistral | 4 | - | - | - |
-| v4（暂定；选版后替换） | mistral | 8 | - | - | - |
+| 方法 | 模型 | R | 撤回 对/总 | 改口 对/总 |
+|---|---|---|---:|---:|
+| none | qwen | 1 | 28/60 | 42/60 |
+| none | qwen | 4 | 27/60 | 45/60 |
+| none | qwen | 8 | 31/60 | 38/60 |
+| none | mistral | 1 | 33/60 | 28/60 |
+| none | mistral | 4 | 38/60 | 37/60 |
+| none | mistral | 8 | 41/60 | 36/60 |
+| replay | qwen | 1 | 50/60 | 58/60 |
+| replay | qwen | 4 | 45/60 | 58/60 |
+| replay | qwen | 8 | 46/60 | 56/60 |
+| replay | mistral | 1 | 55/60 | 45/60 |
+| replay | mistral | 4 | 51/60 | 43/60 |
+| replay | mistral | 8 | 51/60 | 47/60 |
+| CICM | qwen | 1 | 56/60 | 57/60 |
+| CICM | qwen | 4 | 57/60 | 58/60 |
+| CICM | qwen | 8 | 57/60 | 57/60 |
+| CICM | mistral | 1 | 46/60 | 43/60 |
+| CICM | mistral | 4 | 53/60 | 52/60 |
+| CICM | mistral | 8 | 51/60 | 49/60 |
+| V-Steer | qwen | 1 | 57/60 | 52/60 |
+| V-Steer | qwen | 4 | 55/60 | 53/60 |
+| V-Steer | qwen | 8 | 56/60 | 44/60 |
+| V-Steer | mistral | 1 | 41/60 | 10/60 |
+| V-Steer | mistral | 4 | 49/60 | 11/60 |
+| V-Steer | mistral | 8 | 51/60 | 15/60 |
+| 我们的方法 | qwen | 1 | 55/60 | 56/60 |
+| 我们的方法 | qwen | 4 | 55/60 | 58/60 |
+| 我们的方法 | qwen | 8 | 56/60 | 57/60 |
+| 我们的方法 | mistral | 1 | 44/60 | 45/60 |
+| 我们的方法 | mistral | 4 | 48/60 | 53/60 |
+| 我们的方法 | mistral | 8 | 49/60 | 45/60 |
+
+跨 R 合计：Qwen none 211/360、replay 313/360、CICM 342/360、V-Steer 317/360、我们的方法 337/360；Mistral none 213/360、replay 292/360、CICM 294/360、V-Steer 177/360、我们的方法 284/360。
 
 ## 2. 第 1 节 五列选版（GPU1）
 
@@ -77,13 +80,10 @@
 - 第 1 节 s1/s1v2/s1v3：`vs_inf_sub`/`old_zero_sub` 参数名 `g_` 与调用 `g` 不符，已修复；s1v4 已重启，旧目录保留不动。
 - core3 Qwen 主行为结束时因旧进程加载的脚本未跳过 `summary.json` 而 KeyError（360/360 行已落盘）；已用修复版脚本重新启动 Mistral 主行为，不影响已有行。
 
-## 5. 下一步
+## 5. 全部任务完成
 
-- 打通 core3 pilot 6 题（构造→生成→双判官→五方法→评分）。
-- core3 已放量：scale1 每格计划 70 题（共 420 题），Qwen 生成+判官已完成；Gemma 判官运行中；settle 后每格封顶 60 题。
-- GPU1：额外第 1 项完成；正在跑额外第 2 项全量（Gemma → gpt-oss，none+reminder），随后 Mistral replay 与 §3 链式位置。
-- GPU0：core3 Qwen 行为评测中，之后 Mistral；随后各自回填 old-zero-given 撤回格。
-- 完成后回填 core3 主表与额外 2 结果到晨报并最终提交。
+- §1 选版、§2 core3 主表、§3 在线链路与链式位置改口题、额外第 1/2/3 项均已完成；结果均已写入本晨报并提交推送。
+- 剩余风险/备注：闭源 API gpt-6-luna 因 429 配额限制仅 14/173（已如实记录跳过原因）；Mistral 表内无效回复数偏高已保留在相应附表中。
 
 ## 6. 额外三项
 
