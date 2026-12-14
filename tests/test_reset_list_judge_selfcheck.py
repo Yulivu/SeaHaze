@@ -42,6 +42,23 @@ def test_fixture_is_blind_and_complete():
     assert summarize(rows, {})["groups"]["all"]["missing"] == 46
 
 
+def test_diagnostic_keeps_same_cases_but_cannot_unlock_reissue(tmp_path):
+    from scripts.reset_dev3_reissue_run import checked_selfchecks
+
+    original, diagnostic = fixture_jobs(), fixture_jobs(diagnostic_v2=True)
+    for previous, current in zip(original, diagnostic, strict=True):
+        assert previous["prompt"] != current["prompt"]
+        assert {**current, "prompt": previous["prompt"]} == previous
+    thresholds = tmp_path / "thresholds.json"
+    thresholds.write_text('{"nonzero":18,"zero":24}')
+    root = tmp_path / "qwen"
+    identity = {"stage": "list_judge_diagnostic_v2", "family": "qwen", "jobs_sha256": digest(diagnostic)}
+    with Checkpoints(root, identity, [row["id"] for row in diagnostic]):
+        pass
+    with pytest.raises(ValueError, match="selfcheck model"):
+        checked_selfchecks({"qwen": root}, {}, thresholds)
+
+
 def test_interrupted_batch_resume_and_identity(tmp_path):
     rows = fixture_jobs()
     seen = []

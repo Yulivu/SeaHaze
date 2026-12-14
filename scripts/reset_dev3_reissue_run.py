@@ -47,7 +47,9 @@ def checked_selfchecks(paths, identities, threshold_path):
         root = paths[family]
         manifest = json.loads((root / "manifest.json").read_bytes())
         identity = manifest["identity"]
-        if (identity.get("family") != family or identity.get("revision_claimed") != identities[family]["revision"]
+        if (identity.get("stage") != "list_judge_selfcheck"
+                or identity.get("family") != family
+                or identity.get("revision_claimed") != identities[family]["revision"]
                 or identity.get("model_files") != identities[family]["files"]
                 or identity.get("fixture_sha256") != file_hash(FIXTURE)
                 or identity.get("jobs_sha256") != digest(rows)
