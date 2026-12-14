@@ -82,6 +82,10 @@ def historical_context(item, records):
         raise ValueError("focus rule is not active at update")
     ids = list(active)
     event = replace(by_id[focus], update_text="")
+    # The legacy pilot sampled a value pair for every operation. Validate both
+    # against the archive above, then omit the unused alternative on revocation.
+    if event.operation == Operation.REVOKE:
+        event = replace(event, new_value=None)
     return event, {"rule_ids": ids, "rules": [active[key]["text"] for key in ids],
                    "changed": [i for i, key in enumerate(ids) if active[key]["changed"]],
                    "k": ids.index(focus) + 1}

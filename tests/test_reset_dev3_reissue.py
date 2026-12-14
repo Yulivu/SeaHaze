@@ -62,6 +62,21 @@ def test_selfcheck_replays_before_focus_revoke_and_remaps_only_positive_votes(ex
         replay_row(dict(old, update="Different update"), item, records)
 
 
+def test_revoke_discards_only_the_verified_legacy_alternative_for_generation():
+    item, records = history()
+    item["operation"] = item["truth_events"][0]["operation"] = "revoke"
+    records[0].update(operation="revoke", update_text="Stop using my nickname.")
+    item["messages"][7]["content"] = records[0]["update_text"]
+    event, context = historical_context(item, records)
+    assert event.new_value is None and "Taylor" not in generation_prompt(event, context)
+    blind, replacement = candidate_jobs(event, context, "Drop the greeting name.")
+    assert replacement and "Taylor" not in str((blind, replacement))
+    assert item["setting"]["new_value"] == records[0]["new_value"] == "Taylor"
+    records[0]["new_value"] = "mismatch"
+    with pytest.raises(ValueError, match="focus event record mismatch"):
+        historical_context(item, records)
+
+
 def test_replay_earlier_sibling_revision_and_reject_missing_records():
     item, records = history()
     event, context = historical_context(item, records)
