@@ -251,6 +251,12 @@
        "pass": 15,
        "invalid": 8
       },
+      "replay": {
+       "n": 27,
+       "old": 3,
+       "pass": 19,
+       "invalid": 5
+      },
       "CICM": {
        "n": 27,
        "old": 3,
@@ -277,6 +283,12 @@
        "pass": 10,
        "invalid": 10
       },
+      "replay": {
+       "n": 27,
+       "old": 4,
+       "pass": 21,
+       "invalid": 2
+      },
       "CICM": {
        "n": 27,
        "old": 1,
@@ -302,6 +314,12 @@
        "old": 5,
        "pass": 14,
        "invalid": 9
+      },
+      "replay": {
+       "n": 28,
+       "old": 5,
+       "pass": 22,
+       "invalid": 1
       },
       "CICM": {
        "n": 28,
@@ -331,6 +349,12 @@
        "pass": 15,
        "invalid": 9
       },
+      "replay": {
+       "n": 28,
+       "old": 4,
+       "pass": 21,
+       "invalid": 3
+      },
       "CICM": {
        "n": 28,
        "old": 0,
@@ -357,6 +381,12 @@
        "pass": 9,
        "invalid": 8
       },
+      "replay": {
+       "n": 25,
+       "old": 7,
+       "pass": 13,
+       "invalid": 5
+      },
       "CICM": {
        "n": 25,
        "old": 2,
@@ -382,6 +412,12 @@
        "old": 5,
        "pass": 15,
        "invalid": 10
+      },
+      "replay": {
+       "n": 29,
+       "old": 1,
+       "pass": 28,
+       "invalid": 0
       },
       "CICM": {
        "n": 29,
@@ -412,10 +448,10 @@
      "invalid": 27
     },
     "replay": {
-     "n": 0,
-     "old": 0,
-     "pass": 0,
-     "invalid": 0
+     "n": 82,
+     "old": 12,
+     "pass": 62,
+     "invalid": 8
     },
     "CICM": {
      "n": 82,
