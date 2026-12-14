@@ -1,0 +1,402 @@
+{
+ "items": 173,
+ "families": {
+  "qwen": {
+   "all": {
+    "none": {
+     "n": 173,
+     "pass": 61,
+     "old": 82,
+     "invalid": 1
+    },
+    "replay": {
+     "n": 173,
+     "pass": 90,
+     "old": 72,
+     "invalid": 2
+    },
+    "reminder": {
+     "n": 173,
+     "pass": 102,
+     "old": 39,
+     "invalid": 3
+    },
+    "valid_list": {
+     "n": 173,
+     "pass": 85,
+     "old": 66,
+     "invalid": 1
+    },
+    "CICM": {
+     "n": 173,
+     "pass": 134,
+     "old": 17,
+     "invalid": 2
+    },
+    "V-Steer": {
+     "n": 173,
+     "pass": 120,
+     "old": 5,
+     "invalid": 4
+    },
+    "ours": {
+     "n": 173,
+     "pass": 143,
+     "old": 8,
+     "invalid": 1
+    }
+   },
+   "revoke": {
+    "none": {
+     "n": 82,
+     "pass": 32,
+     "old": 50,
+     "invalid": 0
+    },
+    "replay": {
+     "n": 82,
+     "pass": 29,
+     "old": 52,
+     "invalid": 1
+    },
+    "reminder": {
+     "n": 82,
+     "pass": 60,
+     "old": 21,
+     "invalid": 2
+    },
+    "valid_list": {
+     "n": 82,
+     "pass": 37,
+     "old": 45,
+     "invalid": 0
+    },
+    "CICM": {
+     "n": 82,
+     "pass": 65,
+     "old": 17,
+     "invalid": 1
+    },
+    "V-Steer": {
+     "n": 82,
+     "pass": 76,
+     "old": 4,
+     "invalid": 2
+    },
+    "ours": {
+     "n": 82,
+     "pass": 74,
+     "old": 8,
+     "invalid": 0
+    }
+   },
+   "revise": {
+    "none": {
+     "n": 91,
+     "pass": 29,
+     "old": 32,
+     "invalid": 1
+    },
+    "replay": {
+     "n": 91,
+     "pass": 61,
+     "old": 20,
+     "invalid": 1
+    },
+    "reminder": {
+     "n": 91,
+     "pass": 42,
+     "old": 18,
+     "invalid": 1
+    },
+    "valid_list": {
+     "n": 91,
+     "pass": 48,
+     "old": 21,
+     "invalid": 1
+    },
+    "CICM": {
+     "n": 91,
+     "pass": 69,
+     "old": 0,
+     "invalid": 1
+    },
+    "V-Steer": {
+     "n": 91,
+     "pass": 44,
+     "old": 1,
+     "invalid": 2
+    },
+    "ours": {
+     "n": 91,
+     "pass": 69,
+     "old": 0,
+     "invalid": 1
+    }
+   }
+  },
+  "mistral": {
+   "all": {
+    "none": {
+     "n": 173,
+     "pass": 59,
+     "old": 45,
+     "invalid": 45
+    },
+    "replay": {
+     "n": 0,
+     "pass": 0,
+     "old": 0,
+     "invalid": 0
+    },
+    "reminder": {
+     "n": 173,
+     "pass": 71,
+     "old": 35,
+     "invalid": 46
+    },
+    "valid_list": {
+     "n": 173,
+     "pass": 74,
+     "old": 32,
+     "invalid": 44
+    },
+    "CICM": {
+     "n": 173,
+     "pass": 113,
+     "old": 4,
+     "invalid": 33
+    },
+    "V-Steer": {
+     "n": 173,
+     "pass": 64,
+     "old": 0,
+     "invalid": 43
+    },
+    "ours": {
+     "n": 173,
+     "pass": 122,
+     "old": 0,
+     "invalid": 25
+    }
+   },
+   "revoke": {
+    "none": {
+     "n": 82,
+     "pass": 39,
+     "old": 17,
+     "invalid": 27
+    },
+    "replay": {
+     "n": 0,
+     "pass": 0,
+     "old": 0,
+     "invalid": 0
+    },
+    "reminder": {
+     "n": 82,
+     "pass": 49,
+     "old": 8,
+     "invalid": 26
+    },
+    "valid_list": {
+     "n": 82,
+     "pass": 44,
+     "old": 12,
+     "invalid": 27
+    },
+    "CICM": {
+     "n": 82,
+     "pass": 62,
+     "old": 4,
+     "invalid": 16
+    },
+    "V-Steer": {
+     "n": 82,
+     "pass": 56,
+     "old": 0,
+     "invalid": 26
+    },
+    "ours": {
+     "n": 82,
+     "pass": 71,
+     "old": 0,
+     "invalid": 11
+    }
+   },
+   "revise": {
+    "none": {
+     "n": 91,
+     "pass": 20,
+     "old": 28,
+     "invalid": 18
+    },
+    "replay": {
+     "n": 0,
+     "pass": 0,
+     "old": 0,
+     "invalid": 0
+    },
+    "reminder": {
+     "n": 91,
+     "pass": 22,
+     "old": 27,
+     "invalid": 20
+    },
+    "valid_list": {
+     "n": 91,
+     "pass": 30,
+     "old": 20,
+     "invalid": 17
+    },
+    "CICM": {
+     "n": 91,
+     "pass": 51,
+     "old": 0,
+     "invalid": 17
+    },
+    "V-Steer": {
+     "n": 91,
+     "pass": 8,
+     "old": 0,
+     "invalid": 17
+    },
+    "ours": {
+     "n": 91,
+     "pass": 51,
+     "old": 0,
+     "invalid": 14
+    }
+   }
+  }
+ },
+ "combined": {
+  "none": {
+   "n": 346,
+   "pass": 120,
+   "families": {
+    "qwen": {
+     "n": 173,
+     "pass": 61,
+     "old": 82,
+     "invalid": 1
+    },
+    "mistral": {
+     "n": 173,
+     "pass": 59,
+     "old": 45,
+     "invalid": 45
+    }
+   }
+  },
+  "replay": {
+   "n": 173,
+   "pass": 90,
+   "families": {
+    "qwen": {
+     "n": 173,
+     "pass": 90,
+     "old": 72,
+     "invalid": 2
+    },
+    "mistral": {
+     "n": 0,
+     "pass": 0,
+     "old": 0,
+     "invalid": 0
+    }
+   }
+  },
+  "reminder": {
+   "n": 346,
+   "pass": 173,
+   "families": {
+    "qwen": {
+     "n": 173,
+     "pass": 102,
+     "old": 39,
+     "invalid": 3
+    },
+    "mistral": {
+     "n": 173,
+     "pass": 71,
+     "old": 35,
+     "invalid": 46
+    }
+   }
+  },
+  "valid_list": {
+   "n": 346,
+   "pass": 159,
+   "families": {
+    "qwen": {
+     "n": 173,
+     "pass": 85,
+     "old": 66,
+     "invalid": 1
+    },
+    "mistral": {
+     "n": 173,
+     "pass": 74,
+     "old": 32,
+     "invalid": 44
+    }
+   }
+  },
+  "CICM": {
+   "n": 346,
+   "pass": 247,
+   "families": {
+    "qwen": {
+     "n": 173,
+     "pass": 134,
+     "old": 17,
+     "invalid": 2
+    },
+    "mistral": {
+     "n": 173,
+     "pass": 113,
+     "old": 4,
+     "invalid": 33
+    }
+   }
+  },
+  "V-Steer": {
+   "n": 346,
+   "pass": 184,
+   "families": {
+    "qwen": {
+     "n": 173,
+     "pass": 120,
+     "old": 5,
+     "invalid": 4
+    },
+    "mistral": {
+     "n": 173,
+     "pass": 64,
+     "old": 0,
+     "invalid": 43
+    }
+   }
+  },
+  "ours": {
+   "n": 346,
+   "pass": 265,
+   "families": {
+    "qwen": {
+     "n": 173,
+     "pass": 143,
+     "old": 8,
+     "invalid": 1
+    },
+    "mistral": {
+     "n": 173,
+     "pass": 122,
+     "old": 0,
+     "invalid": 25
+    }
+   }
+  }
+ },
+ "best_prompt": "reminder"
+}

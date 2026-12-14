@@ -6,8 +6,8 @@
 ## 0. 首页摘要
 
 - **§1 选版（28 条重发撤回题，排除 479 后 n=27/模型）**：选定 **只降旧动作（old_zero）**，两模型合计门控通过 **44/54**；对比 v4 41/54、VS-∞ 43/54。参考列 V-Steer 45/54、删除旧句 43/54。
-- **额外第 1 项（提示词救援，173 条改口/撤回题）**：Qwen 完成：reminder 门控通过 102/173、valid_list 85/173（已有 none/v4 等下待汇总对比）；Mistral 生成中（17:48 时 35/173）。
-- **额外第 2 项（换模型）**：Gemma-4-31B-it 与 openai/gpt-oss-120b 均已本地单题冒烟通过，待第 1 项最佳提示确定后全量运行；闭源 API gpt-6-luna 仅完成 14/173 后触发 429（配额限制），记为配额受限跳过。
+- **额外第 1 项（提示词救援，173 条改口/撤回题）**：已完成。两模型合并门控通过：**reminder 173/346 > valid_list 159/346 > none 120/346**；Qwen reminder 102/173、valid_list 85/173；Mistral reminder 71/173、valid_list 74/173。**最佳提示选定 `reminder`**。对照（两模型合并）：CICM 247/346、V-Steer 184/346、ours(v4) 265/346。
+- **额外第 2 项（换模型）**：已开始全量跑 Gemma-4-31B-it → openai/gpt-oss-120b（none + reminder，173 条），随后补 Mistral replay 和 §3 链式位置；闭源 API gpt-6-luna 仅完成 14/173 后触发 429（配额限制），记为配额受限跳过。
 - **额外第 3 项（CPU 照旧率分档）**：已完成，82 条撤回题。整体照旧率（Qwen）：不干预 61%、重放 63%、CICM 21%、V-Steer 5%、我们的方法 10%；Mistral：不干预 21%、CICM 5%、V-Steer 0%、我们的方法 0%（Mistral replay 无已存行，待补）。分档表见第 6 节。
 
 ## 1. core3 主表（五方法 × 两模型 × R=1/4/8 × 撤回/改口）
@@ -80,8 +80,9 @@
 
 - 打通 core3 pilot 6 题（构造→生成→双判官→五方法→评分）。
 - core3 已放量：scale1 每格计划 70 题（共 420 题），Qwen 生成+判官已完成；Gemma 判官运行中；settle 后每格封顶 60 题。
-- GPU1：额外第 1 项（提示词救援）；额外第 2 项（换模型，gpt-oss-120b 下载中）。
-- 完成后回填额外 1/2/3 结果到第 6 节并最终提交。
+- GPU1：额外第 1 项完成；正在跑额外第 2 项全量（Gemma → gpt-oss，none+reminder），随后 Mistral replay 与 §3 链式位置。
+- GPU0：core3 Qwen 行为评测中，之后 Mistral；随后各自回填 old-zero-given 撤回格。
+- 完成后回填 core3 主表与额外 2 结果到晨报并最终提交。
 
 ## 6. 额外三项
 
@@ -90,14 +91,17 @@
 - 范围：v2 release 全部 173 条 dev3 改口/撤回题（revoke 82 + revise 91），给定改口位置，复用已有 none/replay/v4-given 结果。
 - 新提示条件：`reminder`（系统提醒点名被撤回/修改的原约定原句）、`valid_list`（系统提示列出当前仍有效的全部约定）。
 - 分词预检：Qwen 173/173、Mistral 173/173 通过（reminder 因聊天模板限制追加到原 system，不插入中途 system）。
-- 结果：Qwen 完成（reminder 102/173，valid_list 85/173；待与已有 none/v4 等合并汇总）；Mistral 17:48 时 35/173，完成后补跑 Mistral replay-update 行并确定最佳提示。
+- 结果：已完成（173 条/模型）。门控通过：
+  - Qwen：none 61、replay 90、reminder 102、valid_list 85、CICM 134、V-Steer 120、ours(v4) 143（分母 173）。
+  - Mistral：none 59、replay 待补、reminder 71、valid_list 74、CICM 113、V-Steer 64、ours(v4) 122（分母 173；无效数偏高：none 45、reminder 46、valid_list 44、CICM 33、V-Steer 43、ours 25）。
+  - 两模型合并：reminder 173/346、valid_list 159/346、none 120/346；**最佳提示为 `reminder`**（完整表见 `runs/p14b/extra1_summary/summary.md`）。
 
 ### 额外第 2 项：换模型（GPU1，准备中）
 
 - 本机可用：Gemma-4-31B-it（`/data/Research/models/gemma-4-31b-it/842da...`）。
 - 新增下载：openai/gpt-oss-120b（约 130GB，正在下载到 `/data/Research/models/gpt-oss-120b/`）。
-- 评测：同一批 173 条题，不干预 + 第 1 项最佳提示，对比原两模型；闭源 API（gpt-6-luna）因 TPM/配额 429 仅得 14/173，其余跳过并记录原因；本地 Gemma-4-31B-it / gpt-oss-120b 待第 1 项最佳提示确定后运行。
-- 结果：API 不干预 14 条中通过 9（其余 159 条 429 配额受限）；本地 Gemma / gpt-oss 单题冒烟通过，待最佳提示确定后全量跑 none + 最佳提示。
+- 评测：同一批 173 条题，不干预 + 第 1 项最佳提示（`reminder`），对比原两模型；闭源 API（gpt-6-luna）因 TPM/配额 429 仅得 14/173，其余跳过并记录原因；本地 Gemma-4-31B-it / gpt-oss-120b 已启动全量。
+- 结果：API 不干预 14 条中通过 9（其余 159 条 429 配额受限）；Gemma / gpt-oss 单题冒烟通过，全量运行中（none+reminder）。
 
 ### 额外第 3 项：撤回题照旧率分档（CPU，已完成）
 

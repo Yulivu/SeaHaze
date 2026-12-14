@@ -60,7 +60,7 @@ def row_for(item, condition, reply, extra=None):
     return row
 
 
-def run_local(args, items, rows):
+def run_local(args, items, cond_rows):
     from seahaze.reset.runner import LocalRuntimeConfig, VLLMTextProvider
 
     if args.backend == "gemma":
@@ -68,7 +68,8 @@ def run_local(args, items, rows):
         template_kwargs = {"enable_thinking": False}
     else:
         model = GPT_OSS.read_text().strip()
-        template_kwargs = {}
+        template_kwargs = ({"reasoning_effort": args.gpt_oss_reasoning}
+                           if args.gpt_oss_reasoning else {})
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(model, local_files_only=True)
     try:
@@ -76,25 +77,32 @@ def run_local(args, items, rows):
                                 add_generation_prompt=True, **template_kwargs)
     except Exception:
         template_kwargs = {}
+    pending = {}
+    for condition in cond_rows:
+        rows = cond_rows[condition]
+        pending[condition] = [i for i in items if i["item_id"] not in rows]
+    if not any(pending.values()):
+        return
     provider = VLLMTextProvider(LocalRuntimeConfig(
         model_path=model, gpu_memory_utilization=args.utilization,
         max_num_seqs=args.max_num_seqs, max_model_len=args.max_model_len,
         chat_template_kwargs=template_kwargs or None))
-    pending = [i for i in items if i["item_id"] not in rows]
-    for start in range(0, len(pending), args.batch):
-        chunk = pending[start:start + args.batch]
-        jobs = [{"messages": messages_for(i, args.condition)} for i in chunk]
-        outs = provider.generate(jobs, max_new_tokens=args.max_new_tokens,
-                                 seed=20261212, temperature=0)
-        for item, out in zip(chunk, outs, strict=True):
-            rows[item["item_id"]] = row_for(item, args.condition, out.text,
-                                            {"output_tokens": out.output_tokens,
-                                             "provider_status": out.provider_status})
-        dump(args.out / f"rows_{args.backend}__{args.condition}.json", rows)
-        done = min(start + len(chunk), len(pending))
-        print(json.dumps({"stage": "swap_local", "backend": args.backend,
-                          "condition": args.condition, "done": done,
-                          "total": len(pending)}), flush=True)
+    for condition, todo in pending.items():
+        rows = cond_rows[condition]
+        for start in range(0, len(todo), args.batch):
+            chunk = todo[start:start + args.batch]
+            jobs = [{"messages": messages_for(i, condition)} for i in chunk]
+            outs = provider.generate(jobs, max_new_tokens=args.max_new_tokens,
+                                     seed=20261212, temperature=0)
+            for item, out in zip(chunk, outs, strict=True):
+                rows[item["item_id"]] = row_for(item, condition, out.text,
+                                                {"output_tokens": out.output_tokens,
+                                                 "provider_status": out.provider_status})
+            dump(args.out / f"rows_{args.backend}__{condition}.json", rows)
+            done = min(start + len(chunk), len(todo))
+            print(json.dumps({"stage": "swap_local", "backend": args.backend,
+                              "condition": condition, "done": done,
+                              "total": len(todo)}), flush=True)
 
 
 def run_api(args, items, rows):
@@ -164,13 +172,15 @@ def main():
     ap.add_argument("--release", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--backend", choices=("gemma", "gpt_oss", "api"), required=True)
-    ap.add_argument("--condition", choices=CONDITIONS, default="none")
+    ap.add_argument("--condition", default="none", help="condition or comma-separated list")
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--utilization", type=float, default=0.60)
     ap.add_argument("--max-num-seqs", type=int, default=16)
     ap.add_argument("--max-model-len", type=int, default=32768)
+    ap.add_argument("--gpt-oss-reasoning", default="low",
+                    help="gpt-oss reasoning_effort (low/medium/high or empty)")
     ap.add_argument("--api-model", default="gpt-6-luna")
     ap.add_argument("--provider", default="OpenAI API")
     ap.add_argument("--limit", type=int, default=0)
@@ -180,13 +190,22 @@ def main():
     items.sort(key=lambda i: i["item_id"])
     if args.limit:
         items = items[:args.limit]
-    rows_path = args.out / f"rows_{args.backend}__{args.condition}.json"
-    rows = load(rows_path, {})
+    conditions = args.condition.split(",")
+    cond_rows = {}
+    for condition in conditions:
+        if condition not in CONDITIONS:
+            raise ValueError(condition)
+        rows_path = args.out / f"rows_{args.backend}__{condition}.json"
+        cond_rows[condition] = load(rows_path, {})
     if args.backend == "api":
-        run_api(args, items, rows)
+        for condition in conditions:
+            args.condition = condition
+            run_api(args, items, cond_rows[condition])
     else:
-        run_local(args, items, rows)
-    summarize(rows, args, items)
+        run_local(args, items, cond_rows)
+    for condition in conditions:
+        args.condition = condition
+        summarize(cond_rows[condition], args, items)
 
 
 if __name__ == "__main__":
