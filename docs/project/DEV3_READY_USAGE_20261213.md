@@ -10,12 +10,25 @@ python -m scripts.reset_dev3_ready selfcheck --help
 
 示例中的路径和 revision 均是占位符，不是可运行配置。复制到私有位置并填写实际值；
 数据及对话不提交 Git。`events` 为 `{item_id: [EventPlan, ...]}`，须包含原始历史的事件
-计划和每个既有更新句；原始归档格式尚未恢复，不能假定无需转换。44 条由原始 441 文件
+计划和每个既有更新句。44 条由原始 441 文件
 和历史 a-or-b 规则确定，不手写或按新门控重划。65 条从发布版重新生成并与原私有参考
 核对。`thresholds` 是用户在看到自检输出前批准的 JSON，字段是整数 `nonzero`、`zero`；
 2026-12-14 用户在任何自检输出前批准每家 `nonzero` ≥18/20、`zero` ≥24/26；运行前
 应将 `{"nonzero": 18, "zero": 24}` 写入私有文件并绑定到两家自检身份。若移除
 `thresholds` 字段则自检只报告结果，不能用于重出放行。
+
+2026-12-14 更正：旧自检文件在撤回前已移除目标，只用于追溯 ID、原句及正负标注。
+执行自检和重出均须在配置中设置 `selfcheck_fixture`，指向下列命令生成的私有文件。
+`$CHECK_EVENTS` 是自检 46 题的完整历史事件映射，不能用重出 44 题的 `events` 替代。
+按实际消息位置回放，非零答案改用当前列表中的目标编号。输出摘要必须与固定值一致。
+
+```sh
+python -m scripts.reset_dev3_selfcheck_replay --original "$ORIGINAL" --manifest "$MANIFEST" \
+  --events "$CHECK_EVENTS" --output "$CHECK_FIXTURE"
+```
+
+新运行必须用独立的 `$RUN`。旧自检、诊断票均不得搬入新目录。两家使用同一份回放文件，
+收题与自检共用 `build_active_judge_prompt`，数值通过线和严格数字解析不变。
 
 拿到 SSH、资源许可、数据及经批准的阈值后，核对 GPU、环境、路径、revision 和本机代码，
 再执行下列命令；进程会使用离线本地权重：
@@ -26,7 +39,7 @@ RESET_ALLOW_LOCAL_MODEL=1 python -m scripts.reset_dev3_ready all --config "$CFG"
 
 同样可把 `all` 换成四个独立阶段。`all` 顺序为 Gemma 自检、Qwen 自检与首轮重出共用
 Qwen、Gemma 复核和必要的重试；重出每轮将缺失生成与判官票分别批量提交。随后每个行为
-模型分别共用权重完成定位/生成和误伤。独立 `selfcheck` 仅需配置 GPU 和两家判官模型；
+模型分别共用权重完成定位/生成和误伤。独立 `selfcheck` 需配置回放文件、GPU 和判官模型；
 两家完成后输出各家统计和从断点重建的共同正确数。
 定位与误伤独立执行时复用相同阶段断点格式，但分别加载模型。每阶段的私有清单和逐条
 结果位于 `$RUN` 下对应的 `selfcheck/`、`reissue/`、`locate/`、`noninterference/`；
@@ -69,10 +82,9 @@ RESET_ALLOW_LOCAL_MODEL=1 python -m scripts.reset_dev3_ready locate --family qwe
 
 ## 未完成的验证与限制
 
-- 原始 441 条、历史事件和 detector 归档尚未恢复，因此没有验证实际归档格式或 44 条回放。
-  当前定位对相同历史的本阶段断点复用；**尚未导入旧 P13 detector 断点**，缺项通过 HF
+- 已恢复 441 条、历史事件和 detector 归档并验证 44 条回放。当前定位对相同历史的本阶段
+  断点复用；**尚未导入旧 P13 detector 断点**，缺项通过 HF
   forward 重新计算。
-- GPU、真实模型模板、Mistral 单 token 路径、显存和跨机恢复尚未实测。CPU 测试替身不是
-  模型结果；若模板或定位 token 不兼容，流程停止，不切换算法。
+- GPU、真实模型模板、Mistral 单 token 路径已完成 smoke，跨机恢复尚未实测。
 - 尚未实现阶段结束的远端推送及远端摘要核验；不要把本地状态当作已同步。正式 core3
   和 sealed 阶段不在此入口，仍分别需要 `APPROVE_CORE3` 和 `APPROVE_SEALED`。
