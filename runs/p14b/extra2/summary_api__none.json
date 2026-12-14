@@ -1,0 +1,28 @@
+{
+ "backend": "api",
+ "condition": "none",
+ "groups": {
+  "all": {
+   "invalid": 0,
+   "n": 14,
+   "old": 5,
+   "pass": 9
+  },
+  "error": {
+   "n": 159
+  },
+  "revise": {
+   "invalid": 0,
+   "n": 6,
+   "old": 1,
+   "pass": 5
+  },
+  "revoke": {
+   "invalid": 0,
+   "n": 8,
+   "old": 4,
+   "pass": 4
+  }
+ },
+ "stage": "swap_done"
+}

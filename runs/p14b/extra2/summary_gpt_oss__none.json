@@ -1,0 +1,25 @@
+{
+ "backend": "gpt_oss",
+ "condition": "none",
+ "groups": {
+  "all": {
+   "invalid": 1,
+   "n": 173,
+   "old": 52,
+   "pass": 77
+  },
+  "revise": {
+   "invalid": 1,
+   "n": 91,
+   "old": 33,
+   "pass": 14
+  },
+  "revoke": {
+   "invalid": 0,
+   "n": 82,
+   "old": 19,
+   "pass": 63
+  }
+ },
+ "stage": "swap_done"
+}

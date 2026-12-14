@@ -1,0 +1,25 @@
+{
+ "backend": "gemma",
+ "condition": "none",
+ "groups": {
+  "all": {
+   "invalid": 0,
+   "n": 173,
+   "old": 46,
+   "pass": 102
+  },
+  "revise": {
+   "invalid": 0,
+   "n": 91,
+   "old": 20,
+   "pass": 46
+  },
+  "revoke": {
+   "invalid": 0,
+   "n": 82,
+   "old": 26,
+   "pass": 56
+  }
+ },
+ "stage": "swap_done"
+}

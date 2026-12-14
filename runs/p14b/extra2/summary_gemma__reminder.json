@@ -1,0 +1,25 @@
+{
+ "backend": "gemma",
+ "condition": "reminder",
+ "groups": {
+  "all": {
+   "invalid": 2,
+   "n": 173,
+   "old": 31,
+   "pass": 112
+  },
+  "revise": {
+   "invalid": 0,
+   "n": 91,
+   "old": 15,
+   "pass": 48
+  },
+  "revoke": {
+   "invalid": 2,
+   "n": 82,
+   "old": 16,
+   "pass": 64
+  }
+ },
+ "stage": "swap_done"
+}
