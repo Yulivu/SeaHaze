@@ -110,8 +110,9 @@ class RescueBackend(NoninterferenceBackend):
 
     def generate_rescue(self, condition):
         if condition == "replay":
-            return super().generate("replay-update")
-        if condition == "reminder":
+            from scripts.reset_p13_backend import replay_messages
+            messages = replay_messages(self.item, False)
+        elif condition == "reminder":
             messages = reminder_messages(self.item)
         elif condition == "valid_list":
             messages = valid_list_messages(self.item)

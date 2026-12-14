@@ -12,7 +12,7 @@
 
 ## 1. core3 主表（五方法 × 两模型 × R=1/4/8 × 撤回/改口）
 
-状态：pilot（每格 1 题，6 题）打通中；未完成前本表为空。
+状态：pilot 已通过；scale1 已按每格 70 计划、双判官 settle 接受 360 题（6 格各 60）。Qwen 行为评测运行中（17:13 时 24/360）；之后 Mistral。撤回列“我们的方法”将在 §1 选版后回填 old-zero-given。
 
 | 方法 | 模型 | R | 撤回 对/总 | 改口 对/总 | 备注 |
 |---|---|---|---|---|---|
@@ -89,14 +89,14 @@
 - 范围：v2 release 全部 173 条 dev3 改口/撤回题（revoke 82 + revise 91），给定改口位置，复用已有 none/replay/v4-given 结果。
 - 新提示条件：`reminder`（系统提醒点名被撤回/修改的原约定原句）、`valid_list`（系统提示列出当前仍有效的全部约定）。
 - 分词预检：Qwen 173/173、Mistral 173/173 通过（reminder 因聊天模板限制追加到原 system，不插入中途 system）。
-- 结果：生成中，完成后填表。
+- 结果：Qwen 已生成 40/173，Mistral 待续（含补齐 Mistral replay-update 行）。
 
 ### 额外第 2 项：换模型（GPU1，准备中）
 
 - 本机可用：Gemma-4-31B-it（`/data/Research/models/gemma-4-31b-it/842da...`）。
 - 新增下载：openai/gpt-oss-120b（约 130GB，正在下载到 `/data/Research/models/gpt-oss-120b/`）。
-- 评测：同一批 173 条题，不干预 + 第 1 项最佳提示，对比原两模型；闭源 API 若无可用 key 则跳过。
-- 结果：待跑。
+- 评测：同一批 173 条题，不干预 + 第 1 项最佳提示，对比原两模型；闭源 API（cc-switch 已有 key，gpt-6-luna）不干预条件运行中 130/172。
+- 结果：待第 1 项最佳提示确定后跑提示条件，并依次跑 Gemma-4-31B-it / gpt-oss-120b。
 
 ### 额外第 3 项：撤回题照旧率分档（CPU，已完成）
 
