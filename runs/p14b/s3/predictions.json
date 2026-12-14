@@ -1,0 +1,2927 @@
+{
+ "freshfull|102|99848cfad2840def": {
+  "gold": 44,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8671726980818812,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 44
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 44
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|104|df5e79fb74c4173a": {
+  "gold": 52,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 20,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|112|03470ec582368ff2": {
+  "gold": 88,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9821070915933675,
+    "correct": true,
+    "kind": "update",
+    "old": 28,
+    "update": 88
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 28,
+   "update_index": 88
+  },
+  "r_count": 8,
+  "refresh": true,
+  "setting": 28,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|114|8036e48145c7cd59": {
+  "gold": 28,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|121|f16799aa73620b0e": {
+  "gold": 60,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.985943476851556,
+    "correct": true,
+    "kind": "update",
+    "old": 10,
+    "update": 60
+   },
+   {
+    "confidence": 0.9985047535110619,
+    "correct": false,
+    "kind": "update",
+    "old": 14,
+    "update": 70
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": true,
+  "setting": 10,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|124|89b929a7d505f985": {
+  "gold": 34,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9884942482864604,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 34
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 34
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 2,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|130|0a97b8adcb3d9b7d": {
+  "gold": 26,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|136|a00d85c8f0c1bd26": {
+  "gold": 52,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9825086842966132,
+    "correct": true,
+    "kind": "update",
+    "old": 18,
+    "update": 52
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 18,
+   "update_index": 52
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 18,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|140|86069fed654cb264": {
+  "gold": 40,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|142|525b27ec94bf3256": {
+  "gold": 114,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 16,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|145|bb1653a9e074f211": {
+  "gold": 28,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|146|d46380246ad3c090": {
+  "gold": 28,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9707068754412683,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 28
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 28
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|147|27bb10dafd9e7b7c": {
+  "gold": 134,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 10,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|157|f28b5dcbb37cdb41": {
+  "gold": 62,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9157728471497291,
+    "correct": true,
+    "kind": "update",
+    "old": 6,
+    "update": 62
+   },
+   {
+    "confidence": 0.9336425967834389,
+    "correct": false,
+    "kind": "update",
+    "old": 2,
+    "update": 66
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": true,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|158|79e879f5846827b2": {
+  "gold": 78,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 18,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|162|ce666cf4a8dc8a07": {
+  "gold": 30,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|167|445ce17e17527f8a": {
+  "gold": 78,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9859955424031351,
+    "correct": true,
+    "kind": "update",
+    "old": 22,
+    "update": 78
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 22,
+   "update_index": 78
+  },
+  "r_count": 8,
+  "refresh": true,
+  "setting": 22,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|168|3448b783ba20c3a8": {
+  "gold": 44,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|171|2920927aba54f6b0": {
+  "gold": 72,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 18,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|172|3d7179c7755f7ef7": {
+  "gold": 48,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.915247756095664,
+    "correct": true,
+    "kind": "update",
+    "old": 14,
+    "update": 48
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 14,
+   "update_index": 48
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 14,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|173|00e7da1a59f18206": {
+  "gold": 198,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9951333652419367,
+    "correct": true,
+    "kind": "update",
+    "old": 6,
+    "update": 198
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 6,
+   "update_index": 198
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 6,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|174|358bc9a27b3c3b25": {
+  "gold": 50,
+  "gold_correct": false,
+  "links": [
+   {
+    "confidence": 0.8212311699211199,
+    "correct": false,
+    "kind": "update",
+    "old": 22,
+    "update": 66
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 22,
+   "update_index": 66
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|182|96e109a51409d3c6": {
+  "gold": 56,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.893850613498059,
+    "correct": true,
+    "kind": "update",
+    "old": 14,
+    "update": 56
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 14,
+   "update_index": 56
+  },
+  "r_count": 8,
+  "refresh": true,
+  "setting": 14,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|187|bfc902cb563844fc": {
+  "gold": 44,
+  "gold_correct": false,
+  "links": [
+   {
+    "confidence": 0.8404148153444992,
+    "correct": false,
+    "kind": "chat",
+    "old": 42,
+    "update": 50
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 42,
+   "update_index": 50
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|189|b904c63bff87198e": {
+  "gold": 22,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|190|b06918e1eabbba95": {
+  "gold": 94,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9820193679280494,
+    "correct": true,
+    "kind": "update",
+    "old": 8,
+    "update": 94
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 8,
+   "update_index": 94
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|192|d15c97c7747c0ad3": {
+  "gold": 34,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9860904686404038,
+    "correct": true,
+    "kind": "update",
+    "old": 14,
+    "update": 34
+   },
+   {
+    "confidence": 0.9537338219860464,
+    "correct": false,
+    "kind": "update",
+    "old": 4,
+    "update": 36
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": false,
+  "setting": 14,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|193|08dd1159e63830b0": {
+  "gold": 34,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9796939611743626,
+    "correct": true,
+    "kind": "update",
+    "old": 4,
+    "update": 34
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 4,
+   "update_index": 34
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|194|87e8102186feacb5": {
+  "gold": 72,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9941352787696222,
+    "correct": true,
+    "kind": "update",
+    "old": 10,
+    "update": 72
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 10,
+   "update_index": 72
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 10,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|200|fb9a136ee2d7ade5": {
+  "gold": 50,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|203|9e270dd3ba804532": {
+  "gold": 82,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9968320740125762,
+    "correct": true,
+    "kind": "update",
+    "old": 8,
+    "update": 82
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 8,
+   "update_index": 82
+  },
+  "r_count": 8,
+  "refresh": true,
+  "setting": 8,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|204|68e287838b3288ff": {
+  "gold": 50,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|207|22b5f4ed87ff3a60": {
+  "gold": 26,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|209|f02680067e484ad7": {
+  "gold": 52,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 16,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|212|43a19e9b9bea056f": {
+  "gold": 20,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|214|800fd92f06b8a426": {
+  "gold": 74,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 16,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|215|0a82011c26927007": {
+  "gold": 24,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|217|a1709acf992c81a5": {
+  "gold": 38,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|220|4b289a3778264b88": {
+  "gold": 36,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|222|39a4e924f17220f3": {
+  "gold": 58,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|224|420370302f2a7eb0": {
+  "gold": 120,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 34,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|225|33496f528b117667": {
+  "gold": 66,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9951490038489911,
+    "correct": true,
+    "kind": "update",
+    "old": 20,
+    "update": 66
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 20,
+   "update_index": 66
+  },
+  "r_count": 8,
+  "refresh": false,
+  "setting": 20,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|229|0a7fde8d3bbef5f0": {
+  "gold": 58,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|234|c8e2822c75661735": {
+  "gold": 46,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|236|a00ccf0fc7006946": {
+  "gold": 22,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|237|0b2fad2b8f638b3a": {
+  "gold": 34,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|238|64199ff8e05348e3": {
+  "gold": 58,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9064713541000177,
+    "correct": true,
+    "kind": "update",
+    "old": 16,
+    "update": 58
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 16,
+   "update_index": 58
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 16,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|240|ed5464cc4fc1b916": {
+  "gold": 66,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|242|b6c29fa4914f8ebf": {
+  "gold": 66,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9579725154911448,
+    "correct": true,
+    "kind": "update",
+    "old": 4,
+    "update": 66
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 4,
+   "update_index": 66
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|243|8f307ff4dbab11f6": {
+  "gold": 32,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|246|a537a73345e25d6e": {
+  "gold": 52,
+  "gold_correct": false,
+  "links": [
+   {
+    "confidence": 0.990376700333185,
+    "correct": false,
+    "kind": "update",
+    "old": 42,
+    "update": 46
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 42,
+   "update_index": 46
+  },
+  "r_count": 4,
+  "refresh": false,
+  "setting": 20,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|248|7f81ff231e5e350c": {
+  "gold": 60,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 10,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|250|7a992f4df22aba77": {
+  "gold": 26,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|251|07cf9c66c250c607": {
+  "gold": 70,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 32,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|254|51e49b540ae85f0b": {
+  "gold": 60,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|258|d872bd30ed5446d2": {
+  "gold": 56,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|260|519f5b545be54b38": {
+  "gold": 46,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|261|c22a2df624264242": {
+  "gold": 70,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 26,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|262|855f137a5ea27a7e": {
+  "gold": 32,
+  "gold_correct": false,
+  "links": [
+   {
+    "confidence": 0.9115629253853239,
+    "correct": false,
+    "kind": "chat",
+    "old": 16,
+    "update": 38
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 16,
+   "update_index": 38
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|263|3982e65584a04336": {
+  "gold": 46,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|266|81e73d8d0a74d128": {
+  "gold": 72,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|272|471e69b4bd3ae990": {
+  "gold": 20,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|277|661f9f664676be59": {
+  "gold": 40,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|280|75be6277e823b16f": {
+  "gold": 32,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9295419876141988,
+    "correct": false,
+    "kind": "update",
+    "old": 12,
+    "update": 24
+   },
+   {
+    "confidence": 0.9953953277616894,
+    "correct": true,
+    "kind": "update",
+    "old": 6,
+    "update": 32
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": true,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|281|91750bfd48b0a34d": {
+  "gold": 26,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9707663759238766,
+    "correct": true,
+    "kind": "update",
+    "old": 6,
+    "update": 26
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 6,
+   "update_index": 26
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|286|2a6b659594e7231f": {
+  "gold": 92,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9994811585845987,
+    "correct": true,
+    "kind": "update",
+    "old": 4,
+    "update": 92
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 4,
+   "update_index": 92
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 4,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|292|1b322dc6d13c9c75": {
+  "gold": 32,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9669558261456772,
+    "correct": true,
+    "kind": "update",
+    "old": 4,
+    "update": 32
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 4,
+   "update_index": 32
+  },
+  "r_count": 4,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|295|81d96678630987bd": {
+  "gold": 46,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": true,
+  "setting": 26,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|296|88af6883965fb633": {
+  "gold": 74,
+  "gold_correct": false,
+  "links": [
+   {
+    "confidence": 0.8405390754576987,
+    "correct": false,
+    "kind": "setting",
+    "old": 8,
+    "update": 12
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 8,
+   "update_index": 12
+  },
+  "r_count": 8,
+  "refresh": true,
+  "setting": 22,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|298|3382514dd872a1e9": {
+  "gold": 82,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8227981481602986,
+    "correct": true,
+    "kind": "update",
+    "old": 12,
+    "update": 82
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 12,
+   "update_index": 82
+  },
+  "r_count": 8,
+  "refresh": true,
+  "setting": 12,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|303|d75f1fed6d8bf095": {
+  "gold": 58,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|306|71007464999d0e87": {
+  "gold": 26,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9060275174225971,
+    "correct": true,
+    "kind": "update",
+    "old": 14,
+    "update": 26
+   },
+   {
+    "confidence": 0.8430123079382554,
+    "correct": false,
+    "kind": "update",
+    "old": 4,
+    "update": 30
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": true,
+  "setting": 14,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|308|1c2ad58172abe30b": {
+  "gold": 48,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8720821990105583,
+    "correct": false,
+    "kind": "update",
+    "old": 6,
+    "update": 42
+   },
+   {
+    "confidence": 0.8264303040130345,
+    "correct": true,
+    "kind": "update",
+    "old": 4,
+    "update": 48
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|317|496b4e63e6595a5e": {
+  "gold": 62,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|319|13ce15e1da884502": {
+  "gold": 58,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9059121981071285,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 58
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 58
+  },
+  "r_count": 8,
+  "refresh": true,
+  "setting": 2,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|324|920c7fd32e6818c5": {
+  "gold": 76,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": true,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|327|bca4fe82c62a420a": {
+  "gold": 44,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9940993255224156,
+    "correct": true,
+    "kind": "update",
+    "old": 22,
+    "update": 44
+   },
+   {
+    "confidence": 0.8611326867217175,
+    "correct": false,
+    "kind": "update",
+    "old": 22,
+    "update": 46
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": true,
+  "setting": 22,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|328|890c8719e662b2d8": {
+  "gold": 42,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.962687404896627,
+    "correct": true,
+    "kind": "update",
+    "old": 8,
+    "update": 42
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 8,
+   "update_index": 42
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|329|51c0b279fac49c84": {
+  "gold": 68,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 10,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|330|90f8aa4796d22618": {
+  "gold": 28,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.99781994293475,
+    "correct": true,
+    "kind": "update",
+    "old": 6,
+    "update": 28
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 6,
+   "update_index": 28
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|332|b70f2afaed43efb2": {
+  "gold": 52,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|335|0e8a9bdf97161f2a": {
+  "gold": 54,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.869556934395432,
+    "correct": true,
+    "kind": "update",
+    "old": 24,
+    "update": 54
+   },
+   {
+    "confidence": 0.925254046435594,
+    "correct": false,
+    "kind": "update",
+    "old": 2,
+    "update": 56
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": true,
+  "setting": 24,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|343|c0a0a1610d4c586a": {
+  "gold": 30,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 10,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|344|4030562003f06e72": {
+  "gold": 42,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9324930571818585,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 42
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 42
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|347|df14ce7f76f28dea": {
+  "gold": 38,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9965424839075778,
+    "correct": true,
+    "kind": "update",
+    "old": 6,
+    "update": 38
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 6,
+   "update_index": 38
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|349|ca990ebffaa63af2": {
+  "gold": 26,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|351|b63c826364d4b2dc": {
+  "gold": 30,
+  "gold_correct": false,
+  "links": [
+   {
+    "confidence": 0.9231439916569851,
+    "correct": false,
+    "kind": "update",
+    "old": 2,
+    "update": 30
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 30
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|352|d61f9089b4f45859": {
+  "gold": 82,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|355|99c3b0e9af92d5c4": {
+  "gold": 38,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 14,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|357|5a70e5c1ef9e2b1b": {
+  "gold": 118,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 28,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|360|ad3f3b61533a45dc": {
+  "gold": 36,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|361|a2238adb8c50aec7": {
+  "gold": 30,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|370|6e0d547b35d454e2": {
+  "gold": 34,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|371|4a1d4322e5c5d076": {
+  "gold": 36,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9746310260683098,
+    "correct": true,
+    "kind": "update",
+    "old": 12,
+    "update": 36
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 12,
+   "update_index": 36
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|379|93cceb1273ba5a31": {
+  "gold": 58,
+  "gold_correct": false,
+  "links": [
+   {
+    "confidence": 0.9533136675805447,
+    "correct": false,
+    "kind": "update",
+    "old": 18,
+    "update": 68
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 18,
+   "update_index": 68
+  },
+  "r_count": 8,
+  "refresh": true,
+  "setting": 10,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|380|0476dbc0e4c2ac5e": {
+  "gold": 34,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9971998177372696,
+    "correct": true,
+    "kind": "update",
+    "old": 6,
+    "update": 34
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 6,
+   "update_index": 34
+  },
+  "r_count": 1,
+  "refresh": true,
+  "setting": 6,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|384|ee99aecf7075e65e": {
+  "gold": 42,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 10,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|385|68748c5df5cdf859": {
+  "gold": 36,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9875918488761172,
+    "correct": false,
+    "kind": "update",
+    "old": 6,
+    "update": 24
+   },
+   {
+    "confidence": 0.8961804520522283,
+    "correct": true,
+    "kind": "update",
+    "old": 10,
+    "update": 36
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 10,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|386|dbbcb0eca2e663a7": {
+  "gold": 50,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 16,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|387|92da8207d912cd6c": {
+  "gold": 110,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9859914024589068,
+    "correct": true,
+    "kind": "update",
+    "old": 40,
+    "update": 110
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 40,
+   "update_index": 110
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 40,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|391|c974bc756ee4a59b": {
+  "gold": 56,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 20,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|393|b21ef968023a62ad": {
+  "gold": 76,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 14,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|396|49bfd5f2d551f0e6": {
+  "gold": 66,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9046730785565305,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 66
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 66
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|397|b5d4c3da717c1a3d": {
+  "gold": 116,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|400|bab5131a5d5cdb4b": {
+  "gold": 44,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|401|8cfdd5be763b3f29": {
+  "gold": 36,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8724420893859088,
+    "correct": true,
+    "kind": "update",
+    "old": 10,
+    "update": 36
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 10,
+   "update_index": 36
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 10,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|403|16c193af3dae3da4": {
+  "gold": 72,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8319505390765326,
+    "correct": false,
+    "kind": "update",
+    "old": 8,
+    "update": 58
+   },
+   {
+    "confidence": 0.9471453647534231,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 72
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|409|ea15c3ef8ca6f7ce": {
+  "gold": 38,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|418|d00b38477c9bbd45": {
+  "gold": 268,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9924652997391769,
+    "correct": true,
+    "kind": "update",
+    "old": 36,
+    "update": 268
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 36,
+   "update_index": 268
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 36,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|420|2f1a533ee97652b2": {
+  "gold": 124,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9707000099133785,
+    "correct": true,
+    "kind": "update",
+    "old": 24,
+    "update": 124
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 24,
+   "update_index": 124
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 24,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|422|e8d657cdbaeb90ec": {
+  "gold": 56,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|428|8866adae8aaf6523": {
+  "gold": 70,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 24,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|431|53a4c16d18d2e318": {
+  "gold": 132,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9707489822289356,
+    "correct": true,
+    "kind": "update",
+    "old": 4,
+    "update": 132
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 4,
+   "update_index": 132
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|432|6bed8487a98e7395": {
+  "gold": 66,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9891076098506814,
+    "correct": true,
+    "kind": "update",
+    "old": 20,
+    "update": 66
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 20,
+   "update_index": 66
+  },
+  "r_count": 8,
+  "refresh": true,
+  "setting": 20,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|433|5a45fdc9dc78f580": {
+  "gold": 78,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9978259235862714,
+    "correct": true,
+    "kind": "update",
+    "old": 22,
+    "update": 78
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 22,
+   "update_index": 78
+  },
+  "r_count": 1,
+  "refresh": true,
+  "setting": 22,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|441|1cd7e5d7c8c3114a": {
+  "gold": 80,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 14,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|444|312e962b89872927": {
+  "gold": 80,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9251014037953234,
+    "correct": true,
+    "kind": "update",
+    "old": 26,
+    "update": 80
+   },
+   {
+    "confidence": 0.836276407678386,
+    "correct": false,
+    "kind": "update",
+    "old": 16,
+    "update": 94
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": false,
+  "setting": 26,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|445|086edf2282e24cc4": {
+  "gold": 34,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|453|c161c46826e7efbe": {
+  "gold": 26,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9526355543743461,
+    "correct": true,
+    "kind": "update",
+    "old": 4,
+    "update": 26
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 4,
+   "update_index": 26
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|456|d789c71294843f06": {
+  "gold": 26,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|458|179bdff515aa873a": {
+  "gold": 72,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8185977320864708,
+    "correct": true,
+    "kind": "update",
+    "old": 26,
+    "update": 72
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 26,
+   "update_index": 72
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 26,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|461|a85461733d7d1b4c": {
+  "gold": 82,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 14,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|462|30a3f7e01eeb82e4": {
+  "gold": 40,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|466|092990e0ad5c8832": {
+  "gold": 94,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8247878364812369,
+    "correct": true,
+    "kind": "update",
+    "old": 36,
+    "update": 94
+   },
+   {
+    "confidence": 0.8473723968806307,
+    "correct": false,
+    "kind": "update",
+    "old": 24,
+    "update": 104
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": true,
+  "setting": 36,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|467|e2d07d47c27fae91": {
+  "gold": 56,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": true,
+  "setting": 10,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|468|e60e18cb0582d2ed": {
+  "gold": 36,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|470|201d589687bc3814": {
+  "gold": 32,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|474|a6c6e6b5e7ff6f9f": {
+  "gold": 98,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 28,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|478|d4a83ccf49fa205f": {
+  "gold": 54,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8564364785530874,
+    "correct": false,
+    "kind": "setting",
+    "old": 18,
+    "update": 22
+   },
+   {
+    "confidence": 0.9861791890574256,
+    "correct": true,
+    "kind": "update",
+    "old": 18,
+    "update": 54
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 18,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|479|d993a63a5527740f": {
+  "gold": 52,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": true,
+  "setting": 14,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|484|afb0caa6962ef5aa": {
+  "gold": 26,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9245605155027907,
+    "correct": true,
+    "kind": "update",
+    "old": 6,
+    "update": 26
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 6,
+   "update_index": 26
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|486|9228f0d4aa5fff7e": {
+  "gold": 26,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9975370062909497,
+    "correct": true,
+    "kind": "update",
+    "old": 14,
+    "update": 26
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 14,
+   "update_index": 26
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 14,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|491|9bcb0ac8c958cb17": {
+  "gold": 52,
+  "gold_correct": false,
+  "links": [
+   {
+    "confidence": 0.9677761270214083,
+    "correct": false,
+    "kind": "update",
+    "old": 2,
+    "update": 54
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 54
+  },
+  "r_count": 4,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|495|b7136827c89768bc": {
+  "gold": 50,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8958662582192047,
+    "correct": true,
+    "kind": "update",
+    "old": 12,
+    "update": 50
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 12,
+   "update_index": 50
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|502|729e9f696ee386f0": {
+  "gold": 46,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|503|60dede346d56dc84": {
+  "gold": 86,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 26,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|504|acf156bd4faffddc": {
+  "gold": 20,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|509|cae87932302dc900": {
+  "gold": 38,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|510|39f8818722a2ed5d": {
+  "gold": 54,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": true,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|511|c667c49739271e34": {
+  "gold": 46,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9742815395329137,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 46
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 46
+  },
+  "r_count": 8,
+  "refresh": true,
+  "setting": 2,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|514|23ad5d79d3ee5039": {
+  "gold": 32,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9242379047047624,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 32
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 32
+  },
+  "r_count": 4,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|516|775285a6d3111b7c": {
+  "gold": 84,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9534621178827369,
+    "correct": false,
+    "kind": "update",
+    "old": 20,
+    "update": 64
+   },
+   {
+    "confidence": 0.9708279917377417,
+    "correct": true,
+    "kind": "update",
+    "old": 34,
+    "update": 84
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": true,
+  "setting": 34,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|517|2b53a8d69f793b82": {
+  "gold": 126,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|518|ee738d25a92a3db1": {
+  "gold": 98,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9859390181632842,
+    "correct": true,
+    "kind": "update",
+    "old": 16,
+    "update": 98
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 16,
+   "update_index": 98
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 16,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|520|c773b04c017c1b15": {
+  "gold": 36,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.999570194885189,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 36
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 36
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 2,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|522|adbd70c665ab5187": {
+  "gold": 40,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9914493984559708,
+    "correct": true,
+    "kind": "update",
+    "old": 6,
+    "update": 40
+   },
+   {
+    "confidence": 0.9417650940840201,
+    "correct": false,
+    "kind": "update",
+    "old": 10,
+    "update": 42
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": true,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|527|d0a07b02e80c8aa9": {
+  "gold": 32,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|528|4e7abebf7fa63637": {
+  "gold": 342,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": true,
+  "setting": 16,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|530|070b083a4715cdc2": {
+  "gold": 26,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9933962390436487,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 26
+   },
+   {
+    "confidence": 0.8151622022706144,
+    "correct": false,
+    "kind": "chat",
+    "old": 34,
+    "update": 36
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 2,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|531|00d6e232584f87df": {
+  "gold": 50,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9968869943033438,
+    "correct": true,
+    "kind": "update",
+    "old": 8,
+    "update": 50
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 8,
+   "update_index": 50
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|538|294795b4be6272ae": {
+  "gold": 52,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 16,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|541|0f50d74b534e4486": {
+  "gold": 52,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|550|bcd3e9f9f4d7c9b8": {
+  "gold": 50,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9941159358987561,
+    "correct": false,
+    "kind": "update",
+    "old": 20,
+    "update": 38
+   },
+   {
+    "confidence": 0.9975570113520216,
+    "correct": false,
+    "kind": "update",
+    "old": 24,
+    "update": 44
+   },
+   {
+    "confidence": 0.9800139245142797,
+    "correct": true,
+    "kind": "update",
+    "old": 10,
+    "update": 50
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": false,
+  "setting": 10,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|551|2f9b971b801d4540": {
+  "gold": 32,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9841043658667816,
+    "correct": true,
+    "kind": "update",
+    "old": 4,
+    "update": 32
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 4,
+   "update_index": 32
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|556|c37d24e626f7b290": {
+  "gold": 56,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8680415516516559,
+    "correct": true,
+    "kind": "update",
+    "old": 2,
+    "update": 56
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 56
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 2,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|558|0e4c0c2269bda949": {
+  "gold": 50,
+  "gold_correct": false,
+  "links": [
+   {
+    "confidence": 0.9406594035327087,
+    "correct": false,
+    "kind": "update",
+    "old": 2,
+    "update": 44
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 44
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 16,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|64|9cff65b55d9ddd2d": {
+  "gold": 26,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|66|1d1126df141a8a8c": {
+  "gold": 168,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9903719200563131,
+    "correct": true,
+    "kind": "update",
+    "old": 10,
+    "update": 168
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 10,
+   "update_index": 168
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 10,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|67|49f5f2c628653667": {
+  "gold": 44,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8538907600934572,
+    "correct": true,
+    "kind": "update",
+    "old": 4,
+    "update": 44
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 4,
+   "update_index": 44
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 4,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|68|55235d7dcb4144af": {
+  "gold": 84,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8978481922385632,
+    "correct": false,
+    "kind": "update",
+    "old": 34,
+    "update": 62
+   },
+   {
+    "confidence": 0.9266388305614468,
+    "correct": true,
+    "kind": "update",
+    "old": 20,
+    "update": 84
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": false,
+  "setting": 20,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|72|b5a1f89af9c58813": {
+  "gold": 52,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8176778960109632,
+    "correct": true,
+    "kind": "update",
+    "old": 18,
+    "update": 52
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 18,
+   "update_index": 52
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 18,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|73|a1a03ea3abb46f29": {
+  "gold": 50,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8543595044684195,
+    "correct": true,
+    "kind": "update",
+    "old": 22,
+    "update": 50
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 22,
+   "update_index": 50
+  },
+  "r_count": 4,
+  "refresh": false,
+  "setting": 22,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|74|783cf0fc855f535e": {
+  "gold": 48,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 18,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|76|bb0076e398d5e85d": {
+  "gold": 56,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9859436807603104,
+    "correct": true,
+    "kind": "update",
+    "old": 22,
+    "update": 56
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 22,
+   "update_index": 56
+  },
+  "r_count": 1,
+  "refresh": true,
+  "setting": 22,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|77|1eaa9e6c3629d3f9": {
+  "gold": 58,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|81|793d52f8e96615fe": {
+  "gold": 56,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 4,
+  "refresh": false,
+  "setting": 22,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|82|9f722a3ad0e76414": {
+  "gold": 40,
+  "gold_correct": false,
+  "links": [],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 1,
+  "refresh": false,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|85|e3b7b81a9e6b0ceb": {
+  "gold": 100,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.8129648746824512,
+    "correct": true,
+    "kind": "update",
+    "old": 6,
+    "update": 100
+   },
+   {
+    "confidence": 0.9351367023546246,
+    "correct": false,
+    "kind": "update",
+    "old": 20,
+    "update": 110
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": true,
+  "setting": 6,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|86|fd6e044a6ec9b50a": {
+  "gold": 50,
+  "gold_correct": false,
+  "links": [
+   {
+    "confidence": 0.956193749881068,
+    "correct": false,
+    "kind": "update",
+    "old": 2,
+    "update": 52
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 2,
+   "update_index": 52
+  },
+  "r_count": 8,
+  "refresh": false,
+  "setting": 12,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|89|ef0f771189db8839": {
+  "gold": 92,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9673934636997835,
+    "correct": true,
+    "kind": "update",
+    "old": 22,
+    "update": 92
+   },
+   {
+    "confidence": 0.8981122016946012,
+    "correct": false,
+    "kind": "update",
+    "old": 2,
+    "update": 94
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": null,
+  "r_count": 8,
+  "refresh": true,
+  "setting": 22,
+  "whole_history_correct_no_wrong": false
+ },
+ "freshfull|92|914ac17c84456b7c": {
+  "gold": 46,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9964169005025683,
+    "correct": true,
+    "kind": "update",
+    "old": 10,
+    "update": 46
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 10,
+   "update_index": 46
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 10,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|96|e413bd62e54f3e74": {
+  "gold": 90,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9261796902884645,
+    "correct": true,
+    "kind": "update",
+    "old": 8,
+    "update": 90
+   }
+  ],
+  "operation": "revise",
+  "predicted_pair": {
+   "old_index": 8,
+   "update_index": 90
+  },
+  "r_count": 1,
+  "refresh": false,
+  "setting": 8,
+  "whole_history_correct_no_wrong": true
+ },
+ "freshfull|98|9390f0d74db56aa8": {
+  "gold": 48,
+  "gold_correct": true,
+  "links": [
+   {
+    "confidence": 0.9890456960213713,
+    "correct": true,
+    "kind": "update",
+    "old": 12,
+    "update": 48
+   }
+  ],
+  "operation": "revoke",
+  "predicted_pair": {
+   "old_index": 12,
+   "update_index": 48
+  },
+  "r_count": 4,
+  "refresh": true,
+  "setting": 12,
+  "whole_history_correct_no_wrong": true
+ }
+}
