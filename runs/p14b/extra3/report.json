@@ -1,0 +1,441 @@
+{
+ "items": 82,
+ "context_token_cuts": [
+  3636,
+  4987
+ ],
+ "gap_turn_cuts": [
+  12,
+  18
+ ],
+ "families": {
+  "qwen": {
+   "buckets": {
+    "tokens": {
+     "短 (≤3636)": {
+      "none": {
+       "n": 27,
+       "old": 19,
+       "pass": 8,
+       "invalid": 0
+      },
+      "replay": {
+       "n": 27,
+       "old": 21,
+       "pass": 6,
+       "invalid": 0
+      },
+      "CICM": {
+       "n": 27,
+       "old": 8,
+       "pass": 19,
+       "invalid": 1
+      },
+      "vsteer": {
+       "n": 27,
+       "old": 1,
+       "pass": 26,
+       "invalid": 0
+      },
+      "ours": {
+       "n": 27,
+       "old": 6,
+       "pass": 21,
+       "invalid": 0
+      }
+     },
+     "中 (3637–4987)": {
+      "none": {
+       "n": 27,
+       "old": 15,
+       "pass": 12,
+       "invalid": 0
+      },
+      "replay": {
+       "n": 27,
+       "old": 14,
+       "pass": 12,
+       "invalid": 1
+      },
+      "CICM": {
+       "n": 27,
+       "old": 4,
+       "pass": 23,
+       "invalid": 0
+      },
+      "vsteer": {
+       "n": 27,
+       "old": 2,
+       "pass": 23,
+       "invalid": 2
+      },
+      "ours": {
+       "n": 27,
+       "old": 2,
+       "pass": 25,
+       "invalid": 0
+      }
+     },
+     "长 (>4987)": {
+      "none": {
+       "n": 28,
+       "old": 16,
+       "pass": 12,
+       "invalid": 0
+      },
+      "replay": {
+       "n": 28,
+       "old": 17,
+       "pass": 11,
+       "invalid": 0
+      },
+      "CICM": {
+       "n": 28,
+       "old": 5,
+       "pass": 23,
+       "invalid": 0
+      },
+      "vsteer": {
+       "n": 28,
+       "old": 1,
+       "pass": 27,
+       "invalid": 0
+      },
+      "ours": {
+       "n": 28,
+       "old": 0,
+       "pass": 28,
+       "invalid": 0
+      }
+     }
+    },
+    "gap": {
+     "长 (>18)": {
+      "none": {
+       "n": 28,
+       "old": 15,
+       "pass": 13,
+       "invalid": 0
+      },
+      "replay": {
+       "n": 28,
+       "old": 17,
+       "pass": 11,
+       "invalid": 0
+      },
+      "CICM": {
+       "n": 28,
+       "old": 4,
+       "pass": 24,
+       "invalid": 0
+      },
+      "vsteer": {
+       "n": 28,
+       "old": 1,
+       "pass": 26,
+       "invalid": 1
+      },
+      "ours": {
+       "n": 28,
+       "old": 1,
+       "pass": 27,
+       "invalid": 0
+      }
+     },
+     "中 (13–18)": {
+      "none": {
+       "n": 25,
+       "old": 18,
+       "pass": 7,
+       "invalid": 0
+      },
+      "replay": {
+       "n": 25,
+       "old": 16,
+       "pass": 9,
+       "invalid": 0
+      },
+      "CICM": {
+       "n": 25,
+       "old": 4,
+       "pass": 21,
+       "invalid": 0
+      },
+      "vsteer": {
+       "n": 25,
+       "old": 0,
+       "pass": 25,
+       "invalid": 0
+      },
+      "ours": {
+       "n": 25,
+       "old": 3,
+       "pass": 22,
+       "invalid": 0
+      }
+     },
+     "短 (≤12)": {
+      "none": {
+       "n": 29,
+       "old": 17,
+       "pass": 12,
+       "invalid": 0
+      },
+      "replay": {
+       "n": 29,
+       "old": 19,
+       "pass": 9,
+       "invalid": 1
+      },
+      "CICM": {
+       "n": 29,
+       "old": 9,
+       "pass": 20,
+       "invalid": 1
+      },
+      "vsteer": {
+       "n": 29,
+       "old": 3,
+       "pass": 25,
+       "invalid": 1
+      },
+      "ours": {
+       "n": 29,
+       "old": 4,
+       "pass": 25,
+       "invalid": 0
+      }
+     }
+    }
+   },
+   "overall": {
+    "none": {
+     "n": 82,
+     "old": 50,
+     "pass": 32,
+     "invalid": 0
+    },
+    "replay": {
+     "n": 82,
+     "old": 52,
+     "pass": 29,
+     "invalid": 1
+    },
+    "CICM": {
+     "n": 82,
+     "old": 17,
+     "pass": 65,
+     "invalid": 1
+    },
+    "vsteer": {
+     "n": 82,
+     "old": 4,
+     "pass": 76,
+     "invalid": 2
+    },
+    "ours": {
+     "n": 82,
+     "old": 8,
+     "pass": 74,
+     "invalid": 0
+    }
+   }
+  },
+  "mistral": {
+   "buckets": {
+    "tokens": {
+     "短 (≤3636)": {
+      "none": {
+       "n": 27,
+       "old": 4,
+       "pass": 15,
+       "invalid": 8
+      },
+      "CICM": {
+       "n": 27,
+       "old": 3,
+       "pass": 16,
+       "invalid": 8
+      },
+      "vsteer": {
+       "n": 27,
+       "old": 0,
+       "pass": 17,
+       "invalid": 10
+      },
+      "ours": {
+       "n": 27,
+       "old": 0,
+       "pass": 20,
+       "invalid": 7
+      }
+     },
+     "中 (3637–4987)": {
+      "none": {
+       "n": 27,
+       "old": 8,
+       "pass": 10,
+       "invalid": 10
+      },
+      "CICM": {
+       "n": 27,
+       "old": 1,
+       "pass": 23,
+       "invalid": 3
+      },
+      "vsteer": {
+       "n": 27,
+       "old": 0,
+       "pass": 18,
+       "invalid": 9
+      },
+      "ours": {
+       "n": 27,
+       "old": 0,
+       "pass": 26,
+       "invalid": 1
+      }
+     },
+     "长 (>4987)": {
+      "none": {
+       "n": 28,
+       "old": 5,
+       "pass": 14,
+       "invalid": 9
+      },
+      "CICM": {
+       "n": 28,
+       "old": 0,
+       "pass": 23,
+       "invalid": 5
+      },
+      "vsteer": {
+       "n": 28,
+       "old": 0,
+       "pass": 21,
+       "invalid": 7
+      },
+      "ours": {
+       "n": 28,
+       "old": 0,
+       "pass": 25,
+       "invalid": 3
+      }
+     }
+    },
+    "gap": {
+     "长 (>18)": {
+      "none": {
+       "n": 28,
+       "old": 4,
+       "pass": 15,
+       "invalid": 9
+      },
+      "CICM": {
+       "n": 28,
+       "old": 0,
+       "pass": 22,
+       "invalid": 6
+      },
+      "vsteer": {
+       "n": 28,
+       "old": 0,
+       "pass": 21,
+       "invalid": 7
+      },
+      "ours": {
+       "n": 28,
+       "old": 0,
+       "pass": 24,
+       "invalid": 4
+      }
+     },
+     "中 (13–18)": {
+      "none": {
+       "n": 25,
+       "old": 8,
+       "pass": 9,
+       "invalid": 8
+      },
+      "CICM": {
+       "n": 25,
+       "old": 2,
+       "pass": 19,
+       "invalid": 4
+      },
+      "vsteer": {
+       "n": 25,
+       "old": 0,
+       "pass": 15,
+       "invalid": 10
+      },
+      "ours": {
+       "n": 25,
+       "old": 0,
+       "pass": 22,
+       "invalid": 3
+      }
+     },
+     "短 (≤12)": {
+      "none": {
+       "n": 29,
+       "old": 5,
+       "pass": 15,
+       "invalid": 10
+      },
+      "CICM": {
+       "n": 29,
+       "old": 2,
+       "pass": 21,
+       "invalid": 6
+      },
+      "vsteer": {
+       "n": 29,
+       "old": 0,
+       "pass": 20,
+       "invalid": 9
+      },
+      "ours": {
+       "n": 29,
+       "old": 0,
+       "pass": 25,
+       "invalid": 4
+      }
+     }
+    }
+   },
+   "overall": {
+    "none": {
+     "n": 82,
+     "old": 17,
+     "pass": 39,
+     "invalid": 27
+    },
+    "replay": {
+     "n": 0,
+     "old": 0,
+     "pass": 0,
+     "invalid": 0
+    },
+    "CICM": {
+     "n": 82,
+     "old": 4,
+     "pass": 62,
+     "invalid": 16
+    },
+    "vsteer": {
+     "n": 82,
+     "old": 0,
+     "pass": 56,
+     "invalid": 26
+    },
+    "ours": {
+     "n": 82,
+     "old": 0,
+     "pass": 71,
+     "invalid": 11
+    }
+   }
+  }
+ }
+}
