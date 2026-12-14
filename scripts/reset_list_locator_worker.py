@@ -83,13 +83,17 @@ def _locator_request(tokenizer, job):
         for choice in [str(i) for i in range(1, len(job["options"]) + 1)] + ["0"]:
             complete = tokenizer.apply_chat_template(
                 [*messages, {"role": "assistant", "content": choice}], tokenize=True,
-                add_generation_prompt=False, enable_thinking=False,
+                add_generation_prompt=False, continue_final_message=True, enable_thinking=False,
             )
+            if hasattr(complete, "input_ids"):
+                complete = complete.input_ids
+            elif isinstance(complete, dict):
+                complete = complete["input_ids"]
             if hasattr(complete, "tolist"):
                 complete = complete.tolist()
-            if isinstance(complete, dict):
-                complete = complete["input_ids"]
             if complete and isinstance(complete[0], list):
+                if len(complete) != 1:
+                    raise ValueError("native template returned multiple continuations")
                 complete = complete[0]
             suffix = complete[len(native):]
             if (complete[:len(native)] != native or not suffix

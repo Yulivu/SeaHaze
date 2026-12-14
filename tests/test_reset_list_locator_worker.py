@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from scripts.reset_list_locator_worker import detector_keys, locator_keys, predict, predict_all, stage_keys
@@ -49,8 +51,10 @@ def test_non_roundtrip_template_fails_closed(tmp_path):
         def decode(self, ids, *, skip_special_tokens):
             return "?"
 
-        def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking):
+        def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking,
+                                continue_final_message=False):
             if not add_generation_prompt:
+                assert continue_final_message
                 return [2, 3]
             value = super().apply_chat_template(messages, tokenize=tokenize,
                                                 add_generation_prompt=add_generation_prompt,
@@ -71,11 +75,13 @@ def test_native_non_roundtrip_choice_tokens(tmp_path):
         def decode(self, ids, *, skip_special_tokens):
             return chr(ids[0])
 
-        def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking):
+        def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking,
+                                continue_final_message=False):
             if not add_generation_prompt:
+                assert continue_final_message and messages[-1]["role"] == "assistant"
                 prefix = super().apply_chat_template(messages[:-1], tokenize=True,
                                                      add_generation_prompt=True, enable_thinking=False)
-                return prefix + [99, ord(messages[-1]["content"]), 1]
+                return SimpleNamespace(input_ids=prefix + [99, ord(messages[-1]["content"])])
             value = super().apply_chat_template(messages, tokenize=tokenize,
                                                 add_generation_prompt=True, enable_thinking=False)
             return value + [99] if tokenize else value
