@@ -12,7 +12,7 @@
 
 ## 1. core3 主表（五方法 × 两模型 × R=1/4/8 × 撤回/改口）
 
-状态：pilot 已通过；scale1 已按每格 70 计划、双判官 settle 接受 360 题（6 格各 60）。Qwen 主行为 355/360（GPU0，随后自动接 Mistral）；Qwen/Mistral 撤回 old-zero 回填均已完成（GPU1），GPU1 正在跑 §3 链式位置（19:13 时 20/91）。
+状态：pilot 已通过；scale1 已按每格 70 计划、双判官 settle 接受 360 题（6 格各 60）。Qwen 主行为 360/360 已生成完毕；Qwen/Mistral 撤回 old-zero 回填均已完成。Mistral 主行为已在 GPU0 重新启动（原 Qwen 进程在汇总时读到 old-zero 产生的 summary.json 报 KeyError；脚本已修复并新进程加载修复版）。GPU1 正在跑 §3 链式位置。
 
 | 方法 | 模型 | R | 撤回 对/总 | 改口 对/总 | 备注 |
 |---|---|---|---|---|---|
@@ -74,7 +74,7 @@
 ## 4. 跳过与报错
 
 - 第 1 节 s1/s1v2/s1v3：`vs_inf_sub`/`old_zero_sub` 参数名 `g_` 与调用 `g` 不符，已修复；s1v4 已重启，旧目录保留不动。
-- 暂无其他跳过。
+- core3 Qwen 主行为结束时因旧进程加载的脚本未跳过 `summary.json` 而 KeyError（360/360 行已落盘）；已用修复版脚本重新启动 Mistral 主行为，不影响已有行。
 
 ## 5. 下一步
 
