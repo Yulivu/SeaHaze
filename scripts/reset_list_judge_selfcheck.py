@@ -14,10 +14,11 @@ from collections import Counter
 from pathlib import Path
 
 from seahaze.reset.private_checkpoints import Checkpoints, _directory, digest
-from seahaze.reset.update_prompts import build_judge_prompt, numbered_rules, parse_list_vote
+from seahaze.reset.update_prompts import build_active_judge_prompt, build_judge_prompt, numbered_rules, parse_list_vote
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/list_judge_selfcheck.json"
+REPLAY_SHA256 = "e45438f351df33cc15beafd92adaa7c3519eeb1ed8d03be138c0b200c9d2a739"
 FAMILIES = ("gemma", "qwen")
 MAX_TOKENS = 8
 GPU_MEMORY_UTILIZATION = 0.70
@@ -62,8 +63,13 @@ Return just one digit (the entry number or 0), without explanation."""
 def fixture_jobs(path=FIXTURE, *, diagnostic_v2=False, diagnostic_v3=False):
     if diagnostic_v2 and diagnostic_v3:
         raise ValueError("choose only one diagnostic protocol")
-    builder = compatibility_prompt if diagnostic_v3 else diagnostic_prompt if diagnostic_v2 else build_judge_prompt
-    data = json.loads(Path(path).read_bytes())
+    builder = build_judge_prompt if Path(path) == FIXTURE else build_active_judge_prompt
+    if diagnostic_v2 or diagnostic_v3:
+        builder = compatibility_prompt if diagnostic_v3 else diagnostic_prompt
+    raw = Path(path).read_bytes()
+    if Path(path) != FIXTURE and hashlib.sha256(raw).hexdigest() != REPLAY_SHA256:
+        raise ValueError("unverified historical selfcheck replay")
+    data = json.loads(raw)
     if not isinstance(data, dict) or {k: len(v) for k, v in data.items()} != {
         "revoke20": 20, "revise16": 16, "mention10": 10,
     }:
@@ -153,7 +159,7 @@ def model_files(path, *, immutable_cache=None):
 
 
 def identity(rows, family, model_path, revision, *, seed, gpu, batch_size, threshold_sha256=None,
-             immutable_cache=None):
+              immutable_cache=None, fixture=FIXTURE):
     if family not in FAMILIES or not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("model family and full immutable revision required")
     if re.fullmatch(r"[0-9a-f]{40}", Path(model_path).resolve().name) and Path(model_path).resolve().name != revision:
@@ -165,7 +171,7 @@ def identity(rows, family, model_path, revision, *, seed, gpu, batch_size, thres
             "revision_claimed": revision, "code_commit": commit,
             "model_files": model_files(model_path, immutable_cache=immutable_cache),
             "source_files": {p.relative_to(ROOT).as_posix(): file_hash(p) for p in source_paths},
-            "fixture_sha256": file_hash(FIXTURE), "jobs_sha256": digest(rows), "versions": versions,
+            "fixture_sha256": file_hash(fixture), "jobs_sha256": digest(rows), "versions": versions,
             "gpu": gpu, "seed": seed, "batch_size": batch_size, "max_new_tokens": MAX_TOKENS, "temperature": 0,
             "template_kwargs": {"enable_thinking": False}, "parser": "unadorned_ascii_decimal_v1",
             "threshold_sha256": threshold_sha256, "gpu_memory_utilization": GPU_MEMORY_UTILIZATION}
@@ -224,16 +230,16 @@ def summarize_joint(rows, qwen, gemma):
     return {"counts": dict(counts), "gate": "not_evaluated_no_approved_threshold"}
 
 
-def joint_from_checkpoints(paths):
+def joint_from_checkpoints(paths, fixture=FIXTURE):
     """Rebuild paired statistics from the two completed private selfchecks."""
-    rows = fixture_jobs()
+    rows = fixture_jobs(fixture)
     answers = {}
     for family in FAMILIES:
         root = Path(paths[family])
         manifest = json.loads((root / "manifest.json").read_bytes())
         identity = manifest["identity"]
         if (identity.get("stage") != "list_judge_selfcheck" or identity.get("family") != family
-                or identity.get("fixture_sha256") != file_hash(FIXTURE) or identity.get("jobs_sha256") != digest(rows)):
+                or identity.get("fixture_sha256") != file_hash(fixture) or identity.get("jobs_sha256") != digest(rows)):
             raise ValueError("selfcheck fixture or identity mismatch")
         with Checkpoints(root, identity, [row["id"] for row in rows]) as store:
             answers[family] = store.load()
@@ -287,6 +293,7 @@ def main(argv=None, *, provider_factory=None):
     parser.add_argument("--seed", type=int, default=20261212)
     parser.add_argument("--batch-size", type=int, default=46)
     parser.add_argument("--thresholds-file", type=Path, help="user-approved thresholds fixed before model output")
+    parser.add_argument("--selfcheck-fixture", type=Path, help="pinned private pre-update replay")
     diagnostics = parser.add_mutually_exclusive_group()
     diagnostics.add_argument("--diagnostic-v2", action="store_true", help="diagnostic only; cannot authorize reissue")
     diagnostics.add_argument("--diagnostic-v3", action="store_true", help="diagnose edit and value compatibility")
@@ -294,7 +301,8 @@ def main(argv=None, *, provider_factory=None):
                         help="opt in only for trusted, immutable model snapshots on a reliable filesystem")
     parser.add_argument("--execute", action="store_true", help="load the real local vLLM provider")
     args = parser.parse_args(argv)
-    rows = fixture_jobs(diagnostic_v2=args.diagnostic_v2, diagnostic_v3=args.diagnostic_v3)
+    fixture = args.selfcheck_fixture or FIXTURE
+    rows = fixture_jobs(fixture, diagnostic_v2=args.diagnostic_v2, diagnostic_v3=args.diagnostic_v3)
     stage = ("list_judge_diagnostic_v3" if args.diagnostic_v3 else
              "list_judge_diagnostic_v2" if args.diagnostic_v2 else "list_judge_selfcheck")
     threshold_sha256 = None
@@ -318,9 +326,11 @@ def main(argv=None, *, provider_factory=None):
             or os.getpid() != os.getpgrp() or os.getpid() != os.getsid(0)):
         raise RuntimeError("execute requires authorized isolated GPU session and offline model loading")
     os.umask(0o077)
+    if stage == "list_judge_selfcheck" and file_hash(fixture) != REPLAY_SHA256:
+        parser.error("selfcheck requires --selfcheck-fixture with verified pre-update rules")
     provenance = identity(rows, args.family, args.model, args.revision, seed=args.seed, gpu=args.gpu,
                           batch_size=args.batch_size, threshold_sha256=threshold_sha256,
-                          immutable_cache=args.immutable_model_cache)
+                          immutable_cache=args.immutable_model_cache, fixture=fixture)
     provenance["stage"] = stage
     with Checkpoints(args.run, provenance, [row["id"] for row in rows]) as checkpoints:
         def default_provider_factory():

@@ -13,6 +13,8 @@ from scripts.reset_dev3_reissue_worker import (
     make_cases,
     run_family_round,
 )
+from scripts.reset_dev3_selfcheck_replay import replay_row
+from scripts.reset_list_judge_selfcheck import FIXTURE, file_hash, fixture_jobs
 from seahaze.reset.api import APIResult
 from seahaze.reset.construction import EventPlan
 from seahaze.reset.private_checkpoints import Checkpoints, digest
@@ -40,6 +42,26 @@ def history():
     return item, [asdict(focus), asdict(sibling)]
 
 
+@pytest.mark.parametrize("expected", [0, 1])
+def test_selfcheck_replays_before_focus_revoke_and_remaps_only_positive_votes(expected):
+    item, records = history()
+    item["operation"] = item["truth_events"][0]["operation"] = "revoke"
+    item["setting"]["new_value"] = None
+    records[0].update(operation="revoke", new_value=None, update_text="Stop calling me that.")
+    item["messages"][7]["content"] = records[0]["update_text"]
+    item["messages"][1], item["messages"][3] = item["messages"][3], item["messages"][1]
+    item["positions"]["setting_message_index"] = item["truth_events"][0]["setting_message_index"] = 3
+    item["truth_events"][1]["setting_message_index"] = 1
+    old = {"id": "one", "operation": "revoke", "rules": ["stale"], "changed": [],
+           "expected": expected, "gold_index": 1, "update": records[0]["update_text"]}
+    new = replay_row(old, item, records)
+    assert new["rules"] == ['Start every reply with "fresh".', 'When I greet you, call me "Alex".']
+    assert new["changed"] == [0] and new["gold_index"] == 2
+    assert new["expected"] == (2 if expected else 0) and old["rules"] == ["stale"]
+    with pytest.raises(ValueError, match="historical update differ"):
+        replay_row(dict(old, update="Different update"), item, records)
+
+
 def test_replay_earlier_sibling_revision_and_reject_missing_records():
     item, records = history()
     event, context = historical_context(item, records)
@@ -50,6 +72,25 @@ def test_replay_earlier_sibling_revision_and_reject_missing_records():
     records[1]["new_value"] = None
     with pytest.raises(ValueError, match="historical event"):
         historical_context(item, records)
+
+
+def test_replayed_selfcheck_and_candidate_share_the_same_blind_prompt(tmp_path, monkeypatch):
+    import json
+
+    item, records = history()
+    event, context = historical_context(item, records)
+    data = json.loads(FIXTURE.read_bytes())
+    data["revise16"][0].update(id="one", rules=context["rules"], changed=context["changed"],
+                               update=records[0]["update_text"], expected=1, gold_index=1)
+    path = tmp_path / "replay.json"
+    path.write_text(json.dumps(data))
+    monkeypatch.setattr("scripts.reset_list_judge_selfcheck.REPLAY_SHA256", file_hash(path))
+    prompt = next(job["prompt"] for job in fixture_jobs(path) if job["id"] == "one")
+    assert prompt == candidate_jobs(event, context, records[0]["update_text"])[0]
+    assert "(changed earlier)" in prompt
+    path.write_text(json.dumps(data) + " ")
+    with pytest.raises(ValueError, match="unverified"):
+        fixture_jobs(path)
 
 
 def test_blind_votes_are_bound_to_candidate_and_b_is_diagnostic():

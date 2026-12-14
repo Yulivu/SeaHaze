@@ -13,8 +13,8 @@ from pathlib import Path
 from scripts import reset_dev3_reissue_worker as worker
 from scripts.reset_dev3_versions import historical_partition
 from scripts.reset_list_judge_selfcheck import (
-    FIXTURE,
     GPU_MEMORY_UTILIZATION,
+    REPLAY_SHA256,
     file_hash,
     fixture_jobs,
     model_files,
@@ -34,14 +34,16 @@ def check_templates(items, tokenizers, preparers, *, max_model_len, max_new_toke
                 raise ValueError("reissued prompt exceeds behavior generation context")
 
 
-def checked_selfchecks(paths, identities, threshold_path):
+def checked_selfchecks(paths, identities, threshold_path, *, fixture=None):
     """Require thresholds that were bound to each run before the first output."""
     thresholds = json.loads(threshold_path.read_bytes())
     if (set(thresholds) != {"nonzero", "zero"} or type(thresholds["nonzero"]) is not int
             or type(thresholds["zero"]) is not int or not 0 <= thresholds["nonzero"] <= 20
             or not 0 <= thresholds["zero"] <= 26):
         raise ValueError("invalid user-approved selfcheck thresholds")
-    rows = fixture_jobs()
+    if fixture is None or file_hash(fixture) != REPLAY_SHA256:
+        raise ValueError("selfcheck requires verified pre-update rules")
+    rows = fixture_jobs(fixture)
     answers = {}
     for family in ("qwen", "gemma"):
         root = paths[family]
@@ -51,7 +53,7 @@ def checked_selfchecks(paths, identities, threshold_path):
                 or identity.get("family") != family
                 or identity.get("revision_claimed") != identities[family]["revision"]
                 or identity.get("model_files") != identities[family]["files"]
-                or identity.get("fixture_sha256") != file_hash(FIXTURE)
+                or identity.get("fixture_sha256") != REPLAY_SHA256
                 or identity.get("jobs_sha256") != digest(rows)
                 or identity.get("source_files", {}).get("src/seahaze/reset/update_prompts.py")
                 != file_hash(ROOT / "src/seahaze/reset/update_prompts.py")
@@ -80,6 +82,7 @@ def main(argv=None, *, provider_factory=None):
     parser.add_argument("--seed", type=int, default=20261212)
     parser.add_argument("--gpu", required=True)
     parser.add_argument("--immutable-model-cache", type=Path)
+    parser.add_argument("--selfcheck-fixture", type=Path)
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args(argv)
     if (not re.fullmatch(r"[0-9]+", args.gpu) or not 0 <= args.attempt < worker.MAX_ATTEMPTS
@@ -109,13 +112,14 @@ def main(argv=None, *, provider_factory=None):
                                                 immutable_cache=args.immutable_model_cache)}
                   for family in ("qwen", "gemma")}
     joint = checked_selfchecks({"qwen": args.qwen_selfcheck, "gemma": args.gemma_selfcheck},
-                               identities, args.thresholds)
+                               identities, args.thresholds, fixture=args.selfcheck_fixture)
     model_ids = {family: digest(value) for family, value in identities.items()}
     sources = [Path(__file__), ROOT / "scripts/reset_dev3_reissue.py", ROOT / "scripts/reset_dev3_reissue_worker.py"]
     sources += sorted((ROOT / "src/seahaze/reset").glob("*.py"))
     identity = {"input_sha256": worker.input_digest(cases, model_ids, args.seed), "models": identities,
                 "original_sha256": file_hash(args.original), "events_sha256": file_hash(args.events),
-                "threshold_sha256": file_hash(args.thresholds), "seed": args.seed,
+                "threshold_sha256": file_hash(args.thresholds), "selfcheck_fixture_sha256": REPLAY_SHA256,
+                "seed": args.seed,
                 "code_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                 "sources": {str(path.relative_to(ROOT)): file_hash(path) for path in sources},
                 "versions": {name: importlib.metadata.version(name)

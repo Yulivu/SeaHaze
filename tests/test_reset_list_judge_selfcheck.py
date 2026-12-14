@@ -43,7 +43,7 @@ def test_fixture_is_blind_and_complete():
 
 
 @pytest.mark.parametrize("version", ["v2", "v3"])
-def test_diagnostic_keeps_same_cases_but_cannot_unlock_reissue(tmp_path, version):
+def test_diagnostic_keeps_same_cases_but_cannot_unlock_reissue(tmp_path, version, monkeypatch):
     from scripts.reset_dev3_reissue_run import checked_selfchecks
 
     original, diagnostic = fixture_jobs(), fixture_jobs(**{f"diagnostic_{version}": True})
@@ -56,8 +56,11 @@ def test_diagnostic_keeps_same_cases_but_cannot_unlock_reissue(tmp_path, version
     identity = {"stage": f"list_judge_diagnostic_{version}", "family": "qwen", "jobs_sha256": digest(diagnostic)}
     with Checkpoints(root, identity, [row["id"] for row in diagnostic]):
         pass
+    with pytest.raises(ValueError, match="pre-update rules"):
+        checked_selfchecks({"qwen": root}, {}, thresholds, fixture=FIXTURE)
+    monkeypatch.setattr("scripts.reset_dev3_reissue_run.REPLAY_SHA256", file_hash(FIXTURE))
     with pytest.raises(ValueError, match="selfcheck model"):
-        checked_selfchecks({"qwen": root}, {}, thresholds)
+        checked_selfchecks({"qwen": root}, {}, thresholds, fixture=FIXTURE)
 
 
 def test_interrupted_batch_resume_and_identity(tmp_path):

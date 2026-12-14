@@ -11,7 +11,7 @@ from seahaze.reset.core3_rule_timeline import _revised_rule
 from seahaze.reset.fresh_assembly import _resolved_targeted_update, _validate_event
 from seahaze.reset.private_checkpoints import digest
 from seahaze.reset.types import Ambiguity, Operation, ResetType
-from seahaze.reset.update_prompts import build_judge_prompt, build_update_prompt, list_judge_acceptance
+from seahaze.reset.update_prompts import build_active_judge_prompt, build_update_prompt, list_judge_acceptance
 
 
 def _event(raw):
@@ -97,7 +97,7 @@ def candidate_jobs(event, context, text):
     result = {"success": True, "source": "model", "thinking_disabled": True, "attempt_count": 1,
               "text_private": text}
     _resolved_targeted_update(event, result)
-    blind = build_judge_prompt(context["rules"], text, changed=context["changed"])
+    blind = build_active_judge_prompt(context["rules"], text, changed=context["changed"])
     replacement = None
     if event.operation == Operation.REVOKE:
         replacement = no_replacement_jobs([event], {event.setting_id: result}, protocol="targeted_v1")[0]["messages"]

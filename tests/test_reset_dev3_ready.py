@@ -60,7 +60,7 @@ def test_all_schedules_combined_qwen_first(tmp_path, monkeypatch):
         return {"statuses": {"accepted": 44}}
 
     monkeypatch.setattr(reset_dev3_ready, "invoke", fake_invoke)
-    monkeypatch.setattr(reset_dev3_ready, "joint_selfcheck", lambda root: {"counts": {"both_correct": 46}})
+    monkeypatch.setattr(reset_dev3_ready, "joint_selfcheck", lambda root, fixture: {"counts": {"both_correct": 46}})
     reset_dev3_ready.run("all", config(tmp_path), tmp_path / "run", execute=True)
     assert sum(args[2] == "scripts.reset_dev3_qwen_first" for args in calls) == 1
     first_round = [args for args in calls if args[2] == "scripts.reset_dev3_reissue_run"
@@ -119,8 +119,9 @@ def test_all_routes_cache_into_nested_commands(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(reset_dev3_ready, "invoke", lambda args, **kwargs: calls.append(args) or {
         "statuses": {"accepted": 44}})
-    monkeypatch.setattr(reset_dev3_ready, "joint_selfcheck", lambda root: {})
+    monkeypatch.setattr(reset_dev3_ready, "joint_selfcheck", lambda root, fixture: {})
     cfg = config(tmp_path)
+    cfg["selfcheck_fixture"] = str(tmp_path / "replay.json")
     cfg["immutable_model_cache"] = str(tmp_path / "cache")
     reset_dev3_ready.run("all", cfg, tmp_path / "run", execute=True)
     combined = next(args for args in calls if args[2] == "scripts.reset_dev3_qwen_first")
@@ -128,3 +129,6 @@ def test_all_routes_cache_into_nested_commands(tmp_path, monkeypatch):
     assert "--immutable-model-cache" in json.loads(combined[combined.index("--selfcheck-args") + 1])
     assert "--immutable-model-cache" in json.loads(combined[combined.index("--reissue-args") + 1])
     assert all("--immutable-model-cache" in args for args in calls if args is not combined)
+    for flag in ("--selfcheck-args", "--reissue-args"):
+        nested = json.loads(combined[combined.index(flag) + 1])
+        assert nested[nested.index("--selfcheck-fixture") + 1] == cfg["selfcheck_fixture"]

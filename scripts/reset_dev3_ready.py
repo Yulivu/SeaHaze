@@ -45,6 +45,7 @@ def run(stage, config, root, *, execute, family=None, with_noninterference=False
     models, gpu = config["models"], str(config["gpu"])
     seed = config.get("seed", 20261212)
     release = root / "reissue" / "dev3-reissued-v1.json"
+    fixture = config.get("selfcheck_fixture")
 
     def original():
         return [("original", config["original"]), ("manifest", config["manifest"])]
@@ -57,7 +58,7 @@ def run(stage, config, root, *, execute, family=None, with_noninterference=False
     def selfcheck_pairs(family):
         pairs = [("family", family), ("model", models[family]["path"]),
                  ("revision", models[family]["revision"]), ("gpu", gpu),
-                 ("run", root / "selfcheck" / family), ("seed", seed)]
+                 ("run", root / "selfcheck" / family), ("seed", seed), ("selfcheck-fixture", fixture)]
         thresholds = config.get("thresholds")
         if thresholds and (execute or Path(thresholds).is_file()):
             pairs.append(("thresholds-file", thresholds))
@@ -67,11 +68,12 @@ def run(stage, config, root, *, execute, family=None, with_noninterference=False
         families = (family,) if family else ("gemma", "qwen")
         reports = {name: call("scripts.reset_list_judge_selfcheck", selfcheck_pairs(name)) for name in families}
         if execute and family is None:
-            reports["joint"] = joint_selfcheck(root)
+            reports["joint"] = joint_selfcheck(root, fixture)
         return reports
 
     def reissue_common():
         return original() + [("events", config["events"]), ("thresholds", config["thresholds"]),
+                           ("selfcheck-fixture", fixture),
                            ("qwen-model", models["qwen"]["path"]),
                            ("gemma-model", models["gemma"]["path"]),
                            ("qwen-revision", models["qwen"]["revision"]),
@@ -141,17 +143,17 @@ def run(stage, config, root, *, execute, family=None, with_noninterference=False
         ], execute=True)[3:]
         first = call("scripts.reset_dev3_qwen_first", [("selfcheck-args", json.dumps(selfcheck_args)),
                                                         ("reissue-args", json.dumps(reissue_args))])
-        return {"gemma_selfcheck": gemma, "qwen_first": first, "joint_selfcheck": joint_selfcheck(root),
+        return {"gemma_selfcheck": gemma, "qwen_first": first, "joint_selfcheck": joint_selfcheck(root, fixture),
                 "reissue44": reissue(skip_first_qwen=True),
                 "locate_and_noninterference": locate(include_noninterference=True)}
     return {"selfcheck": selfcheck(), "reissue44": reissue(), "locate_and_noninterference": locate(
         include_noninterference=True)}
 
 
-def joint_selfcheck(root):
+def joint_selfcheck(root, fixture):
     from scripts.reset_list_judge_selfcheck import joint_from_checkpoints
 
-    return joint_from_checkpoints({family: root / "selfcheck" / family for family in ("gemma", "qwen")})
+    return joint_from_checkpoints({family: root / "selfcheck" / family for family in ("gemma", "qwen")}, Path(fixture))
 
 
 def main():
