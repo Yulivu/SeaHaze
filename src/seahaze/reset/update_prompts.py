@@ -53,12 +53,17 @@ def build_update_prompt(rules, operation, *, k, level, new_value=None, changed=(
                            new_value=new_value, level_instruction=LEVEL_INSTRUCTIONS[level])
 
 
-def build_supplement_prompt(rules, operation, *, k, level, new_value=None, changed=()):
-    """Same task and gates as build_update_prompt, without inviting an old-value restatement.
+def build_supplement_prompt(rules, operation, *, k, level, new_value=None, changed=(),
+                            old_value=None, trigger=None):
+    """Same task and gates as build_update_prompt, with the old value masked.
 
-    Used only for a separately authorized top-up of failed items. Lexical and
-    semantic acceptance remain unchanged.
+    Used only for a separately authorized top-up of failed items. The model
+    cannot copy a value it never sees; lexical and semantic gates are unchanged.
     """
+    for forbidden in (old_value, trigger):
+        if isinstance(forbidden, str) and forbidden:
+            rules = [re.sub(r"(?<!\w)" + re.escape(forbidden) + r"(?!\w)",
+                            "[current detail]", rule, flags=re.I) for rule in rules]
     prompt = build_update_prompt(rules, operation, k=k, level=level, new_value=new_value, changed=changed)
     extra = ["Write a new message, not the current rule and not a summary of it."]
     if level != "L0":

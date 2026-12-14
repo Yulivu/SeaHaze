@@ -16,7 +16,7 @@ from seahaze.reset.private_checkpoints import digest
 MAX_ATTEMPTS = 10
 FAMILIES = ("qwen", "gemma")
 RETRY_POLICY = {"version": "per-item-seed-v1", "first_temperature": 0, "retry_temperature": 0.7}
-SUPPLEMENT_POLICY = {"version": "no-old-value-v1", "reuse": "accepted-only"}
+SUPPLEMENT_POLICY = {"version": "masked-old-value-v2", "reuse": "accepted-only"}
 ROW_KINDS = ("generation", "qwen_list", "qwen_replacement", "gemma_list", "gemma_replacement")
 
 
@@ -44,13 +44,25 @@ def supplement_cases(cases, accepted, builder):
     return updated
 
 
-def find_accepted(cases, rows, identities):
-    """Return item ID to accepted attempt; fail on incomplete or ambiguous history."""
+def find_accepted(cases, rows, identities, *, prompts=None):
+    """Return item ID to accepted attempt; fail on unknown or ambiguous history.
+
+    ``prompts`` maps item IDs to known prompt strings keyed by their digest, so a
+    previous run that used a different generation prompt can still be verified.
+    """
     accepted = {}
     for case in cases:
         item_id = case["item"]["item_id"]
         for attempt in range(MAX_ATTEMPTS):
-            result = decision(case, rows, attempt, identities)
+            generation = rows.get(row_key(item_id, attempt, "generation"))
+            if generation is None:
+                continue
+            prompt = case_prompt(case)
+            if prompts is not None:
+                prompt = prompts[item_id].get(generation.get("prompt_sha256"))
+                if prompt is None:
+                    raise ValueError("unknown generation prompt provenance")
+            result = decision({**case, "generation_prompt": prompt}, rows, attempt, identities)
             if result["status"].startswith("pending"):
                 break
             if result["status"] == "accepted":

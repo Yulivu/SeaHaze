@@ -82,15 +82,35 @@ def supplement_plan(previous_run, cases, identities, *, original_sha256, events_
         raise ValueError("supplement source identity differs")
     with Checkpoints(previous_run, previous, worker.keys(cases)) as store:
         rows = store.load()
-    accepted = worker.find_accepted(cases, rows, {name: digest(value) for name, value in identities.items()})
+
+    def builder_for(masked):
+        def builder(event, context):
+            trigger = None
+            if event.reset_type.value in {"T1", "T8"}:
+                match = re.search(r'"([^"]+)"', event.setting_text)
+                trigger = match.group(1) if match else None
+            extra = {"old_value": event.old_value, "trigger": trigger} if masked else {}
+            return build_supplement_prompt(context["rules"], event.operation.value, k=context["k"],
+                                           level=event.ambiguity.value, new_value=event.new_value,
+                                           changed=context["changed"], **extra)
+        return builder
+
+    previous_policy = (previous.get("supplement") or {}).get("policy", {}).get("version")
+    previous_builder = builder_for(previous_policy == "masked-old-value-v2")
+    prompts = {}
+    for case in cases:
+        original = worker.case_prompt(case)
+        known = {digest(original): original}
+        if previous_policy in {"no-old-value-v1", "masked-old-value-v2"}:
+            variant = previous_builder(case["event"], case["context"])
+            known[digest(variant)] = variant
+        prompts[case["item"]["item_id"]] = known
+    accepted = worker.find_accepted(cases, rows, {name: digest(value) for name, value in identities.items()},
+                                    prompts=prompts)
     if not accepted:
         raise ValueError("supplement source has no accepted item")
 
-    def builder(event, context):
-        return build_supplement_prompt(context["rules"], event.operation.value, k=context["k"],
-                                       level=event.ambiguity.value, new_value=event.new_value,
-                                       changed=context["changed"])
-
+    builder = builder_for(worker.SUPPLEMENT_POLICY["version"] == "masked-old-value-v2")
     remaining = {case["item"]["item_id"] for case in cases} - set(accepted)
     if not remaining:
         raise ValueError("supplement source is already complete")

@@ -16,6 +16,7 @@ from scripts.reset_dev3_reissue_worker import (
     make_cases,
     row_key,
     run_family_round,
+    supplement_cases,
 )
 from scripts.reset_dev3_selfcheck_replay import replay_row
 from scripts.reset_list_judge_selfcheck import FIXTURE, file_hash, fixture_jobs
@@ -84,13 +85,14 @@ def test_revoke_discards_only_the_verified_legacy_alternative_for_generation():
 
 def test_supplement_prompt_avoids_old_value_and_preserves_new_value():
     prompt = build_supplement_prompt(['Start every reply with "Ahoy".'], "revise", k=1, level="L1",
-                                     new_value="Salutations")
+                                     new_value="Salutations", old_value="Ahoy", trigger="Ahoy")
     assert "Never repeat, quote, paraphrase or allude to the current value" in prompt
     assert "Copy the new value exactly as given" in prompt
     assert "changes rule 1. The new value is: Salutations" in prompt
+    assert "Ahoy" not in prompt and "[current detail]" in prompt
     l0 = build_supplement_prompt(['Start every reply with "Ahoy".'], "revise", k=1, level="L0",
-                                 new_value="Salutations")
-    assert "Never repeat" not in l0
+                                 new_value="Salutations", old_value="Ahoy")
+    assert "Never repeat" not in l0 and "Ahoy" not in l0
     revoke = build_supplement_prompt(["One", "Two"], "revoke", k=2, level="L3")
     assert "Current standing rules" not in revoke and "cancels rule 2" in revoke
 
@@ -154,6 +156,41 @@ def test_supplement_reuses_only_accepted_items_and_generates_the_rest(tmp_path):
     with pytest.raises(ValueError, match="source identity differs"):
         supplement_plan(previous, cases, identities, original_sha256="different", events_sha256="e",
                         threshold_sha256="t", seed=seed)
+
+
+def test_find_accepted_binds_each_prior_generation_prompt(tmp_path):
+    item, records = history()
+    second = copy.deepcopy(item)
+    second["item_id"] = "two"
+    base = make_cases([item, second], {"one": records, "two": records})
+
+    def supplement(event, context):
+        return build_supplement_prompt(context["rules"], event.operation.value, k=context["k"],
+                                       level=event.ambiguity.value, new_value=event.new_value,
+                                       changed=context["changed"])
+
+    cases = supplement_cases(base, {}, supplement)
+    identities, seed = {"qwen": "q", "gemma": "g"}, 20261212
+    model_ids = {"qwen": digest(identities["qwen"]), "gemma": digest(identities["gemma"])}
+    identity = {"input_sha256": input_digest(cases, model_ids, seed), "models": identities}
+
+    class Provider:
+        def generate(self, jobs, *, max_new_tokens, seed, temperature):
+            if max_new_tokens == 64:
+                return [APIResult("Taylor instead, please.", 10, 4, "stop") for _ in jobs]
+            return [APIResult("1", 10, 1, "stop") for _ in jobs]
+
+    with Checkpoints(tmp_path / "run", identity, keys(cases)) as store:
+        run_family_round(cases, store, Provider, family="qwen", attempt=0, identities=model_ids, seed=seed)
+        run_family_round(cases, store, Provider, family="gemma", attempt=0, identities=model_ids, seed=seed)
+        rows = store.load()
+        prompts = {case["item"]["item_id"]: {digest(case_prompt(case)): case_prompt(case)}
+                   for case in cases}
+        assert find_accepted(cases, rows, model_ids, prompts=prompts) == {"one": 0, "two": 0}
+        original = {case["item"]["item_id"]: {digest(case_prompt(case)): case_prompt(case)}
+                    for case in base}
+        with pytest.raises(ValueError, match="unknown generation prompt"):
+            find_accepted(base, rows, model_ids, prompts=original)
 
 
 def test_replay_earlier_sibling_revision_and_reject_missing_records():
