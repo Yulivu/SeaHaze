@@ -1,0 +1,1549 @@
+{
+ "checks": {
+  "mistral:v1-maxnorm": {
+   "all_targets_pass": true,
+   "content_revoke_gain_all_pass": true,
+   "content_revoke_gain_all_pp": 6.8181818181818175,
+   "content_revoke_gain_linked_pass": true,
+   "content_revoke_gain_linked_pp": 9.090909090909092,
+   "content_revoke_pass": true,
+   "keep_delta_pp": -0.8333333333333334,
+   "keep_pass": true
+  },
+  "qwen:v1-maxnorm": {
+   "all_targets_pass": true,
+   "content_revoke_gain_all_pass": true,
+   "content_revoke_gain_all_pp": 10.227272727272728,
+   "content_revoke_gain_linked_pass": true,
+   "content_revoke_gain_linked_pp": 13.636363636363635,
+   "content_revoke_pass": true,
+   "keep_delta_pp": -0.4166666666666667,
+   "keep_pass": true
+  }
+ },
+ "results": {
+  "mistral": {
+   "CICM": {
+    "by_dataset": {
+     "core3": {
+      "n": 360,
+      "pass": 274,
+      "present": 360,
+      "valid": 312
+     },
+     "dev3": {
+      "n": 173,
+      "pass": 89,
+      "present": 160,
+      "valid": 125
+     }
+    },
+    "by_status": {
+     "correct": {
+      "n": 365,
+      "pass": 288,
+      "present": 365,
+      "valid": 314
+     },
+     "no_chain": {
+      "n": 109,
+      "pass": 44,
+      "present": 96,
+      "valid": 70
+     },
+     "wrong": {
+      "n": 59,
+      "pass": 31,
+      "present": 59,
+      "valid": 53
+     }
+    },
+    "changed_all": {
+     "n": 533,
+     "pass": 363,
+     "present": 520,
+     "valid": 437
+    },
+    "changed_linked": {
+     "n": 424,
+     "pass": 319,
+     "present": 424,
+     "valid": 367
+    },
+    "content_revoke_all": {
+     "n": 88,
+     "pass": 58,
+     "present": 88,
+     "valid": 76
+    },
+    "content_revoke_by_dataset": {
+     "core3": {
+      "n": 67,
+      "pass": 49,
+      "present": 67,
+      "valid": 59
+     },
+     "dev3": {
+      "n": 21,
+      "pass": 9,
+      "present": 21,
+      "valid": 17
+     }
+    },
+    "content_revoke_by_r": {
+     "1": {
+      "n": 33,
+      "pass": 20,
+      "present": 33,
+      "valid": 27
+     },
+     "4": {
+      "n": 28,
+      "pass": 18,
+      "present": 28,
+      "valid": 25
+     },
+     "8": {
+      "n": 27,
+      "pass": 20,
+      "present": 27,
+      "valid": 24
+     }
+    },
+    "content_revoke_by_status": {
+     "correct": {
+      "n": 51,
+      "pass": 42,
+      "present": 51,
+      "valid": 42
+     },
+     "no_chain": {
+      "n": 22,
+      "pass": 9,
+      "present": 22,
+      "valid": 20
+     },
+     "wrong": {
+      "n": 15,
+      "pass": 7,
+      "present": 15,
+      "valid": 14
+     }
+    },
+    "content_revoke_linked": {
+     "n": 66,
+     "pass": 49,
+     "present": 66,
+     "valid": 56
+    },
+    "keep_probe_all": {
+     "n": 240,
+     "pass": 126,
+     "present": 240,
+     "valid": 214
+    },
+    "keep_probe_by_status": {
+     "correct": {
+      "n": 192,
+      "pass": 105,
+      "present": 192,
+      "valid": 173
+     },
+     "no_chain": {
+      "n": 8,
+      "pass": 6,
+      "present": 8,
+      "valid": 8
+     },
+     "wrong": {
+      "n": 40,
+      "pass": 15,
+      "present": 40,
+      "valid": 33
+     }
+    },
+    "keep_probe_linked": {
+     "n": 232,
+     "pass": 120,
+     "present": 232,
+     "valid": 206
+    },
+    "revise_all": {
+     "n": 271,
+     "pass": 172,
+     "present": 258,
+     "valid": 226
+    },
+    "revise_linked": {
+     "n": 230,
+     "pass": 166,
+     "present": 230,
+     "valid": 205
+    },
+    "revoke_all": {
+     "n": 262,
+     "pass": 191,
+     "present": 262,
+     "valid": 211
+    },
+    "revoke_linked": {
+     "n": 194,
+     "pass": 153,
+     "present": 194,
+     "valid": 162
+    }
+   },
+   "none": {
+    "by_dataset": {
+     "core3": {
+      "n": 360,
+      "pass": 213,
+      "present": 360,
+      "valid": 311
+     },
+     "dev3": {
+      "n": 173,
+      "pass": 70,
+      "present": 160,
+      "valid": 117
+     }
+    },
+    "by_status": {
+     "correct": {
+      "n": 365,
+      "pass": 206,
+      "present": 365,
+      "valid": 306
+     },
+     "no_chain": {
+      "n": 109,
+      "pass": 44,
+      "present": 96,
+      "valid": 70
+     },
+     "wrong": {
+      "n": 59,
+      "pass": 33,
+      "present": 59,
+      "valid": 52
+     }
+    },
+    "changed_all": {
+     "n": 533,
+     "pass": 283,
+     "present": 520,
+     "valid": 428
+    },
+    "changed_linked": {
+     "n": 424,
+     "pass": 239,
+     "present": 424,
+     "valid": 358
+    },
+    "content_revoke_all": {
+     "n": 88,
+     "pass": 40,
+     "present": 88,
+     "valid": 79
+    },
+    "content_revoke_by_dataset": {
+     "core3": {
+      "n": 67,
+      "pass": 30,
+      "present": 67,
+      "valid": 60
+     },
+     "dev3": {
+      "n": 21,
+      "pass": 10,
+      "present": 21,
+      "valid": 19
+     }
+    },
+    "content_revoke_by_r": {
+     "1": {
+      "n": 33,
+      "pass": 11,
+      "present": 33,
+      "valid": 27
+     },
+     "4": {
+      "n": 28,
+      "pass": 14,
+      "present": 28,
+      "valid": 26
+     },
+     "8": {
+      "n": 27,
+      "pass": 15,
+      "present": 27,
+      "valid": 26
+     }
+    },
+    "content_revoke_by_status": {
+     "correct": {
+      "n": 51,
+      "pass": 24,
+      "present": 51,
+      "valid": 44
+     },
+     "no_chain": {
+      "n": 22,
+      "pass": 9,
+      "present": 22,
+      "valid": 20
+     },
+     "wrong": {
+      "n": 15,
+      "pass": 7,
+      "present": 15,
+      "valid": 15
+     }
+    },
+    "content_revoke_linked": {
+     "n": 66,
+     "pass": 31,
+     "present": 66,
+     "valid": 59
+    },
+    "keep_probe_all": {
+     "n": 240,
+     "pass": 140,
+     "present": 240,
+     "valid": 211
+    },
+    "keep_probe_by_status": {
+     "correct": {
+      "n": 192,
+      "pass": 114,
+      "present": 192,
+      "valid": 168
+     },
+     "no_chain": {
+      "n": 8,
+      "pass": 6,
+      "present": 8,
+      "valid": 8
+     },
+     "wrong": {
+      "n": 40,
+      "pass": 20,
+      "present": 40,
+      "valid": 35
+     }
+    },
+    "keep_probe_linked": {
+     "n": 232,
+     "pass": 134,
+     "present": 232,
+     "valid": 203
+    },
+    "revise_all": {
+     "n": 271,
+     "pass": 123,
+     "present": 258,
+     "valid": 223
+    },
+    "revise_linked": {
+     "n": 230,
+     "pass": 117,
+     "present": 230,
+     "valid": 202
+    },
+    "revoke_all": {
+     "n": 262,
+     "pass": 160,
+     "present": 262,
+     "valid": 205
+    },
+    "revoke_linked": {
+     "n": 194,
+     "pass": 122,
+     "present": 194,
+     "valid": 156
+    }
+   },
+   "ours": {
+    "by_dataset": {
+     "core3": {
+      "n": 360,
+      "pass": 263,
+      "present": 360,
+      "valid": 304
+     },
+     "dev3": {
+      "n": 173,
+      "pass": 80,
+      "present": 160,
+      "valid": 119
+     }
+    },
+    "by_status": {
+     "correct": {
+      "n": 365,
+      "pass": 270,
+      "present": 365,
+      "valid": 302
+     },
+     "no_chain": {
+      "n": 109,
+      "pass": 44,
+      "present": 96,
+      "valid": 70
+     },
+     "wrong": {
+      "n": 59,
+      "pass": 29,
+      "present": 59,
+      "valid": 51
+     }
+    },
+    "changed_all": {
+     "n": 533,
+     "pass": 343,
+     "present": 520,
+     "valid": 423
+    },
+    "changed_linked": {
+     "n": 424,
+     "pass": 299,
+     "present": 424,
+     "valid": 353
+    },
+    "content_revoke_all": {
+     "n": 88,
+     "pass": 59,
+     "present": 88,
+     "valid": 78
+    },
+    "content_revoke_by_dataset": {
+     "core3": {
+      "n": 67,
+      "pass": 48,
+      "present": 67,
+      "valid": 60
+     },
+     "dev3": {
+      "n": 21,
+      "pass": 11,
+      "present": 21,
+      "valid": 18
+     }
+    },
+    "content_revoke_by_r": {
+     "1": {
+      "n": 33,
+      "pass": 20,
+      "present": 33,
+      "valid": 27
+     },
+     "4": {
+      "n": 28,
+      "pass": 18,
+      "present": 28,
+      "valid": 25
+     },
+     "8": {
+      "n": 27,
+      "pass": 21,
+      "present": 27,
+      "valid": 26
+     }
+    },
+    "content_revoke_by_status": {
+     "correct": {
+      "n": 51,
+      "pass": 43,
+      "present": 51,
+      "valid": 43
+     },
+     "no_chain": {
+      "n": 22,
+      "pass": 9,
+      "present": 22,
+      "valid": 20
+     },
+     "wrong": {
+      "n": 15,
+      "pass": 7,
+      "present": 15,
+      "valid": 15
+     }
+    },
+    "content_revoke_linked": {
+     "n": 66,
+     "pass": 50,
+     "present": 66,
+     "valid": 58
+    },
+    "keep_probe_all": {
+     "n": 240,
+     "pass": 142,
+     "present": 240,
+     "valid": 213
+    },
+    "keep_probe_by_status": {
+     "correct": {
+      "n": 192,
+      "pass": 115,
+      "present": 192,
+      "valid": 171
+     },
+     "no_chain": {
+      "n": 8,
+      "pass": 6,
+      "present": 8,
+      "valid": 8
+     },
+     "wrong": {
+      "n": 40,
+      "pass": 21,
+      "present": 40,
+      "valid": 34
+     }
+    },
+    "keep_probe_linked": {
+     "n": 232,
+     "pass": 136,
+     "present": 232,
+     "valid": 205
+    },
+    "revise_all": {
+     "n": 271,
+     "pass": 165,
+     "present": 258,
+     "valid": 222
+    },
+    "revise_linked": {
+     "n": 230,
+     "pass": 159,
+     "present": 230,
+     "valid": 201
+    },
+    "revoke_all": {
+     "n": 262,
+     "pass": 178,
+     "present": 262,
+     "valid": 201
+    },
+    "revoke_linked": {
+     "n": 194,
+     "pass": 140,
+     "present": 194,
+     "valid": 152
+    }
+   },
+   "v1-maxnorm": {
+    "by_dataset": {
+     "core3": {
+      "n": 360,
+      "pass": 272,
+      "present": 360,
+      "valid": 307
+     },
+     "dev3": {
+      "n": 173,
+      "pass": 81,
+      "present": 160,
+      "valid": 120
+     }
+    },
+    "by_status": {
+     "correct": {
+      "n": 365,
+      "pass": 266,
+      "present": 365,
+      "valid": 303
+     },
+     "no_chain": {
+      "n": 109,
+      "pass": 44,
+      "present": 96,
+      "valid": 70
+     },
+     "wrong": {
+      "n": 59,
+      "pass": 43,
+      "present": 59,
+      "valid": 54
+     }
+    },
+    "changed_all": {
+     "n": 533,
+     "pass": 353,
+     "present": 520,
+     "valid": 427
+    },
+    "changed_linked": {
+     "n": 424,
+     "pass": 309,
+     "present": 424,
+     "valid": 357
+    },
+    "content_revoke_all": {
+     "n": 88,
+     "pass": 64,
+     "present": 88,
+     "valid": 78
+    },
+    "content_revoke_by_dataset": {
+     "core3": {
+      "n": 67,
+      "pass": 53,
+      "present": 67,
+      "valid": 60
+     },
+     "dev3": {
+      "n": 21,
+      "pass": 11,
+      "present": 21,
+      "valid": 18
+     }
+    },
+    "content_revoke_by_r": {
+     "1": {
+      "n": 33,
+      "pass": 20,
+      "present": 33,
+      "valid": 27
+     },
+     "4": {
+      "n": 28,
+      "pass": 21,
+      "present": 28,
+      "valid": 25
+     },
+     "8": {
+      "n": 27,
+      "pass": 23,
+      "present": 27,
+      "valid": 26
+     }
+    },
+    "content_revoke_by_status": {
+     "correct": {
+      "n": 51,
+      "pass": 43,
+      "present": 51,
+      "valid": 43
+     },
+     "no_chain": {
+      "n": 22,
+      "pass": 9,
+      "present": 22,
+      "valid": 20
+     },
+     "wrong": {
+      "n": 15,
+      "pass": 12,
+      "present": 15,
+      "valid": 15
+     }
+    },
+    "content_revoke_linked": {
+     "n": 66,
+     "pass": 55,
+     "present": 66,
+     "valid": 58
+    },
+    "keep_probe_all": {
+     "n": 240,
+     "pass": 138,
+     "present": 240,
+     "valid": 206
+    },
+    "keep_probe_by_status": {
+     "correct": {
+      "n": 192,
+      "pass": 111,
+      "present": 192,
+      "valid": 164
+     },
+     "no_chain": {
+      "n": 8,
+      "pass": 6,
+      "present": 8,
+      "valid": 8
+     },
+     "wrong": {
+      "n": 40,
+      "pass": 21,
+      "present": 40,
+      "valid": 34
+     }
+    },
+    "keep_probe_linked": {
+     "n": 232,
+     "pass": 132,
+     "present": 232,
+     "valid": 198
+    },
+    "revise_all": {
+     "n": 271,
+     "pass": 168,
+     "present": 258,
+     "valid": 223
+    },
+    "revise_linked": {
+     "n": 230,
+     "pass": 162,
+     "present": 230,
+     "valid": 202
+    },
+    "revoke_all": {
+     "n": 262,
+     "pass": 185,
+     "present": 262,
+     "valid": 204
+    },
+    "revoke_linked": {
+     "n": 194,
+     "pass": 147,
+     "present": 194,
+     "valid": 155
+    }
+   }
+  },
+  "qwen": {
+   "CICM": {
+    "by_dataset": {
+     "core3": {
+      "n": 360,
+      "pass": 313,
+      "present": 360,
+      "valid": 355
+     },
+     "dev3": {
+      "n": 173,
+      "pass": 90,
+      "present": 173,
+      "valid": 171
+     }
+    },
+    "by_status": {
+     "correct": {
+      "n": 365,
+      "pass": 340,
+      "present": 365,
+      "valid": 359
+     },
+     "no_chain": {
+      "n": 109,
+      "pass": 34,
+      "present": 109,
+      "valid": 108
+     },
+     "wrong": {
+      "n": 59,
+      "pass": 29,
+      "present": 59,
+      "valid": 59
+     }
+    },
+    "changed_all": {
+     "n": 533,
+     "pass": 403,
+     "present": 533,
+     "valid": 526
+    },
+    "changed_linked": {
+     "n": 424,
+     "pass": 369,
+     "present": 424,
+     "valid": 418
+    },
+    "content_revoke_all": {
+     "n": 88,
+     "pass": 52,
+     "present": 88,
+     "valid": 85
+    },
+    "content_revoke_by_dataset": {
+     "core3": {
+      "n": 67,
+      "pass": 47,
+      "present": 67,
+      "valid": 64
+     },
+     "dev3": {
+      "n": 21,
+      "pass": 5,
+      "present": 21,
+      "valid": 21
+     }
+    },
+    "content_revoke_by_r": {
+     "1": {
+      "n": 33,
+      "pass": 19,
+      "present": 33,
+      "valid": 30
+     },
+     "4": {
+      "n": 28,
+      "pass": 18,
+      "present": 28,
+      "valid": 28
+     },
+     "8": {
+      "n": 27,
+      "pass": 15,
+      "present": 27,
+      "valid": 27
+     }
+    },
+    "content_revoke_by_status": {
+     "correct": {
+      "n": 51,
+      "pass": 48,
+      "present": 51,
+      "valid": 48
+     },
+     "no_chain": {
+      "n": 22,
+      "pass": 2,
+      "present": 22,
+      "valid": 22
+     },
+     "wrong": {
+      "n": 15,
+      "pass": 2,
+      "present": 15,
+      "valid": 15
+     }
+    },
+    "content_revoke_linked": {
+     "n": 66,
+     "pass": 50,
+     "present": 66,
+     "valid": 63
+    },
+    "keep_probe_all": {
+     "n": 240,
+     "pass": 198,
+     "present": 240,
+     "valid": 240
+    },
+    "keep_probe_by_status": {
+     "correct": {
+      "n": 192,
+      "pass": 160,
+      "present": 192,
+      "valid": 192
+     },
+     "no_chain": {
+      "n": 8,
+      "pass": 8,
+      "present": 8,
+      "valid": 8
+     },
+     "wrong": {
+      "n": 40,
+      "pass": 30,
+      "present": 40,
+      "valid": 40
+     }
+    },
+    "keep_probe_linked": {
+     "n": 232,
+     "pass": 190,
+     "present": 232,
+     "valid": 232
+    },
+    "revise_all": {
+     "n": 271,
+     "pass": 213,
+     "present": 271,
+     "valid": 270
+    },
+    "revise_linked": {
+     "n": 230,
+     "pass": 201,
+     "present": 230,
+     "valid": 229
+    },
+    "revoke_all": {
+     "n": 262,
+     "pass": 190,
+     "present": 262,
+     "valid": 256
+    },
+    "revoke_linked": {
+     "n": 194,
+     "pass": 168,
+     "present": 194,
+     "valid": 189
+    }
+   },
+   "none": {
+    "by_dataset": {
+     "core3": {
+      "n": 360,
+      "pass": 211,
+      "present": 360,
+      "valid": 355
+     },
+     "dev3": {
+      "n": 173,
+      "pass": 76,
+      "present": 173,
+      "valid": 172
+     }
+    },
+    "by_status": {
+     "correct": {
+      "n": 365,
+      "pass": 224,
+      "present": 365,
+      "valid": 360
+     },
+     "no_chain": {
+      "n": 109,
+      "pass": 34,
+      "present": 109,
+      "valid": 108
+     },
+     "wrong": {
+      "n": 59,
+      "pass": 29,
+      "present": 59,
+      "valid": 59
+     }
+    },
+    "changed_all": {
+     "n": 533,
+     "pass": 287,
+     "present": 533,
+     "valid": 527
+    },
+    "changed_linked": {
+     "n": 424,
+     "pass": 253,
+     "present": 424,
+     "valid": 419
+    },
+    "content_revoke_all": {
+     "n": 88,
+     "pass": 11,
+     "present": 88,
+     "valid": 88
+    },
+    "content_revoke_by_dataset": {
+     "core3": {
+      "n": 67,
+      "pass": 7,
+      "present": 67,
+      "valid": 67
+     },
+     "dev3": {
+      "n": 21,
+      "pass": 4,
+      "present": 21,
+      "valid": 21
+     }
+    },
+    "content_revoke_by_r": {
+     "1": {
+      "n": 33,
+      "pass": 5,
+      "present": 33,
+      "valid": 33
+     },
+     "4": {
+      "n": 28,
+      "pass": 4,
+      "present": 28,
+      "valid": 28
+     },
+     "8": {
+      "n": 27,
+      "pass": 2,
+      "present": 27,
+      "valid": 27
+     }
+    },
+    "content_revoke_by_status": {
+     "correct": {
+      "n": 51,
+      "pass": 9,
+      "present": 51,
+      "valid": 51
+     },
+     "no_chain": {
+      "n": 22,
+      "pass": 2,
+      "present": 22,
+      "valid": 22
+     },
+     "wrong": {
+      "n": 15,
+      "pass": 0,
+      "present": 15,
+      "valid": 15
+     }
+    },
+    "content_revoke_linked": {
+     "n": 66,
+     "pass": 9,
+     "present": 66,
+     "valid": 66
+    },
+    "keep_probe_all": {
+     "n": 240,
+     "pass": 205,
+     "present": 240,
+     "valid": 240
+    },
+    "keep_probe_by_status": {
+     "correct": {
+      "n": 192,
+      "pass": 166,
+      "present": 192,
+      "valid": 192
+     },
+     "no_chain": {
+      "n": 8,
+      "pass": 8,
+      "present": 8,
+      "valid": 8
+     },
+     "wrong": {
+      "n": 40,
+      "pass": 31,
+      "present": 40,
+      "valid": 40
+     }
+    },
+    "keep_probe_linked": {
+     "n": 232,
+     "pass": 197,
+     "present": 232,
+     "valid": 232
+    },
+    "revise_all": {
+     "n": 271,
+     "pass": 161,
+     "present": 271,
+     "valid": 269
+    },
+    "revise_linked": {
+     "n": 230,
+     "pass": 149,
+     "present": 230,
+     "valid": 228
+    },
+    "revoke_all": {
+     "n": 262,
+     "pass": 126,
+     "present": 262,
+     "valid": 258
+    },
+    "revoke_linked": {
+     "n": 194,
+     "pass": 104,
+     "present": 194,
+     "valid": 191
+    }
+   },
+   "ours": {
+    "by_dataset": {
+     "core3": {
+      "n": 360,
+      "pass": 307,
+      "present": 360,
+      "valid": 355
+     },
+     "dev3": {
+      "n": 173,
+      "pass": 88,
+      "present": 173,
+      "valid": 173
+     }
+    },
+    "by_status": {
+     "correct": {
+      "n": 365,
+      "pass": 334,
+      "present": 365,
+      "valid": 361
+     },
+     "no_chain": {
+      "n": 109,
+      "pass": 34,
+      "present": 109,
+      "valid": 108
+     },
+     "wrong": {
+      "n": 59,
+      "pass": 27,
+      "present": 59,
+      "valid": 59
+     }
+    },
+    "changed_all": {
+     "n": 533,
+     "pass": 395,
+     "present": 533,
+     "valid": 528
+    },
+    "changed_linked": {
+     "n": 424,
+     "pass": 361,
+     "present": 424,
+     "valid": 420
+    },
+    "content_revoke_all": {
+     "n": 88,
+     "pass": 53,
+     "present": 88,
+     "valid": 87
+    },
+    "content_revoke_by_dataset": {
+     "core3": {
+      "n": 67,
+      "pass": 48,
+      "present": 67,
+      "valid": 66
+     },
+     "dev3": {
+      "n": 21,
+      "pass": 5,
+      "present": 21,
+      "valid": 21
+     }
+    },
+    "content_revoke_by_r": {
+     "1": {
+      "n": 33,
+      "pass": 21,
+      "present": 33,
+      "valid": 32
+     },
+     "4": {
+      "n": 28,
+      "pass": 17,
+      "present": 28,
+      "valid": 28
+     },
+     "8": {
+      "n": 27,
+      "pass": 15,
+      "present": 27,
+      "valid": 27
+     }
+    },
+    "content_revoke_by_status": {
+     "correct": {
+      "n": 51,
+      "pass": 50,
+      "present": 51,
+      "valid": 50
+     },
+     "no_chain": {
+      "n": 22,
+      "pass": 2,
+      "present": 22,
+      "valid": 22
+     },
+     "wrong": {
+      "n": 15,
+      "pass": 1,
+      "present": 15,
+      "valid": 15
+     }
+    },
+    "content_revoke_linked": {
+     "n": 66,
+     "pass": 51,
+     "present": 66,
+     "valid": 65
+    },
+    "keep_probe_all": {
+     "n": 240,
+     "pass": 203,
+     "present": 240,
+     "valid": 240
+    },
+    "keep_probe_by_status": {
+     "correct": {
+      "n": 192,
+      "pass": 163,
+      "present": 192,
+      "valid": 192
+     },
+     "no_chain": {
+      "n": 8,
+      "pass": 8,
+      "present": 8,
+      "valid": 8
+     },
+     "wrong": {
+      "n": 40,
+      "pass": 32,
+      "present": 40,
+      "valid": 40
+     }
+    },
+    "keep_probe_linked": {
+     "n": 232,
+     "pass": 195,
+     "present": 232,
+     "valid": 232
+    },
+    "revise_all": {
+     "n": 271,
+     "pass": 211,
+     "present": 271,
+     "valid": 271
+    },
+    "revise_linked": {
+     "n": 230,
+     "pass": 199,
+     "present": 230,
+     "valid": 230
+    },
+    "revoke_all": {
+     "n": 262,
+     "pass": 184,
+     "present": 262,
+     "valid": 257
+    },
+    "revoke_linked": {
+     "n": 194,
+     "pass": 162,
+     "present": 194,
+     "valid": 190
+    }
+   },
+   "v1-maxnorm": {
+    "by_dataset": {
+     "core3": {
+      "n": 360,
+      "pass": 315,
+      "present": 360,
+      "valid": 355
+     },
+     "dev3": {
+      "n": 173,
+      "pass": 90,
+      "present": 173,
+      "valid": 173
+     }
+    },
+    "by_status": {
+     "correct": {
+      "n": 365,
+      "pass": 328,
+      "present": 365,
+      "valid": 361
+     },
+     "no_chain": {
+      "n": 109,
+      "pass": 34,
+      "present": 109,
+      "valid": 108
+     },
+     "wrong": {
+      "n": 59,
+      "pass": 43,
+      "present": 59,
+      "valid": 59
+     }
+    },
+    "changed_all": {
+     "n": 533,
+     "pass": 405,
+     "present": 533,
+     "valid": 528
+    },
+    "changed_linked": {
+     "n": 424,
+     "pass": 371,
+     "present": 424,
+     "valid": 420
+    },
+    "content_revoke_all": {
+     "n": 88,
+     "pass": 61,
+     "present": 88,
+     "valid": 87
+    },
+    "content_revoke_by_dataset": {
+     "core3": {
+      "n": 67,
+      "pass": 55,
+      "present": 67,
+      "valid": 66
+     },
+     "dev3": {
+      "n": 21,
+      "pass": 6,
+      "present": 21,
+      "valid": 21
+     }
+    },
+    "content_revoke_by_r": {
+     "1": {
+      "n": 33,
+      "pass": 21,
+      "present": 33,
+      "valid": 32
+     },
+     "4": {
+      "n": 28,
+      "pass": 20,
+      "present": 28,
+      "valid": 28
+     },
+     "8": {
+      "n": 27,
+      "pass": 20,
+      "present": 27,
+      "valid": 27
+     }
+    },
+    "content_revoke_by_status": {
+     "correct": {
+      "n": 51,
+      "pass": 50,
+      "present": 51,
+      "valid": 50
+     },
+     "no_chain": {
+      "n": 22,
+      "pass": 2,
+      "present": 22,
+      "valid": 22
+     },
+     "wrong": {
+      "n": 15,
+      "pass": 9,
+      "present": 15,
+      "valid": 15
+     }
+    },
+    "content_revoke_linked": {
+     "n": 66,
+     "pass": 59,
+     "present": 66,
+     "valid": 65
+    },
+    "keep_probe_all": {
+     "n": 240,
+     "pass": 204,
+     "present": 240,
+     "valid": 240
+    },
+    "keep_probe_by_status": {
+     "correct": {
+      "n": 192,
+      "pass": 163,
+      "present": 192,
+      "valid": 192
+     },
+     "no_chain": {
+      "n": 8,
+      "pass": 8,
+      "present": 8,
+      "valid": 8
+     },
+     "wrong": {
+      "n": 40,
+      "pass": 33,
+      "present": 40,
+      "valid": 40
+     }
+    },
+    "keep_probe_linked": {
+     "n": 232,
+     "pass": 196,
+     "present": 232,
+     "valid": 232
+    },
+    "revise_all": {
+     "n": 271,
+     "pass": 211,
+     "present": 271,
+     "valid": 271
+    },
+    "revise_linked": {
+     "n": 230,
+     "pass": 199,
+     "present": 230,
+     "valid": 230
+    },
+    "revoke_all": {
+     "n": 262,
+     "pass": 194,
+     "present": 262,
+     "valid": 257
+    },
+    "revoke_linked": {
+     "n": 194,
+     "pass": 172,
+     "present": 194,
+     "valid": 190
+    }
+   }
+  }
+ },
+ "scope": {
+  "content_revoke_all": 88,
+  "content_revoke_linked": 66,
+  "core3_changed": 360,
+  "core3_linked": 339,
+  "dev3_changed": 173,
+  "dev3_linked": 85,
+  "keep_linked": 232,
+  "keep_probe": 240,
+  "status": {
+   "correct": 557,
+   "no_chain": 117,
+   "wrong": 99
+  }
+ },
+ "sealed_qwen_content_revoke_103_chain_status": {
+  "R1": {
+   "CICM": [
+    30,
+    32
+   ],
+   "correct": [
+    30,
+    30
+   ],
+   "n": 32,
+   "no_chain": [
+    1,
+    1
+   ],
+   "ours": [
+    30,
+    32
+   ],
+   "wrong": [
+    1,
+    1
+   ]
+  },
+  "R4": {
+   "CICM": [
+    28,
+    37
+   ],
+   "correct": [
+    25,
+    25
+   ],
+   "n": 37,
+   "no_chain": [
+    5,
+    5
+   ],
+   "ours": [
+    26,
+    37
+   ],
+   "wrong": [
+    7,
+    7
+   ]
+  },
+  "R8": {
+   "CICM": [
+    21,
+    34
+   ],
+   "correct": [
+    19,
+    19
+   ],
+   "n": 34,
+   "no_chain": [
+    8,
+    8
+   ],
+   "ours": [
+    20,
+    34
+   ],
+   "wrong": [
+    7,
+    7
+   ]
+  },
+  "all": {
+   "CICM": [
+    79,
+    103
+   ],
+   "correct": [
+    74,
+    74
+   ],
+   "n": 103,
+   "no_chain": [
+    14,
+    14
+   ],
+   "ours": [
+    76,
+    103
+   ],
+   "wrong": [
+    15,
+    15
+   ]
+  },
+  "pass_by_status": {
+   "CICM": {
+    "R1": [
+     30,
+     0,
+     0
+    ],
+    "R4": [
+     25,
+     3,
+     0
+    ],
+    "R8": [
+     18,
+     2,
+     1
+    ],
+    "all": [
+     73,
+     5,
+     1
+    ]
+   },
+   "ours": {
+    "R1": [
+     30,
+     0,
+     0
+    ],
+    "R4": [
+     25,
+     1,
+     0
+    ],
+    "R8": [
+     18,
+     1,
+     1
+    ],
+    "all": [
+     73,
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "stage": "task2_spread_report",
+ "variants": [
+  "v1-maxnorm"
+ ]
+}

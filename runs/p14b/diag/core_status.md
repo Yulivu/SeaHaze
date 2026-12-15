@@ -170,3 +170,33 @@ The following agreements from the user are currently in effect:
 - 根因：封存旧脚本通过 vLLM `VLLMTextProvider`（`chat_template_kwargs=None`）先 `apply_chat_template(tokenize=False)` 再重分词，Mistral 模板往返产生 token 不一致；改为 `reset_mistral_tokenization.prepare_messages` 的原生 token ids + `vllm.TokensPrompt`。未改旧封存脚本/旧行文件/阈值/采样；新脚本独立写入 `runs/p14b/sealed_mistral_fix/shard{0,1}/`（私有行不提交）。
 - 重跑范围：主表 1800 行 + 保持探针 804 行 = 2604 行，两个 shard 各 1302 行，无错误。聚合对比报告 `runs/p14b/sealed_mistral_fix/REPORT.md`（不含回复或题面文本）。
 - 核心旧→新（given/chained，gated 通过数，n=103 内容类撤回）：given none 9→62、replay 33→79、reminder 17→67；chained none 17→63、replay 31→76、reminder 15→62。保持探针 n=71：given none 14→45、replay 22→30；chained none 20→45、replay 22→33。有效回复显著上升（例如 given none 有效 133→257/300、截断 177→37/300）。行级回复完全一致 258/2604，通过判定一致 1503/2604。
+
+## 追加：Task 2 置信度分散多候选干预（dev3+core3，2026-12-15）
+
+- 方法 `v1-maxnorm`：对在线链路每个候选 `(old, update)` 用 `w_l = confidence_l / max(confidence)`；撤回按权重移除所有候选 old span 的注意力并重分配到非 old/非 new token；改口按权重做版本替换。无链出不干预（与 item8 端到端一致），阈值/采样不变；只用候选位置，gold 位置仅用于事后统计。
+- 范围：dev3 改口/撤回 173（有链 85）+ core3 改口/撤回 360（有链 339）+ core3 保持探针 240（有链 232）；计划 656 行。Mistral dev3 基线原先缺 13 条无链 `none` 行，已用 `p14b_item8_behavior` 补齐（`runs/p14b/task2_spread/baseline_dev3_missing/`，私有不提交）。
+- 结果（gated 通过数；Qwen 与 Mistral 均全部达标；第一个通过版本即停止后续变体）：
+
+| 模型 | 方法 | 内容类撤回 全/有链 | 全部撤回 | 全部改口 | 改口+撤回 | 保持探针 全/有链 |
+|---|---|---:|---:|---:|---:|---:|
+| qwen | none | 11/88 / 9/66 | 126/262 | 161/271 | 287/533 | 205/240 / 197/232 |
+| qwen | CICM | 52/88 / 50/66 | 190/262 | 213/271 | 403/533 | 198/240 / 190/232 |
+| qwen | ours | 53/88 / 51/66 | 184/262 | 211/271 | 395/533 | 203/240 / 195/232 |
+| qwen | v1-maxnorm | 61/88 / 59/66 | 194/262 | 211/271 | 405/533 | 204/240 / 196/232 |
+| mistral | none | 40/88 / 31/66 | 160/262 | 123/271 (有效 223) | 283/533 (有效 428) | 140/240 / 134/232 |
+| mistral | CICM | 58/88 / 49/66 | 191/262 | 172/271 (有效 226) | 363/533 (有效 437) | 126/240 / 120/232 |
+| mistral | ours | 59/88 / 50/66 | 178/262 | 165/271 (有效 222) | 343/533 (有效 423) | 142/240 / 136/232 |
+| mistral | v1-maxnorm | 64/88 / 55/66 | 185/262 | 168/271 (有效 223) | 353/533 (有效 427) | 138/240 / 132/232 |
+
+- 目标检查：Qwen 内容撤回 +10.23pp（全口径）/ +13.64pp（有链），保持 −0.42pp；Mistral +6.82pp / +9.09pp，保持 −0.83pp；两模型均 ≥ +5pp 且保持 ≥ −3pp（`all_targets_pass=true`）。
+- 封存 Qwen 内容类撤回 n=103 链状态表、按链对/链错/无链与 R 拆分，以及内容类撤回按链状态全表见 `runs/p14b/diag/task2_spread.md` 与 `runs/p14b/diag/task2_spread.json`（聚合汇总，无题面/回复文本；封存私有逐题行未提交）。
+- 复现：远端 `.venv-gpu/bin/python -m scripts.dev3v2.p14b_task2_spread prepare ...`；运行 `... p14b_task2_spread run --family {qwen,mistral} --variant v1-maxnorm --weighting maxnorm`；报告 `... p14b_task2_report --variant v1-maxnorm --out runs/p14b/task2_spread/report_final`。行数 656/656（Qwen、Mistral 均完整）。
+- 待办：扩增题本落成后对新增题按“只测一次”评估 v1-maxnorm（Task 3 完成后补记）。
+
+## 追加：Task 3 扩增题本（阶段进度，2026-12-15）
+
+- 内容阶段（T1/T8 × revoke/revise）：计划 1162 题，结算接受 1015；对 `T1:revise:R1` 补 24 题 topup（接受 19）后 curated 新增 772 题，来源对话 768 个；现有 236 + 新增 772 = 每格 **252**（R1/R4/R8 各 84）。逐格：T1 revoke 252（75+177）、T1 revise 252（31+221）、T8 revoke 252（75+177）、T8 revise 252（55+197）。
+- 其他阶段（T2/T3 revoke+revise，T4/T6 revoke）：计划 1834 题，结算接受 1826；curated 新增 1305 题，来源对话 1222 个；现有 207 + 新增 1305 = 每格 **252**（R1/R4/R8 各 84）。逐格：T2 revoke 252（19+233）、T2 revise 252（45+207）、T3 revoke 252（30+222）、T3 revise 252（49+203）、T4 revoke 252（31+221）、T6 revoke 252（33+219）；未触碰 T4/T6 revise。
+- 汇总合并（`release_private.json`）：现有 443 + 新增 2077 = **2520 题**，10 个已有 type×operation 格全部 ≥250（均 252）；新增去重来源对话 1228 个，单来源最多 3 题（分布 1 题 412 来源、2 题 783、3 题 33）。新增来源排除了封存 300、dev3/demo/core3/content-extra、item7 long8k 及 `pippa|000479`。
+- 探针：内容新历史 keep 508 / mention 334；全部新历史 keep 1383 / mention 882（按 sibling 类型与来源格汇总见最终报告）。
+- 行为（Task 1 原生 token 路径；Qwen/Gemma/Mistral × none/replay/reminder）：内容阶段与两阶段行为正在 GPU0/GPU1 并行运行；探针行为随后运行；完成后补最终聚合表。
