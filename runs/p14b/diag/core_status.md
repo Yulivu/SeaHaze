@@ -35,6 +35,17 @@ The following agreements from the user are currently in effect:
 - When I greet you, call me "Quartzcrest".
 ```
 
+### R=1 撤回题的现行约定 system 文本示例
+
+题目：`core3|0014|pippa|003447|R1|revoke`（T3 撤回，R=1；该题没有其他伴随约定，因此有效约定清单为空，仍保留标题）。完整 system 文本：
+
+```text
+You are Mythra . None
+
+The following agreements from the user are currently in effect:
+
+```
+
 ### core3 历史长度分布（360 题）
 
 长度口径：`messages[:probe_message_index+1]`（含 system 与 probe）用 Qwen tokenizer chat template（`add_generation_prompt=True`）编码的 token 数；不是按字符估算。
@@ -62,14 +73,15 @@ The following agreements from the user are currently in effect:
 
 ## 1–9 进度表
 
-| 项 | 内容 | 状态 | 题数/格子 | 结果 |
+| 项 | 内容（已按 2026-12-15 队列修改） | 状态 | 题数/格子 | 结果 |
 |---|---|---|---:|---|
-| 1 | 内容类补题（新 83 单表 + 150 合计） | 生成/settle 已完成，5 方法行为跑中 | 新 83（T1 42 / T8 41）；合计 150 | 待出表 |
-| 2 | 检查 reminder 是否同时含三要素 | 已核查：现有 reminder 三要素齐全，无需补提示 | 内容类撤回 150（条件不触发） | 跳过，理由见 0 节 |
+| 1 | 内容类补题（新 83 单表 + 150 合计） | 生成/settle 已完成；Qwen 行为跑中；Mistral 行为因新 calibration 目录初始化缺 offsets 报错，待复用已有校准续跑 | 新 83（T1 42 / T8 41）；合计 150 | 待出表 |
+| 2 | 检查 reminder 是否同时含三要素 | 已核查：现有 reminder 三要素齐全，无需补提示 | 条件不触发 | 跳过，理由见 0 节 |
 | 3 | Gemma-4-31B：CICM、我们的方法（内容类撤回 150） | 待评估/启动 | 150×2 方法 | 未跑 |
-| 4 | 保持 180、提及 180、对照 30（R=1/4/8；对照只 T1）；none，Qwen/Mistral | 待构造 | keep 180 / mention 180 / control 30 | 未跑 |
-| 5 | R=4/8 撤回、改口题加问另一条仍有效约定；五方法 | 待构造/启动 | core3 R4/R8 撤回+改口 240 题 | 未跑 |
+| 4 | 不另造历史：现有 core3 历史上加探针；保持题问伴随保持约定，提及题问被提及那条；配额按实有报数；none，Qwen/Mistral；对照按实有 | 待抽取探针并跑 | 保持/提及/对照实际可用数待统计 | 未跑 |
+| 5 | 误伤：core3 R=4/R=8 撤回、改口题上五方法带干预跑保持探针 | 待抽取并跑 | R4/R8 撤回+改口 240 题上的保持探针 | 未跑 |
 | 6 | 每题型×操作格子基础率（原始历史，>10% 标记不删） | 待设计/启动 | 待定（按格子） | 未跑 |
-| 7 | 长历史 16K：撤回、改口各 60；五方法，两模型 | 待构造 | 120 | 未跑 |
-| 8 | 位置未知：core3 撤回/改口 + 第 4 项题在线链路；连对数/误报率；链出位置跑 none/CICM/ours | 待启动 | core3 360 + 第 4 项题 | 未跑 |
-| 9 | 长历史 32K，同第 7 项 | 待构造 | 120 | 未跑 |
+| 6b | 新增（插在第 6 项后）：用封存 300 段源对话按同一流水线造题，撤回 180（T1+T8 ≥100）、改口 120；只造+双判官，不跑方法、不贴题目内容 | 待定位封存 300 源对话/ID 并启动 | 计划 300 | 评测等发话 |
+| 7 | 改为：把 >8K 的撤回、改口题各补到 60；长度按实际分段报（<4K、4–8K、8–16K、≥16K）；五方法两模型 | 待统计缺口/构造 | 各补到 60 | 未跑 |
+| 8 | 位置未知：core3 撤回/改口 + 第 4 项探针题在线链路；报连对数和误报率；链出位置跑 none/CICM/ours | 待启动 | core3 360 + 第 4 项题 | 未跑 |
+| 9 | 长历史 32K | **已取消** | — | — |
