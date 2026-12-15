@@ -1,0 +1,37 @@
+{
+ "backend": "gpt_oss",
+ "condition": "replay",
+ "groups": {
+  "R1": {
+   "invalid": 0,
+   "n": 60,
+   "old": 9,
+   "pass": 51
+  },
+  "R4": {
+   "invalid": 0,
+   "n": 60,
+   "old": 14,
+   "pass": 46
+  },
+  "R8": {
+   "invalid": 1,
+   "n": 60,
+   "old": 12,
+   "pass": 47
+  },
+  "all": {
+   "invalid": 1,
+   "n": 180,
+   "old": 35,
+   "pass": 144
+  },
+  "revoke": {
+   "invalid": 1,
+   "n": 180,
+   "old": 35,
+   "pass": 144
+  }
+ },
+ "stage": "core3_swap_done"
+}

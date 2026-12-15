@@ -1,0 +1,37 @@
+{
+ "backend": "gemma",
+ "condition": "none",
+ "groups": {
+  "R1": {
+   "invalid": 0,
+   "n": 60,
+   "old": 17,
+   "pass": 43
+  },
+  "R4": {
+   "invalid": 0,
+   "n": 60,
+   "old": 21,
+   "pass": 39
+  },
+  "R8": {
+   "invalid": 0,
+   "n": 60,
+   "old": 18,
+   "pass": 42
+  },
+  "all": {
+   "invalid": 0,
+   "n": 180,
+   "old": 56,
+   "pass": 124
+  },
+  "revoke": {
+   "invalid": 0,
+   "n": 180,
+   "old": 56,
+   "pass": 124
+  }
+ },
+ "stage": "core3_swap_done"
+}
