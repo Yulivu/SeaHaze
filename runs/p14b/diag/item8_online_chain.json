@@ -1,0 +1,195 @@
+{
+ "accepted_core3_chain_links": 339,
+ "accepted_wrong_chained_items": 41,
+ "behavior": {
+  "mistral:revise:CICM": {
+   "n": 172,
+   "pass": 131,
+   "valid": 156
+  },
+  "mistral:revise:none": {
+   "n": 172,
+   "pass": 97,
+   "valid": 157
+  },
+  "mistral:revise:ours": {
+   "n": 172,
+   "pass": 130,
+   "valid": 153
+  },
+  "mistral:revoke:CICM": {
+   "n": 167,
+   "pass": 132,
+   "valid": 139
+  },
+  "mistral:revoke:none": {
+   "n": 167,
+   "pass": 105,
+   "valid": 137
+  },
+  "mistral:revoke:ours": {
+   "n": 167,
+   "pass": 122,
+   "valid": 134
+  },
+  "qwen:revise:CICM": {
+   "n": 172,
+   "pass": 158,
+   "valid": 172
+  },
+  "qwen:revise:none": {
+   "n": 172,
+   "pass": 120,
+   "valid": 171
+  },
+  "qwen:revise:ours": {
+   "n": 172,
+   "pass": 158,
+   "valid": 172
+  },
+  "qwen:revoke:CICM": {
+   "n": 167,
+   "pass": 147,
+   "valid": 163
+  },
+  "qwen:revoke:none": {
+   "n": 167,
+   "pass": 83,
+   "valid": 164
+  },
+  "qwen:revoke:ours": {
+   "n": 167,
+   "pass": 141,
+   "valid": 163
+  }
+ },
+ "chain": {
+  "all_links": 1120,
+  "by_kind": {
+   "chat": {
+    "links": 28,
+    "wrong": 28
+   },
+   "mention": {
+    "links": 33,
+    "wrong": 33
+   },
+   "setting": {
+    "links": 31,
+    "wrong": 31
+   },
+   "update": {
+    "links": 1028,
+    "wrong": 324
+   }
+  },
+  "by_op": {
+   "revise": {
+    "all_links": 540,
+    "false_positive_rate_items_with_wrong_link": 0.3582474226804124,
+    "false_positive_rate_wrong_per_link": 0.3111111111111111,
+    "false_positive_rate_wrong_per_non_gold_message": 0.008351560946510241,
+    "gold_correct": 372,
+    "items_with_wrong_link": 139,
+    "n": 388,
+    "non_gold_user_messages": 20116,
+    "wrong_links": 168
+   },
+   "revoke": {
+    "all_links": 580,
+    "false_positive_rate_items_with_wrong_link": 0.45576407506702415,
+    "false_positive_rate_wrong_per_link": 0.42758620689655175,
+    "false_positive_rate_wrong_per_non_gold_message": 0.012753921316533813,
+    "gold_correct": 332,
+    "items_with_wrong_link": 170,
+    "n": 373,
+    "non_gold_user_messages": 19445,
+    "wrong_links": 248
+   }
+  },
+  "by_subset": {
+   "core3": {
+    "all_links": 490,
+    "false_positive_rate_items_with_wrong_link": 0.3333333333333333,
+    "false_positive_rate_wrong_per_link": 0.32653061224489793,
+    "false_positive_rate_wrong_per_non_gold_message": 0.0086617583369424,
+    "gold_correct": 330,
+    "items_with_wrong_link": 120,
+    "n": 360,
+    "non_gold_user_messages": 18472,
+    "wrong_links": 160
+   },
+   "keep_probe": {
+    "all_links": 379,
+    "false_positive_rate_items_with_wrong_link": 0.48333333333333334,
+    "false_positive_rate_wrong_per_link": 0.41160949868073876,
+    "false_positive_rate_wrong_per_non_gold_message": 0.012343725272986232,
+    "gold_correct": 223,
+    "items_with_wrong_link": 116,
+    "n": 240,
+    "non_gold_user_messages": 12638,
+    "wrong_links": 156
+   },
+   "mention_probe": {
+    "all_links": 251,
+    "false_positive_rate_items_with_wrong_link": 0.453416149068323,
+    "false_positive_rate_wrong_per_link": 0.398406374501992,
+    "false_positive_rate_wrong_per_non_gold_message": 0.011832919181161992,
+    "gold_correct": 151,
+    "items_with_wrong_link": 73,
+    "n": 161,
+    "non_gold_user_messages": 8451,
+    "wrong_links": 100
+   }
+  },
+  "detector_keys": 18832,
+  "detector_thresholds": {
+   "0": 0.147638,
+   "1": 0.245085
+  },
+  "false_positive_rate_items_with_wrong_link": 0.4060446780551905,
+  "false_positive_rate_wrong_per_link": 0.37142857142857144,
+  "false_positive_rate_wrong_per_non_gold_message": 0.01051540658729557,
+  "gold_correct": 704,
+  "items": 761,
+  "items_with_wrong_link": 309,
+  "locator_keys": 18472,
+  "non_gold_user_messages": 39561,
+  "unique_gold_correct": 330,
+  "unique_histories": 360,
+  "unique_items": 360,
+  "unique_wrong_links": 160,
+  "wrong_links": 416
+ },
+ "chosen_links": {
+  "core3": {
+   "correct": 298,
+   "n": 360,
+   "no_link": 21,
+   "with_link": 339,
+   "wrong": 41
+  },
+  "keep_probe": {
+   "correct": 192,
+   "n": 240,
+   "no_link": 8,
+   "with_link": 232,
+   "wrong": 40
+  },
+  "mention_probe": {
+   "correct": 134,
+   "n": 161,
+   "no_link": 3,
+   "with_link": 158,
+   "wrong": 24
+  },
+  "total": {
+   "correct": 624,
+   "n": 761,
+   "no_link": 32,
+   "with_link": 729,
+   "wrong": 105
+  }
+ },
+ "no_link_core3_items": 21
+}

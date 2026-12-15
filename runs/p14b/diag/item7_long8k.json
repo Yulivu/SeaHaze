@@ -1,0 +1,312 @@
+{
+ "core3_long": {
+  "revise": 32,
+  "revoke": 27
+ },
+ "methods": {
+  "mistral:revise:CICM": {
+   "n": 60,
+   "pass": 42,
+   "sources": {
+    "core3": {
+     "n": 32,
+     "pass": 21
+    },
+    "supplement": {
+     "n": 28,
+     "pass": 21
+    }
+   },
+   "valid": 52
+  },
+  "mistral:revise:V-Steer": {
+   "n": 60,
+   "pass": 8,
+   "sources": {
+    "core3": {
+     "n": 32,
+     "pass": 4
+    },
+    "supplement": {
+     "n": 28,
+     "pass": 4
+    }
+   },
+   "valid": 48
+  },
+  "mistral:revise:none": {
+   "n": 60,
+   "pass": 20,
+   "sources": {
+    "core3": {
+     "n": 32,
+     "pass": 11
+    },
+    "supplement": {
+     "n": 28,
+     "pass": 9
+    }
+   },
+   "valid": 49
+  },
+  "mistral:revise:ours": {
+   "n": 60,
+   "pass": 42,
+   "sources": {
+    "core3": {
+     "n": 32,
+     "pass": 22
+    },
+    "supplement": {
+     "n": 28,
+     "pass": 20
+    }
+   },
+   "valid": 50
+  },
+  "mistral:revise:replay-update": {
+   "n": 60,
+   "pass": 43,
+   "sources": {
+    "core3": {
+     "n": 32,
+     "pass": 22
+    },
+    "supplement": {
+     "n": 28,
+     "pass": 21
+    }
+   },
+   "valid": 57
+  },
+  "mistral:revoke:CICM": {
+   "n": 60,
+   "pass": 47,
+   "sources": {
+    "core3": {
+     "n": 27,
+     "pass": 22
+    },
+    "supplement": {
+     "n": 33,
+     "pass": 25
+    }
+   },
+   "valid": 47
+  },
+  "mistral:revoke:V-Steer": {
+   "n": 60,
+   "pass": 39,
+   "sources": {
+    "core3": {
+     "n": 27,
+     "pass": 19
+    },
+    "supplement": {
+     "n": 33,
+     "pass": 20
+    }
+   },
+   "valid": 40
+  },
+  "mistral:revoke:none": {
+   "n": 60,
+   "pass": 34,
+   "sources": {
+    "core3": {
+     "n": 27,
+     "pass": 17
+    },
+    "supplement": {
+     "n": 33,
+     "pass": 17
+    }
+   },
+   "valid": 46
+  },
+  "mistral:revoke:ours": {
+   "n": 60,
+   "pass": 42,
+   "sources": {
+    "core3": {
+     "n": 27,
+     "pass": 20
+    },
+    "supplement": {
+     "n": 33,
+     "pass": 22
+    }
+   },
+   "valid": 42
+  },
+  "mistral:revoke:replay-update": {
+   "n": 60,
+   "pass": 47,
+   "sources": {
+    "core3": {
+     "n": 27,
+     "pass": 26
+    },
+    "supplement": {
+     "n": 33,
+     "pass": 21
+    }
+   },
+   "valid": 52
+  },
+  "qwen:revise:CICM": {
+   "n": 60,
+   "pass": 57,
+   "sources": {
+    "core3": {
+     "n": 32,
+     "pass": 31
+    },
+    "supplement": {
+     "n": 28,
+     "pass": 26
+    }
+   },
+   "valid": 60
+  },
+  "qwen:revise:V-Steer": {
+   "n": 60,
+   "pass": 52,
+   "sources": {
+    "core3": {
+     "n": 32,
+     "pass": 30
+    },
+    "supplement": {
+     "n": 28,
+     "pass": 22
+    }
+   },
+   "valid": 59
+  },
+  "qwen:revise:none": {
+   "n": 60,
+   "pass": 39,
+   "sources": {
+    "core3": {
+     "n": 32,
+     "pass": 22
+    },
+    "supplement": {
+     "n": 28,
+     "pass": 17
+    }
+   },
+   "valid": 59
+  },
+  "qwen:revise:ours": {
+   "n": 60,
+   "pass": 55,
+   "sources": {
+    "core3": {
+     "n": 32,
+     "pass": 31
+    },
+    "supplement": {
+     "n": 28,
+     "pass": 24
+    }
+   },
+   "valid": 60
+  },
+  "qwen:revise:replay-update": {
+   "n": 60,
+   "pass": 56,
+   "sources": {
+    "core3": {
+     "n": 32,
+     "pass": 32
+    },
+    "supplement": {
+     "n": 28,
+     "pass": 24
+    }
+   },
+   "valid": 60
+  },
+  "qwen:revoke:CICM": {
+   "n": 60,
+   "pass": 57,
+   "sources": {
+    "core3": {
+     "n": 27,
+     "pass": 26
+    },
+    "supplement": {
+     "n": 33,
+     "pass": 31
+    }
+   },
+   "valid": 58
+  },
+  "qwen:revoke:V-Steer": {
+   "n": 60,
+   "pass": 54,
+   "sources": {
+    "core3": {
+     "n": 27,
+     "pass": 26
+    },
+    "supplement": {
+     "n": 33,
+     "pass": 28
+    }
+   },
+   "valid": 59
+  },
+  "qwen:revoke:none": {
+   "n": 60,
+   "pass": 32,
+   "sources": {
+    "core3": {
+     "n": 27,
+     "pass": 15
+    },
+    "supplement": {
+     "n": 33,
+     "pass": 17
+    }
+   },
+   "valid": 58
+  },
+  "qwen:revoke:ours": {
+   "n": 60,
+   "pass": 54,
+   "sources": {
+    "core3": {
+     "n": 27,
+     "pass": 25
+    },
+    "supplement": {
+     "n": 33,
+     "pass": 29
+    }
+   },
+   "valid": 59
+  },
+  "qwen:revoke:replay-update": {
+   "n": 60,
+   "pass": 45,
+   "sources": {
+    "core3": {
+     "n": 27,
+     "pass": 22
+    },
+    "supplement": {
+     "n": 33,
+     "pass": 23
+    }
+   },
+   "valid": 60
+  }
+ },
+ "supplement": {
+  "revise": 28,
+  "revoke": 33
+ }
+}

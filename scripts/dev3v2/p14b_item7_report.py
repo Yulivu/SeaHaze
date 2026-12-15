@@ -47,14 +47,30 @@ def main():
              f"补量选中撤回 {report['supplement']['revoke']} + 改口 {report['supplement']['revise']}；"
              "合计各 60（共 120）。",
              "- 长度按实际分段（Qwen tokenizer，messages[:probe+1] 含 system 与 probe）：见长度表。", ""]
-    # length table from items JSON
+    # length tables from items JSON
     lens = json.loads(args.lengths.read_bytes())
-    lines += ["| 分档 | 撤回 | 改口 |", "|---|---:|---:|"]
+    lines += ["## 合并 >8K 评测集长度分布（Qwen tokenizer，共 120 题）", "",
+              "| 实际分档 | 撤回 | 改口 | 合计 |", "|---|---:|---:|---:|"]
+    comb = lens.get("combined_long_bins", {})
     for b in ("<4K", "4-8K", "8-16K", ">=16K"):
-        r = lens.get("core3_bins", {}).get(f"revoke:{b}", 0) + lens.get("supplement_selected_bins", {}).get(f"revoke:{b}", 0)
-        v = lens.get("core3_bins", {}).get(f"revise:{b}", 0) + lens.get("supplement_selected_bins", {}).get(f"revise:{b}", 0)
-        lines.append(f"| {b} | {r} | {v} |")
-    lines += ["", "（>8K 合并集只含 8–16K 与 ≥16K：撤回 49+11，改口 56+4。）", ""]
+        r = comb.get(f"revoke:{b}", 0)
+        v = comb.get(f"revise:{b}", 0)
+        lines.append(f"| {b} | {r} | {v} | {r + v} |")
+    lines += ["", "## core3 全量 360 题长度分布（Qwen tokenizer）", "",
+              "| 实际分档 | 撤回 | 改口 | 合计 |", "|---|---:|---:|---:|"]
+    cb = lens.get("core3_bins", {})
+    for b in ("<4K", "4-8K", "8-16K", ">=16K"):
+        r = cb.get(f"revoke:{b}", 0)
+        v = cb.get(f"revise:{b}", 0)
+        lines.append(f"| {b} | {r} | {v} | {r + v} |")
+    lines += ["", "## 补量选中 61 题长度分布（均为 >8000 tokens）", "",
+              "| 实际分档 | 撤回 | 改口 | 合计 |", "|---|---:|---:|---:|"]
+    sb = lens.get("supplement_selected_bins", {})
+    for b in ("<4K", "4-8K", "8-16K", ">=16K"):
+        r = sb.get(f"revoke:{b}", 0)
+        v = sb.get(f"revise:{b}", 0)
+        lines.append(f"| {b} | {r} | {v} | {r + v} |")
+    lines += [""]
     for fam in ("qwen", "mistral"):
         lines += [f"## {fam}", "", "| 操作 | 方法 | 正确/总数 |", "|---|---|---:|"]
         for op in ("revoke", "revise"):
