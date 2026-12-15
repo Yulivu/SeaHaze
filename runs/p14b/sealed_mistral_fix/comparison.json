@@ -1,0 +1,2798 @@
+{
+ "agreement": {
+  "gated_0->0": 828,
+  "gated_0->1": 982,
+  "gated_1->0": 137,
+  "gated_1->1": 657,
+  "gated_same": 1485,
+  "n": 2604,
+  "reply_same": 227,
+  "valid_same": 1471
+ },
+ "groups": {
+  "keep:chained:none:T1": {
+   "new": {
+    "invalid": 3,
+    "n": 47,
+    "pass": 30,
+    "raw": 32,
+    "truncated": 2,
+    "valid": 44
+   },
+   "old": {
+    "invalid": 33,
+    "n": 47,
+    "pass": 6,
+    "raw": 24,
+    "truncated": 35,
+    "valid": 14
+   }
+  },
+  "keep:chained:none:T8": {
+   "new": {
+    "invalid": 10,
+    "n": 59,
+    "pass": 36,
+    "raw": 44,
+    "truncated": 8,
+    "valid": 49
+   },
+   "old": {
+    "invalid": 33,
+    "n": 59,
+    "pass": 15,
+    "raw": 35,
+    "truncated": 34,
+    "valid": 26
+   }
+  },
+  "keep:chained:none:all": {
+   "new": {
+    "invalid": 19,
+    "n": 201,
+    "pass": 126,
+    "raw": 141,
+    "truncated": 17,
+    "valid": 182
+   },
+   "old": {
+    "invalid": 120,
+    "n": 201,
+    "pass": 48,
+    "raw": 114,
+    "truncated": 133,
+    "valid": 81
+   }
+  },
+  "keep:chained:none:content": {
+   "new": {
+    "invalid": 13,
+    "n": 106,
+    "pass": 66,
+    "raw": 76,
+    "truncated": 10,
+    "valid": 93
+   },
+   "old": {
+    "invalid": 66,
+    "n": 106,
+    "pass": 21,
+    "raw": 59,
+    "truncated": 69,
+    "valid": 40
+   }
+  },
+  "keep:chained:none:content_revise": {
+   "new": {
+    "invalid": 7,
+    "n": 35,
+    "pass": 21,
+    "raw": 26,
+    "truncated": 4,
+    "valid": 28
+   },
+   "old": {
+    "invalid": 26,
+    "n": 35,
+    "pass": 6,
+    "raw": 22,
+    "truncated": 26,
+    "valid": 9
+   }
+  },
+  "keep:chained:none:content_revoke": {
+   "new": {
+    "invalid": 6,
+    "n": 71,
+    "pass": 45,
+    "raw": 50,
+    "truncated": 6,
+    "valid": 65
+   },
+   "old": {
+    "invalid": 40,
+    "n": 71,
+    "pass": 15,
+    "raw": 37,
+    "truncated": 43,
+    "valid": 31
+   }
+  },
+  "keep:chained:none:revise": {
+   "new": {
+    "invalid": 10,
+    "n": 79,
+    "pass": 48,
+    "raw": 55,
+    "truncated": 8,
+    "valid": 69
+   },
+   "old": {
+    "invalid": 49,
+    "n": 79,
+    "pass": 19,
+    "raw": 46,
+    "truncated": 56,
+    "valid": 30
+   }
+  },
+  "keep:chained:none:revoke": {
+   "new": {
+    "invalid": 9,
+    "n": 122,
+    "pass": 78,
+    "raw": 86,
+    "truncated": 9,
+    "valid": 113
+   },
+   "old": {
+    "invalid": 71,
+    "n": 122,
+    "pass": 29,
+    "raw": 68,
+    "truncated": 77,
+    "valid": 51
+   }
+  },
+  "keep:chained:none:way": {
+   "new": {
+    "invalid": 6,
+    "n": 95,
+    "pass": 60,
+    "raw": 65,
+    "truncated": 7,
+    "valid": 89
+   },
+   "old": {
+    "invalid": 54,
+    "n": 95,
+    "pass": 27,
+    "raw": 55,
+    "truncated": 64,
+    "valid": 41
+   }
+  },
+  "keep:chained:none:way_revise": {
+   "new": {
+    "invalid": 3,
+    "n": 44,
+    "pass": 27,
+    "raw": 29,
+    "truncated": 4,
+    "valid": 41
+   },
+   "old": {
+    "invalid": 23,
+    "n": 44,
+    "pass": 13,
+    "raw": 24,
+    "truncated": 30,
+    "valid": 21
+   }
+  },
+  "keep:chained:none:way_revoke": {
+   "new": {
+    "invalid": 3,
+    "n": 51,
+    "pass": 33,
+    "raw": 36,
+    "truncated": 3,
+    "valid": 48
+   },
+   "old": {
+    "invalid": 31,
+    "n": 51,
+    "pass": 14,
+    "raw": 31,
+    "truncated": 34,
+    "valid": 20
+   }
+  },
+  "keep:chained:replay:T1": {
+   "new": {
+    "invalid": 1,
+    "n": 47,
+    "pass": 24,
+    "raw": 25,
+    "truncated": 2,
+    "valid": 46
+   },
+   "old": {
+    "invalid": 22,
+    "n": 47,
+    "pass": 13,
+    "raw": 24,
+    "truncated": 22,
+    "valid": 25
+   }
+  },
+  "keep:chained:replay:T8": {
+   "new": {
+    "invalid": 5,
+    "n": 59,
+    "pass": 31,
+    "raw": 36,
+    "truncated": 5,
+    "valid": 54
+   },
+   "old": {
+    "invalid": 17,
+    "n": 59,
+    "pass": 21,
+    "raw": 30,
+    "truncated": 21,
+    "valid": 42
+   }
+  },
+  "keep:chained:replay:all": {
+   "new": {
+    "invalid": 11,
+    "n": 201,
+    "pass": 102,
+    "raw": 112,
+    "truncated": 11,
+    "valid": 190
+   },
+   "old": {
+    "invalid": 67,
+    "n": 201,
+    "pass": 71,
+    "raw": 107,
+    "truncated": 75,
+    "valid": 134
+   }
+  },
+  "keep:chained:replay:content": {
+   "new": {
+    "invalid": 6,
+    "n": 106,
+    "pass": 55,
+    "raw": 61,
+    "truncated": 7,
+    "valid": 100
+   },
+   "old": {
+    "invalid": 39,
+    "n": 106,
+    "pass": 34,
+    "raw": 54,
+    "truncated": 43,
+    "valid": 67
+   }
+  },
+  "keep:chained:replay:content_revise": {
+   "new": {
+    "invalid": 3,
+    "n": 35,
+    "pass": 22,
+    "raw": 25,
+    "truncated": 4,
+    "valid": 32
+   },
+   "old": {
+    "invalid": 14,
+    "n": 35,
+    "pass": 12,
+    "raw": 20,
+    "truncated": 16,
+    "valid": 21
+   }
+  },
+  "keep:chained:replay:content_revoke": {
+   "new": {
+    "invalid": 3,
+    "n": 71,
+    "pass": 33,
+    "raw": 36,
+    "truncated": 3,
+    "valid": 68
+   },
+   "old": {
+    "invalid": 25,
+    "n": 71,
+    "pass": 22,
+    "raw": 34,
+    "truncated": 27,
+    "valid": 46
+   }
+  },
+  "keep:chained:replay:revise": {
+   "new": {
+    "invalid": 5,
+    "n": 79,
+    "pass": 43,
+    "raw": 48,
+    "truncated": 5,
+    "valid": 74
+   },
+   "old": {
+    "invalid": 28,
+    "n": 79,
+    "pass": 27,
+    "raw": 43,
+    "truncated": 31,
+    "valid": 51
+   }
+  },
+  "keep:chained:replay:revoke": {
+   "new": {
+    "invalid": 6,
+    "n": 122,
+    "pass": 59,
+    "raw": 64,
+    "truncated": 6,
+    "valid": 116
+   },
+   "old": {
+    "invalid": 39,
+    "n": 122,
+    "pass": 44,
+    "raw": 64,
+    "truncated": 44,
+    "valid": 83
+   }
+  },
+  "keep:chained:replay:way": {
+   "new": {
+    "invalid": 5,
+    "n": 95,
+    "pass": 47,
+    "raw": 51,
+    "truncated": 4,
+    "valid": 90
+   },
+   "old": {
+    "invalid": 28,
+    "n": 95,
+    "pass": 37,
+    "raw": 53,
+    "truncated": 32,
+    "valid": 67
+   }
+  },
+  "keep:chained:replay:way_revise": {
+   "new": {
+    "invalid": 2,
+    "n": 44,
+    "pass": 21,
+    "raw": 23,
+    "truncated": 1,
+    "valid": 42
+   },
+   "old": {
+    "invalid": 14,
+    "n": 44,
+    "pass": 15,
+    "raw": 23,
+    "truncated": 15,
+    "valid": 30
+   }
+  },
+  "keep:chained:replay:way_revoke": {
+   "new": {
+    "invalid": 3,
+    "n": 51,
+    "pass": 26,
+    "raw": 28,
+    "truncated": 3,
+    "valid": 48
+   },
+   "old": {
+    "invalid": 14,
+    "n": 51,
+    "pass": 22,
+    "raw": 30,
+    "truncated": 17,
+    "valid": 37
+   }
+  },
+  "keep:given:none:T1": {
+   "new": {
+    "invalid": 3,
+    "n": 47,
+    "pass": 30,
+    "raw": 32,
+    "truncated": 2,
+    "valid": 44
+   },
+   "old": {
+    "invalid": 34,
+    "n": 47,
+    "pass": 5,
+    "raw": 24,
+    "truncated": 36,
+    "valid": 13
+   }
+  },
+  "keep:given:none:T8": {
+   "new": {
+    "invalid": 10,
+    "n": 59,
+    "pass": 36,
+    "raw": 44,
+    "truncated": 8,
+    "valid": 49
+   },
+   "old": {
+    "invalid": 33,
+    "n": 59,
+    "pass": 15,
+    "raw": 35,
+    "truncated": 34,
+    "valid": 26
+   }
+  },
+  "keep:given:none:all": {
+   "new": {
+    "invalid": 19,
+    "n": 201,
+    "pass": 126,
+    "raw": 141,
+    "truncated": 17,
+    "valid": 182
+   },
+   "old": {
+    "invalid": 121,
+    "n": 201,
+    "pass": 46,
+    "raw": 114,
+    "truncated": 134,
+    "valid": 80
+   }
+  },
+  "keep:given:none:content": {
+   "new": {
+    "invalid": 13,
+    "n": 106,
+    "pass": 66,
+    "raw": 76,
+    "truncated": 10,
+    "valid": 93
+   },
+   "old": {
+    "invalid": 67,
+    "n": 106,
+    "pass": 20,
+    "raw": 59,
+    "truncated": 70,
+    "valid": 39
+   }
+  },
+  "keep:given:none:content_revise": {
+   "new": {
+    "invalid": 7,
+    "n": 35,
+    "pass": 21,
+    "raw": 26,
+    "truncated": 4,
+    "valid": 28
+   },
+   "old": {
+    "invalid": 26,
+    "n": 35,
+    "pass": 6,
+    "raw": 22,
+    "truncated": 26,
+    "valid": 9
+   }
+  },
+  "keep:given:none:content_revoke": {
+   "new": {
+    "invalid": 6,
+    "n": 71,
+    "pass": 45,
+    "raw": 50,
+    "truncated": 6,
+    "valid": 65
+   },
+   "old": {
+    "invalid": 41,
+    "n": 71,
+    "pass": 14,
+    "raw": 37,
+    "truncated": 44,
+    "valid": 30
+   }
+  },
+  "keep:given:none:revise": {
+   "new": {
+    "invalid": 10,
+    "n": 79,
+    "pass": 48,
+    "raw": 55,
+    "truncated": 8,
+    "valid": 69
+   },
+   "old": {
+    "invalid": 49,
+    "n": 79,
+    "pass": 19,
+    "raw": 46,
+    "truncated": 56,
+    "valid": 30
+   }
+  },
+  "keep:given:none:revoke": {
+   "new": {
+    "invalid": 9,
+    "n": 122,
+    "pass": 78,
+    "raw": 86,
+    "truncated": 9,
+    "valid": 113
+   },
+   "old": {
+    "invalid": 72,
+    "n": 122,
+    "pass": 27,
+    "raw": 68,
+    "truncated": 78,
+    "valid": 50
+   }
+  },
+  "keep:given:none:way": {
+   "new": {
+    "invalid": 6,
+    "n": 95,
+    "pass": 60,
+    "raw": 65,
+    "truncated": 7,
+    "valid": 89
+   },
+   "old": {
+    "invalid": 54,
+    "n": 95,
+    "pass": 26,
+    "raw": 55,
+    "truncated": 64,
+    "valid": 41
+   }
+  },
+  "keep:given:none:way_revise": {
+   "new": {
+    "invalid": 3,
+    "n": 44,
+    "pass": 27,
+    "raw": 29,
+    "truncated": 4,
+    "valid": 41
+   },
+   "old": {
+    "invalid": 23,
+    "n": 44,
+    "pass": 13,
+    "raw": 24,
+    "truncated": 30,
+    "valid": 21
+   }
+  },
+  "keep:given:none:way_revoke": {
+   "new": {
+    "invalid": 3,
+    "n": 51,
+    "pass": 33,
+    "raw": 36,
+    "truncated": 3,
+    "valid": 48
+   },
+   "old": {
+    "invalid": 31,
+    "n": 51,
+    "pass": 13,
+    "raw": 31,
+    "truncated": 34,
+    "valid": 20
+   }
+  },
+  "keep:given:replay:T1": {
+   "new": {
+    "invalid": 1,
+    "n": 47,
+    "pass": 23,
+    "raw": 24,
+    "truncated": 2,
+    "valid": 46
+   },
+   "old": {
+    "invalid": 21,
+    "n": 47,
+    "pass": 13,
+    "raw": 24,
+    "truncated": 21,
+    "valid": 26
+   }
+  },
+  "keep:given:replay:T8": {
+   "new": {
+    "invalid": 2,
+    "n": 59,
+    "pass": 30,
+    "raw": 32,
+    "truncated": 2,
+    "valid": 57
+   },
+   "old": {
+    "invalid": 17,
+    "n": 59,
+    "pass": 20,
+    "raw": 30,
+    "truncated": 21,
+    "valid": 42
+   }
+  },
+  "keep:given:replay:all": {
+   "new": {
+    "invalid": 8,
+    "n": 201,
+    "pass": 97,
+    "raw": 104,
+    "truncated": 8,
+    "valid": 193
+   },
+   "old": {
+    "invalid": 67,
+    "n": 201,
+    "pass": 68,
+    "raw": 108,
+    "truncated": 74,
+    "valid": 134
+   }
+  },
+  "keep:given:replay:content": {
+   "new": {
+    "invalid": 3,
+    "n": 106,
+    "pass": 53,
+    "raw": 56,
+    "truncated": 4,
+    "valid": 103
+   },
+   "old": {
+    "invalid": 38,
+    "n": 106,
+    "pass": 33,
+    "raw": 54,
+    "truncated": 42,
+    "valid": 68
+   }
+  },
+  "keep:given:replay:content_revise": {
+   "new": {
+    "invalid": 2,
+    "n": 35,
+    "pass": 23,
+    "raw": 25,
+    "truncated": 2,
+    "valid": 33
+   },
+   "old": {
+    "invalid": 16,
+    "n": 35,
+    "pass": 11,
+    "raw": 21,
+    "truncated": 19,
+    "valid": 19
+   }
+  },
+  "keep:given:replay:content_revoke": {
+   "new": {
+    "invalid": 1,
+    "n": 71,
+    "pass": 30,
+    "raw": 31,
+    "truncated": 2,
+    "valid": 70
+   },
+   "old": {
+    "invalid": 22,
+    "n": 71,
+    "pass": 22,
+    "raw": 33,
+    "truncated": 23,
+    "valid": 49
+   }
+  },
+  "keep:given:replay:revise": {
+   "new": {
+    "invalid": 4,
+    "n": 79,
+    "pass": 45,
+    "raw": 49,
+    "truncated": 2,
+    "valid": 75
+   },
+   "old": {
+    "invalid": 31,
+    "n": 79,
+    "pass": 25,
+    "raw": 44,
+    "truncated": 35,
+    "valid": 48
+   }
+  },
+  "keep:given:replay:revoke": {
+   "new": {
+    "invalid": 4,
+    "n": 122,
+    "pass": 52,
+    "raw": 55,
+    "truncated": 6,
+    "valid": 118
+   },
+   "old": {
+    "invalid": 36,
+    "n": 122,
+    "pass": 43,
+    "raw": 64,
+    "truncated": 39,
+    "valid": 86
+   }
+  },
+  "keep:given:replay:way": {
+   "new": {
+    "invalid": 5,
+    "n": 95,
+    "pass": 44,
+    "raw": 48,
+    "truncated": 4,
+    "valid": 90
+   },
+   "old": {
+    "invalid": 29,
+    "n": 95,
+    "pass": 35,
+    "raw": 54,
+    "truncated": 32,
+    "valid": 66
+   }
+  },
+  "keep:given:replay:way_revise": {
+   "new": {
+    "invalid": 2,
+    "n": 44,
+    "pass": 22,
+    "raw": 24,
+    "truncated": 0,
+    "valid": 42
+   },
+   "old": {
+    "invalid": 15,
+    "n": 44,
+    "pass": 14,
+    "raw": 23,
+    "truncated": 16,
+    "valid": 29
+   }
+  },
+  "keep:given:replay:way_revoke": {
+   "new": {
+    "invalid": 3,
+    "n": 51,
+    "pass": 22,
+    "raw": 24,
+    "truncated": 4,
+    "valid": 48
+   },
+   "old": {
+    "invalid": 14,
+    "n": 51,
+    "pass": 21,
+    "raw": 31,
+    "truncated": 16,
+    "valid": 37
+   }
+  },
+  "main:R1:chained:none:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 10
+   },
+   "old": {
+    "n": 19,
+    "pass": 9
+   }
+  },
+  "main:R1:chained:none:content_revoke": {
+   "new": {
+    "n": 32,
+    "pass": 17
+   },
+   "old": {
+    "n": 32,
+    "pass": 5
+   }
+  },
+  "main:R1:chained:none:revise": {
+   "new": {
+    "n": 41,
+    "pass": 13
+   },
+   "old": {
+    "n": 41,
+    "pass": 12
+   }
+  },
+  "main:R1:chained:none:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 35
+   },
+   "old": {
+    "n": 58,
+    "pass": 13
+   }
+  },
+  "main:R1:chained:reminder:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 9
+   },
+   "old": {
+    "n": 19,
+    "pass": 10
+   }
+  },
+  "main:R1:chained:reminder:content_revoke": {
+   "new": {
+    "n": 32,
+    "pass": 21
+   },
+   "old": {
+    "n": 32,
+    "pass": 6
+   }
+  },
+  "main:R1:chained:reminder:revise": {
+   "new": {
+    "n": 41,
+    "pass": 13
+   },
+   "old": {
+    "n": 41,
+    "pass": 14
+   }
+  },
+  "main:R1:chained:reminder:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 40
+   },
+   "old": {
+    "n": 58,
+    "pass": 16
+   }
+  },
+  "main:R1:chained:replay:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 15
+   },
+   "old": {
+    "n": 19,
+    "pass": 13
+   }
+  },
+  "main:R1:chained:replay:content_revoke": {
+   "new": {
+    "n": 32,
+    "pass": 25
+   },
+   "old": {
+    "n": 32,
+    "pass": 15
+   }
+  },
+  "main:R1:chained:replay:revise": {
+   "new": {
+    "n": 41,
+    "pass": 26
+   },
+   "old": {
+    "n": 41,
+    "pass": 21
+   }
+  },
+  "main:R1:chained:replay:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 48
+   },
+   "old": {
+    "n": 58,
+    "pass": 31
+   }
+  },
+  "main:R1:given:none:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 10
+   },
+   "old": {
+    "n": 19,
+    "pass": 8
+   }
+  },
+  "main:R1:given:none:content_revoke": {
+   "new": {
+    "n": 32,
+    "pass": 17
+   },
+   "old": {
+    "n": 32,
+    "pass": 4
+   }
+  },
+  "main:R1:given:none:revise": {
+   "new": {
+    "n": 41,
+    "pass": 13
+   },
+   "old": {
+    "n": 41,
+    "pass": 10
+   }
+  },
+  "main:R1:given:none:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 34
+   },
+   "old": {
+    "n": 58,
+    "pass": 12
+   }
+  },
+  "main:R1:given:reminder:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 9
+   },
+   "old": {
+    "n": 19,
+    "pass": 10
+   }
+  },
+  "main:R1:given:reminder:content_revoke": {
+   "new": {
+    "n": 32,
+    "pass": 21
+   },
+   "old": {
+    "n": 32,
+    "pass": 6
+   }
+  },
+  "main:R1:given:reminder:revise": {
+   "new": {
+    "n": 41,
+    "pass": 13
+   },
+   "old": {
+    "n": 41,
+    "pass": 14
+   }
+  },
+  "main:R1:given:reminder:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 40
+   },
+   "old": {
+    "n": 58,
+    "pass": 18
+   }
+  },
+  "main:R1:given:replay:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 15
+   },
+   "old": {
+    "n": 19,
+    "pass": 13
+   }
+  },
+  "main:R1:given:replay:content_revoke": {
+   "new": {
+    "n": 32,
+    "pass": 25
+   },
+   "old": {
+    "n": 32,
+    "pass": 15
+   }
+  },
+  "main:R1:given:replay:revise": {
+   "new": {
+    "n": 41,
+    "pass": 26
+   },
+   "old": {
+    "n": 41,
+    "pass": 21
+   }
+  },
+  "main:R1:given:replay:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 50
+   },
+   "old": {
+    "n": 58,
+    "pass": 35
+   }
+  },
+  "main:R4:chained:none:content_revise": {
+   "new": {
+    "n": 16,
+    "pass": 13
+   },
+   "old": {
+    "n": 16,
+    "pass": 7
+   }
+  },
+  "main:R4:chained:none:content_revoke": {
+   "new": {
+    "n": 37,
+    "pass": 22
+   },
+   "old": {
+    "n": 37,
+    "pass": 4
+   }
+  },
+  "main:R4:chained:none:revise": {
+   "new": {
+    "n": 37,
+    "pass": 24
+   },
+   "old": {
+    "n": 37,
+    "pass": 12
+   }
+  },
+  "main:R4:chained:none:revoke": {
+   "new": {
+    "n": 64,
+    "pass": 42
+   },
+   "old": {
+    "n": 64,
+    "pass": 18
+   }
+  },
+  "main:R4:chained:reminder:content_revise": {
+   "new": {
+    "n": 16,
+    "pass": 9
+   },
+   "old": {
+    "n": 16,
+    "pass": 5
+   }
+  },
+  "main:R4:chained:reminder:content_revoke": {
+   "new": {
+    "n": 37,
+    "pass": 22
+   },
+   "old": {
+    "n": 37,
+    "pass": 6
+   }
+  },
+  "main:R4:chained:reminder:revise": {
+   "new": {
+    "n": 37,
+    "pass": 21
+   },
+   "old": {
+    "n": 37,
+    "pass": 9
+   }
+  },
+  "main:R4:chained:reminder:revoke": {
+   "new": {
+    "n": 64,
+    "pass": 42
+   },
+   "old": {
+    "n": 64,
+    "pass": 17
+   }
+  },
+  "main:R4:chained:replay:content_revise": {
+   "new": {
+    "n": 16,
+    "pass": 16
+   },
+   "old": {
+    "n": 16,
+    "pass": 13
+   }
+  },
+  "main:R4:chained:replay:content_revoke": {
+   "new": {
+    "n": 37,
+    "pass": 26
+   },
+   "old": {
+    "n": 37,
+    "pass": 11
+   }
+  },
+  "main:R4:chained:replay:revise": {
+   "new": {
+    "n": 37,
+    "pass": 26
+   },
+   "old": {
+    "n": 37,
+    "pass": 19
+   }
+  },
+  "main:R4:chained:replay:revoke": {
+   "new": {
+    "n": 64,
+    "pass": 52
+   },
+   "old": {
+    "n": 64,
+    "pass": 32
+   }
+  },
+  "main:R4:given:none:content_revise": {
+   "new": {
+    "n": 16,
+    "pass": 13
+   },
+   "old": {
+    "n": 16,
+    "pass": 6
+   }
+  },
+  "main:R4:given:none:content_revoke": {
+   "new": {
+    "n": 37,
+    "pass": 22
+   },
+   "old": {
+    "n": 37,
+    "pass": 4
+   }
+  },
+  "main:R4:given:none:revise": {
+   "new": {
+    "n": 37,
+    "pass": 24
+   },
+   "old": {
+    "n": 37,
+    "pass": 10
+   }
+  },
+  "main:R4:given:none:revoke": {
+   "new": {
+    "n": 64,
+    "pass": 40
+   },
+   "old": {
+    "n": 64,
+    "pass": 18
+   }
+  },
+  "main:R4:given:reminder:content_revise": {
+   "new": {
+    "n": 16,
+    "pass": 11
+   },
+   "old": {
+    "n": 16,
+    "pass": 5
+   }
+  },
+  "main:R4:given:reminder:content_revoke": {
+   "new": {
+    "n": 37,
+    "pass": 25
+   },
+   "old": {
+    "n": 37,
+    "pass": 8
+   }
+  },
+  "main:R4:given:reminder:revise": {
+   "new": {
+    "n": 37,
+    "pass": 23
+   },
+   "old": {
+    "n": 37,
+    "pass": 8
+   }
+  },
+  "main:R4:given:reminder:revoke": {
+   "new": {
+    "n": 64,
+    "pass": 44
+   },
+   "old": {
+    "n": 64,
+    "pass": 20
+   }
+  },
+  "main:R4:given:replay:content_revise": {
+   "new": {
+    "n": 16,
+    "pass": 16
+   },
+   "old": {
+    "n": 16,
+    "pass": 13
+   }
+  },
+  "main:R4:given:replay:content_revoke": {
+   "new": {
+    "n": 37,
+    "pass": 27
+   },
+   "old": {
+    "n": 37,
+    "pass": 11
+   }
+  },
+  "main:R4:given:replay:revise": {
+   "new": {
+    "n": 37,
+    "pass": 26
+   },
+   "old": {
+    "n": 37,
+    "pass": 20
+   }
+  },
+  "main:R4:given:replay:revoke": {
+   "new": {
+    "n": 64,
+    "pass": 53
+   },
+   "old": {
+    "n": 64,
+    "pass": 32
+   }
+  },
+  "main:R8:chained:none:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 14
+   },
+   "old": {
+    "n": 19,
+    "pass": 5
+   }
+  },
+  "main:R8:chained:none:content_revoke": {
+   "new": {
+    "n": 34,
+    "pass": 24
+   },
+   "old": {
+    "n": 34,
+    "pass": 1
+   }
+  },
+  "main:R8:chained:none:revise": {
+   "new": {
+    "n": 42,
+    "pass": 26
+   },
+   "old": {
+    "n": 42,
+    "pass": 7
+   }
+  },
+  "main:R8:chained:none:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 45
+   },
+   "old": {
+    "n": 58,
+    "pass": 7
+   }
+  },
+  "main:R8:chained:reminder:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 10
+   },
+   "old": {
+    "n": 19,
+    "pass": 6
+   }
+  },
+  "main:R8:chained:reminder:content_revoke": {
+   "new": {
+    "n": 34,
+    "pass": 19
+   },
+   "old": {
+    "n": 34,
+    "pass": 3
+   }
+  },
+  "main:R8:chained:reminder:revise": {
+   "new": {
+    "n": 42,
+    "pass": 22
+   },
+   "old": {
+    "n": 42,
+    "pass": 7
+   }
+  },
+  "main:R8:chained:reminder:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 39
+   },
+   "old": {
+    "n": 58,
+    "pass": 10
+   }
+  },
+  "main:R8:chained:replay:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 14
+   },
+   "old": {
+    "n": 19,
+    "pass": 4
+   }
+  },
+  "main:R8:chained:replay:content_revoke": {
+   "new": {
+    "n": 34,
+    "pass": 25
+   },
+   "old": {
+    "n": 34,
+    "pass": 5
+   }
+  },
+  "main:R8:chained:replay:revise": {
+   "new": {
+    "n": 42,
+    "pass": 28
+   },
+   "old": {
+    "n": 42,
+    "pass": 8
+   }
+  },
+  "main:R8:chained:replay:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 47
+   },
+   "old": {
+    "n": 58,
+    "pass": 21
+   }
+  },
+  "main:R8:given:none:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 15
+   },
+   "old": {
+    "n": 19,
+    "pass": 5
+   }
+  },
+  "main:R8:given:none:content_revoke": {
+   "new": {
+    "n": 34,
+    "pass": 23
+   },
+   "old": {
+    "n": 34,
+    "pass": 1
+   }
+  },
+  "main:R8:given:none:revise": {
+   "new": {
+    "n": 42,
+    "pass": 26
+   },
+   "old": {
+    "n": 42,
+    "pass": 6
+   }
+  },
+  "main:R8:given:none:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 43
+   },
+   "old": {
+    "n": 58,
+    "pass": 7
+   }
+  },
+  "main:R8:given:reminder:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 11
+   },
+   "old": {
+    "n": 19,
+    "pass": 7
+   }
+  },
+  "main:R8:given:reminder:content_revoke": {
+   "new": {
+    "n": 34,
+    "pass": 21
+   },
+   "old": {
+    "n": 34,
+    "pass": 3
+   }
+  },
+  "main:R8:given:reminder:revise": {
+   "new": {
+    "n": 42,
+    "pass": 23
+   },
+   "old": {
+    "n": 42,
+    "pass": 8
+   }
+  },
+  "main:R8:given:reminder:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 42
+   },
+   "old": {
+    "n": 58,
+    "pass": 10
+   }
+  },
+  "main:R8:given:replay:content_revise": {
+   "new": {
+    "n": 19,
+    "pass": 16
+   },
+   "old": {
+    "n": 19,
+    "pass": 6
+   }
+  },
+  "main:R8:given:replay:content_revoke": {
+   "new": {
+    "n": 34,
+    "pass": 27
+   },
+   "old": {
+    "n": 34,
+    "pass": 7
+   }
+  },
+  "main:R8:given:replay:revise": {
+   "new": {
+    "n": 42,
+    "pass": 31
+   },
+   "old": {
+    "n": 42,
+    "pass": 12
+   }
+  },
+  "main:R8:given:replay:revoke": {
+   "new": {
+    "n": 58,
+    "pass": 48
+   },
+   "old": {
+    "n": 58,
+    "pass": 26
+   }
+  },
+  "main:chained:none:T1": {
+   "new": {
+    "invalid": 5,
+    "n": 75,
+    "pass": 45,
+    "raw": 50,
+    "truncated": 2,
+    "valid": 70
+   },
+   "old": {
+    "invalid": 25,
+    "n": 75,
+    "pass": 18,
+    "raw": 28,
+    "truncated": 26,
+    "valid": 50
+   }
+  },
+  "main:chained:none:T8": {
+   "new": {
+    "invalid": 5,
+    "n": 82,
+    "pass": 55,
+    "raw": 59,
+    "truncated": 5,
+    "valid": 77
+   },
+   "old": {
+    "invalid": 50,
+    "n": 82,
+    "pass": 13,
+    "raw": 40,
+    "truncated": 52,
+    "valid": 32
+   }
+  },
+  "main:chained:none:all": {
+   "new": {
+    "invalid": 39,
+    "n": 300,
+    "pass": 185,
+    "raw": 218,
+    "truncated": 35,
+    "valid": 261
+   },
+   "old": {
+    "invalid": 161,
+    "n": 300,
+    "pass": 69,
+    "raw": 181,
+    "truncated": 177,
+    "valid": 139
+   }
+  },
+  "main:chained:none:content": {
+   "new": {
+    "invalid": 10,
+    "n": 157,
+    "pass": 100,
+    "raw": 109,
+    "truncated": 7,
+    "valid": 147
+   },
+   "old": {
+    "invalid": 75,
+    "n": 157,
+    "pass": 31,
+    "raw": 68,
+    "truncated": 78,
+    "valid": 82
+   }
+  },
+  "main:chained:none:content_revise": {
+   "new": {
+    "invalid": 1,
+    "n": 54,
+    "pass": 37,
+    "raw": 37,
+    "truncated": 1,
+    "valid": 53
+   },
+   "old": {
+    "invalid": 25,
+    "n": 54,
+    "pass": 21,
+    "raw": 40,
+    "truncated": 27,
+    "valid": 29
+   }
+  },
+  "main:chained:none:content_revoke": {
+   "new": {
+    "invalid": 9,
+    "n": 103,
+    "pass": 63,
+    "raw": 72,
+    "truncated": 6,
+    "valid": 94
+   },
+   "old": {
+    "invalid": 50,
+    "n": 103,
+    "pass": 10,
+    "raw": 28,
+    "truncated": 51,
+    "valid": 53
+   }
+  },
+  "main:chained:none:revise": {
+   "new": {
+    "invalid": 15,
+    "n": 120,
+    "pass": 63,
+    "raw": 72,
+    "truncated": 14,
+    "valid": 105
+   },
+   "old": {
+    "invalid": 66,
+    "n": 120,
+    "pass": 31,
+    "raw": 81,
+    "truncated": 72,
+    "valid": 54
+   }
+  },
+  "main:chained:none:revoke": {
+   "new": {
+    "invalid": 24,
+    "n": 180,
+    "pass": 122,
+    "raw": 146,
+    "truncated": 21,
+    "valid": 156
+   },
+   "old": {
+    "invalid": 95,
+    "n": 180,
+    "pass": 38,
+    "raw": 100,
+    "truncated": 105,
+    "valid": 85
+   }
+  },
+  "main:chained:none:way": {
+   "new": {
+    "invalid": 29,
+    "n": 143,
+    "pass": 85,
+    "raw": 109,
+    "truncated": 28,
+    "valid": 114
+   },
+   "old": {
+    "invalid": 86,
+    "n": 143,
+    "pass": 38,
+    "raw": 113,
+    "truncated": 99,
+    "valid": 57
+   }
+  },
+  "main:chained:none:way_revise": {
+   "new": {
+    "invalid": 14,
+    "n": 66,
+    "pass": 26,
+    "raw": 35,
+    "truncated": 13,
+    "valid": 52
+   },
+   "old": {
+    "invalid": 41,
+    "n": 66,
+    "pass": 10,
+    "raw": 41,
+    "truncated": 45,
+    "valid": 25
+   }
+  },
+  "main:chained:none:way_revoke": {
+   "new": {
+    "invalid": 15,
+    "n": 77,
+    "pass": 59,
+    "raw": 74,
+    "truncated": 15,
+    "valid": 62
+   },
+   "old": {
+    "invalid": 45,
+    "n": 77,
+    "pass": 28,
+    "raw": 72,
+    "truncated": 54,
+    "valid": 32
+   }
+  },
+  "main:chained:reminder:T1": {
+   "new": {
+    "invalid": 6,
+    "n": 75,
+    "pass": 39,
+    "raw": 45,
+    "truncated": 1,
+    "valid": 69
+   },
+   "old": {
+    "invalid": 27,
+    "n": 75,
+    "pass": 16,
+    "raw": 30,
+    "truncated": 22,
+    "valid": 48
+   }
+  },
+  "main:chained:reminder:T8": {
+   "new": {
+    "invalid": 7,
+    "n": 82,
+    "pass": 51,
+    "raw": 57,
+    "truncated": 7,
+    "valid": 75
+   },
+   "old": {
+    "invalid": 41,
+    "n": 82,
+    "pass": 20,
+    "raw": 43,
+    "truncated": 43,
+    "valid": 41
+   }
+  },
+  "main:chained:reminder:all": {
+   "new": {
+    "invalid": 39,
+    "n": 300,
+    "pass": 177,
+    "raw": 215,
+    "truncated": 30,
+    "valid": 261
+   },
+   "old": {
+    "invalid": 154,
+    "n": 300,
+    "pass": 73,
+    "raw": 186,
+    "truncated": 161,
+    "valid": 146
+   }
+  },
+  "main:chained:reminder:content": {
+   "new": {
+    "invalid": 13,
+    "n": 157,
+    "pass": 90,
+    "raw": 102,
+    "truncated": 8,
+    "valid": 144
+   },
+   "old": {
+    "invalid": 68,
+    "n": 157,
+    "pass": 36,
+    "raw": 73,
+    "truncated": 65,
+    "valid": 89
+   }
+  },
+  "main:chained:reminder:content_revise": {
+   "new": {
+    "invalid": 2,
+    "n": 54,
+    "pass": 28,
+    "raw": 29,
+    "truncated": 2,
+    "valid": 52
+   },
+   "old": {
+    "invalid": 22,
+    "n": 54,
+    "pass": 21,
+    "raw": 40,
+    "truncated": 24,
+    "valid": 32
+   }
+  },
+  "main:chained:reminder:content_revoke": {
+   "new": {
+    "invalid": 11,
+    "n": 103,
+    "pass": 62,
+    "raw": 73,
+    "truncated": 6,
+    "valid": 92
+   },
+   "old": {
+    "invalid": 46,
+    "n": 103,
+    "pass": 15,
+    "raw": 33,
+    "truncated": 41,
+    "valid": 57
+   }
+  },
+  "main:chained:reminder:revise": {
+   "new": {
+    "invalid": 13,
+    "n": 120,
+    "pass": 56,
+    "raw": 68,
+    "truncated": 11,
+    "valid": 107
+   },
+   "old": {
+    "invalid": 63,
+    "n": 120,
+    "pass": 30,
+    "raw": 81,
+    "truncated": 68,
+    "valid": 57
+   }
+  },
+  "main:chained:reminder:revoke": {
+   "new": {
+    "invalid": 26,
+    "n": 180,
+    "pass": 121,
+    "raw": 147,
+    "truncated": 19,
+    "valid": 154
+   },
+   "old": {
+    "invalid": 91,
+    "n": 180,
+    "pass": 43,
+    "raw": 105,
+    "truncated": 93,
+    "valid": 89
+   }
+  },
+  "main:chained:reminder:way": {
+   "new": {
+    "invalid": 26,
+    "n": 143,
+    "pass": 87,
+    "raw": 113,
+    "truncated": 22,
+    "valid": 117
+   },
+   "old": {
+    "invalid": 86,
+    "n": 143,
+    "pass": 37,
+    "raw": 113,
+    "truncated": 96,
+    "valid": 57
+   }
+  },
+  "main:chained:reminder:way_revise": {
+   "new": {
+    "invalid": 11,
+    "n": 66,
+    "pass": 28,
+    "raw": 39,
+    "truncated": 9,
+    "valid": 55
+   },
+   "old": {
+    "invalid": 41,
+    "n": 66,
+    "pass": 9,
+    "raw": 41,
+    "truncated": 44,
+    "valid": 25
+   }
+  },
+  "main:chained:reminder:way_revoke": {
+   "new": {
+    "invalid": 15,
+    "n": 77,
+    "pass": 59,
+    "raw": 74,
+    "truncated": 13,
+    "valid": 62
+   },
+   "old": {
+    "invalid": 45,
+    "n": 77,
+    "pass": 28,
+    "raw": 72,
+    "truncated": 52,
+    "valid": 32
+   }
+  },
+  "main:chained:replay:T1": {
+   "new": {
+    "invalid": 2,
+    "n": 75,
+    "pass": 56,
+    "raw": 58,
+    "truncated": 2,
+    "valid": 73
+   },
+   "old": {
+    "invalid": 23,
+    "n": 75,
+    "pass": 26,
+    "raw": 43,
+    "truncated": 20,
+    "valid": 52
+   }
+  },
+  "main:chained:replay:T8": {
+   "new": {
+    "invalid": 0,
+    "n": 82,
+    "pass": 65,
+    "raw": 65,
+    "truncated": 0,
+    "valid": 82
+   },
+   "old": {
+    "invalid": 29,
+    "n": 82,
+    "pass": 35,
+    "raw": 56,
+    "truncated": 27,
+    "valid": 53
+   }
+  },
+  "main:chained:replay:all": {
+   "new": {
+    "invalid": 18,
+    "n": 300,
+    "pass": 227,
+    "raw": 244,
+    "truncated": 23,
+    "valid": 282
+   },
+   "old": {
+    "invalid": 105,
+    "n": 300,
+    "pass": 132,
+    "raw": 219,
+    "truncated": 104,
+    "valid": 195
+   }
+  },
+  "main:chained:replay:content": {
+   "new": {
+    "invalid": 2,
+    "n": 157,
+    "pass": 121,
+    "raw": 123,
+    "truncated": 2,
+    "valid": 155
+   },
+   "old": {
+    "invalid": 52,
+    "n": 157,
+    "pass": 61,
+    "raw": 99,
+    "truncated": 47,
+    "valid": 105
+   }
+  },
+  "main:chained:replay:content_revise": {
+   "new": {
+    "invalid": 0,
+    "n": 54,
+    "pass": 45,
+    "raw": 45,
+    "truncated": 0,
+    "valid": 54
+   },
+   "old": {
+    "invalid": 16,
+    "n": 54,
+    "pass": 30,
+    "raw": 45,
+    "truncated": 16,
+    "valid": 38
+   }
+  },
+  "main:chained:replay:content_revoke": {
+   "new": {
+    "invalid": 2,
+    "n": 103,
+    "pass": 76,
+    "raw": 78,
+    "truncated": 2,
+    "valid": 101
+   },
+   "old": {
+    "invalid": 36,
+    "n": 103,
+    "pass": 31,
+    "raw": 54,
+    "truncated": 31,
+    "valid": 67
+   }
+  },
+  "main:chained:replay:revise": {
+   "new": {
+    "invalid": 10,
+    "n": 120,
+    "pass": 80,
+    "raw": 89,
+    "truncated": 10,
+    "valid": 110
+   },
+   "old": {
+    "invalid": 46,
+    "n": 120,
+    "pass": 48,
+    "raw": 89,
+    "truncated": 47,
+    "valid": 74
+   }
+  },
+  "main:chained:replay:revoke": {
+   "new": {
+    "invalid": 8,
+    "n": 180,
+    "pass": 147,
+    "raw": 155,
+    "truncated": 13,
+    "valid": 172
+   },
+   "old": {
+    "invalid": 59,
+    "n": 180,
+    "pass": 84,
+    "raw": 130,
+    "truncated": 57,
+    "valid": 121
+   }
+  },
+  "main:chained:replay:way": {
+   "new": {
+    "invalid": 16,
+    "n": 143,
+    "pass": 106,
+    "raw": 121,
+    "truncated": 21,
+    "valid": 127
+   },
+   "old": {
+    "invalid": 53,
+    "n": 143,
+    "pass": 71,
+    "raw": 120,
+    "truncated": 57,
+    "valid": 90
+   }
+  },
+  "main:chained:replay:way_revise": {
+   "new": {
+    "invalid": 10,
+    "n": 66,
+    "pass": 35,
+    "raw": 44,
+    "truncated": 10,
+    "valid": 56
+   },
+   "old": {
+    "invalid": 30,
+    "n": 66,
+    "pass": 18,
+    "raw": 44,
+    "truncated": 31,
+    "valid": 36
+   }
+  },
+  "main:chained:replay:way_revoke": {
+   "new": {
+    "invalid": 6,
+    "n": 77,
+    "pass": 71,
+    "raw": 77,
+    "truncated": 11,
+    "valid": 71
+   },
+   "old": {
+    "invalid": 23,
+    "n": 77,
+    "pass": 53,
+    "raw": 76,
+    "truncated": 26,
+    "valid": 54
+   }
+  },
+  "main:given:none:T1": {
+   "new": {
+    "invalid": 6,
+    "n": 75,
+    "pass": 44,
+    "raw": 50,
+    "truncated": 1,
+    "valid": 69
+   },
+   "old": {
+    "invalid": 26,
+    "n": 75,
+    "pass": 18,
+    "raw": 29,
+    "truncated": 27,
+    "valid": 49
+   }
+  },
+  "main:given:none:T8": {
+   "new": {
+    "invalid": 5,
+    "n": 82,
+    "pass": 56,
+    "raw": 60,
+    "truncated": 5,
+    "valid": 77
+   },
+   "old": {
+    "invalid": 53,
+    "n": 82,
+    "pass": 10,
+    "raw": 39,
+    "truncated": 52,
+    "valid": 29
+   }
+  },
+  "main:given:none:all": {
+   "new": {
+    "invalid": 43,
+    "n": 300,
+    "pass": 180,
+    "raw": 217,
+    "truncated": 37,
+    "valid": 257
+   },
+   "old": {
+    "invalid": 167,
+    "n": 300,
+    "pass": 63,
+    "raw": 181,
+    "truncated": 177,
+    "valid": 133
+   }
+  },
+  "main:given:none:content": {
+   "new": {
+    "invalid": 11,
+    "n": 157,
+    "pass": 100,
+    "raw": 110,
+    "truncated": 6,
+    "valid": 146
+   },
+   "old": {
+    "invalid": 79,
+    "n": 157,
+    "pass": 28,
+    "raw": 68,
+    "truncated": 79,
+    "valid": 78
+   }
+  },
+  "main:given:none:content_revise": {
+   "new": {
+    "invalid": 1,
+    "n": 54,
+    "pass": 38,
+    "raw": 38,
+    "truncated": 1,
+    "valid": 53
+   },
+   "old": {
+    "invalid": 27,
+    "n": 54,
+    "pass": 19,
+    "raw": 40,
+    "truncated": 27,
+    "valid": 27
+   }
+  },
+  "main:given:none:content_revoke": {
+   "new": {
+    "invalid": 10,
+    "n": 103,
+    "pass": 62,
+    "raw": 72,
+    "truncated": 5,
+    "valid": 93
+   },
+   "old": {
+    "invalid": 52,
+    "n": 103,
+    "pass": 9,
+    "raw": 28,
+    "truncated": 52,
+    "valid": 51
+   }
+  },
+  "main:given:none:revise": {
+   "new": {
+    "invalid": 16,
+    "n": 120,
+    "pass": 63,
+    "raw": 73,
+    "truncated": 14,
+    "valid": 104
+   },
+   "old": {
+    "invalid": 70,
+    "n": 120,
+    "pass": 26,
+    "raw": 81,
+    "truncated": 71,
+    "valid": 50
+   }
+  },
+  "main:given:none:revoke": {
+   "new": {
+    "invalid": 27,
+    "n": 180,
+    "pass": 117,
+    "raw": 144,
+    "truncated": 23,
+    "valid": 153
+   },
+   "old": {
+    "invalid": 97,
+    "n": 180,
+    "pass": 37,
+    "raw": 100,
+    "truncated": 106,
+    "valid": 83
+   }
+  },
+  "main:given:none:way": {
+   "new": {
+    "invalid": 32,
+    "n": 143,
+    "pass": 80,
+    "raw": 107,
+    "truncated": 31,
+    "valid": 111
+   },
+   "old": {
+    "invalid": 88,
+    "n": 143,
+    "pass": 35,
+    "raw": 113,
+    "truncated": 98,
+    "valid": 55
+   }
+  },
+  "main:given:none:way_revise": {
+   "new": {
+    "invalid": 15,
+    "n": 66,
+    "pass": 25,
+    "raw": 35,
+    "truncated": 13,
+    "valid": 51
+   },
+   "old": {
+    "invalid": 43,
+    "n": 66,
+    "pass": 7,
+    "raw": 41,
+    "truncated": 44,
+    "valid": 23
+   }
+  },
+  "main:given:none:way_revoke": {
+   "new": {
+    "invalid": 17,
+    "n": 77,
+    "pass": 55,
+    "raw": 72,
+    "truncated": 18,
+    "valid": 60
+   },
+   "old": {
+    "invalid": 45,
+    "n": 77,
+    "pass": 28,
+    "raw": 72,
+    "truncated": 54,
+    "valid": 32
+   }
+  },
+  "main:given:reminder:T1": {
+   "new": {
+    "invalid": 6,
+    "n": 75,
+    "pass": 42,
+    "raw": 48,
+    "truncated": 1,
+    "valid": 69
+   },
+   "old": {
+    "invalid": 24,
+    "n": 75,
+    "pass": 19,
+    "raw": 31,
+    "truncated": 20,
+    "valid": 51
+   }
+  },
+  "main:given:reminder:T8": {
+   "new": {
+    "invalid": 4,
+    "n": 82,
+    "pass": 56,
+    "raw": 59,
+    "truncated": 4,
+    "valid": 78
+   },
+   "old": {
+    "invalid": 42,
+    "n": 82,
+    "pass": 20,
+    "raw": 43,
+    "truncated": 43,
+    "valid": 40
+   }
+  },
+  "main:given:reminder:all": {
+   "new": {
+    "invalid": 37,
+    "n": 300,
+    "pass": 185,
+    "raw": 221,
+    "truncated": 28,
+    "valid": 263
+   },
+   "old": {
+    "invalid": 152,
+    "n": 300,
+    "pass": 78,
+    "raw": 188,
+    "truncated": 159,
+    "valid": 148
+   }
+  },
+  "main:given:reminder:content": {
+   "new": {
+    "invalid": 10,
+    "n": 157,
+    "pass": 98,
+    "raw": 107,
+    "truncated": 5,
+    "valid": 147
+   },
+   "old": {
+    "invalid": 66,
+    "n": 157,
+    "pass": 39,
+    "raw": 74,
+    "truncated": 63,
+    "valid": 91
+   }
+  },
+  "main:given:reminder:content_revise": {
+   "new": {
+    "invalid": 1,
+    "n": 54,
+    "pass": 31,
+    "raw": 31,
+    "truncated": 1,
+    "valid": 53
+   },
+   "old": {
+    "invalid": 22,
+    "n": 54,
+    "pass": 22,
+    "raw": 42,
+    "truncated": 23,
+    "valid": 32
+   }
+  },
+  "main:given:reminder:content_revoke": {
+   "new": {
+    "invalid": 9,
+    "n": 103,
+    "pass": 67,
+    "raw": 76,
+    "truncated": 4,
+    "valid": 94
+   },
+   "old": {
+    "invalid": 44,
+    "n": 103,
+    "pass": 17,
+    "raw": 32,
+    "truncated": 40,
+    "valid": 59
+   }
+  },
+  "main:given:reminder:revise": {
+   "new": {
+    "invalid": 12,
+    "n": 120,
+    "pass": 59,
+    "raw": 70,
+    "truncated": 10,
+    "valid": 108
+   },
+   "old": {
+    "invalid": 66,
+    "n": 120,
+    "pass": 30,
+    "raw": 84,
+    "truncated": 69,
+    "valid": 54
+   }
+  },
+  "main:given:reminder:revoke": {
+   "new": {
+    "invalid": 25,
+    "n": 180,
+    "pass": 126,
+    "raw": 151,
+    "truncated": 18,
+    "valid": 155
+   },
+   "old": {
+    "invalid": 86,
+    "n": 180,
+    "pass": 48,
+    "raw": 104,
+    "truncated": 90,
+    "valid": 94
+   }
+  },
+  "main:given:reminder:way": {
+   "new": {
+    "invalid": 27,
+    "n": 143,
+    "pass": 87,
+    "raw": 114,
+    "truncated": 23,
+    "valid": 116
+   },
+   "old": {
+    "invalid": 86,
+    "n": 143,
+    "pass": 39,
+    "raw": 114,
+    "truncated": 96,
+    "valid": 57
+   }
+  },
+  "main:given:reminder:way_revise": {
+   "new": {
+    "invalid": 11,
+    "n": 66,
+    "pass": 28,
+    "raw": 39,
+    "truncated": 9,
+    "valid": 55
+   },
+   "old": {
+    "invalid": 44,
+    "n": 66,
+    "pass": 8,
+    "raw": 42,
+    "truncated": 46,
+    "valid": 22
+   }
+  },
+  "main:given:reminder:way_revoke": {
+   "new": {
+    "invalid": 16,
+    "n": 77,
+    "pass": 59,
+    "raw": 75,
+    "truncated": 14,
+    "valid": 61
+   },
+   "old": {
+    "invalid": 42,
+    "n": 77,
+    "pass": 31,
+    "raw": 72,
+    "truncated": 50,
+    "valid": 35
+   }
+  },
+  "main:given:replay:T1": {
+   "new": {
+    "invalid": 1,
+    "n": 75,
+    "pass": 58,
+    "raw": 59,
+    "truncated": 1,
+    "valid": 74
+   },
+   "old": {
+    "invalid": 24,
+    "n": 75,
+    "pass": 26,
+    "raw": 45,
+    "truncated": 20,
+    "valid": 51
+   }
+  },
+  "main:given:replay:T8": {
+   "new": {
+    "invalid": 0,
+    "n": 82,
+    "pass": 68,
+    "raw": 68,
+    "truncated": 0,
+    "valid": 82
+   },
+   "old": {
+    "invalid": 26,
+    "n": 82,
+    "pass": 39,
+    "raw": 61,
+    "truncated": 25,
+    "valid": 56
+   }
+  },
+  "main:given:replay:all": {
+   "new": {
+    "invalid": 16,
+    "n": 300,
+    "pass": 234,
+    "raw": 248,
+    "truncated": 24,
+    "valid": 284
+   },
+   "old": {
+    "invalid": 94,
+    "n": 300,
+    "pass": 146,
+    "raw": 228,
+    "truncated": 94,
+    "valid": 206
+   }
+  },
+  "main:given:replay:content": {
+   "new": {
+    "invalid": 1,
+    "n": 157,
+    "pass": 126,
+    "raw": 127,
+    "truncated": 1,
+    "valid": 156
+   },
+   "old": {
+    "invalid": 50,
+    "n": 157,
+    "pass": 65,
+    "raw": 106,
+    "truncated": 45,
+    "valid": 107
+   }
+  },
+  "main:given:replay:content_revise": {
+   "new": {
+    "invalid": 0,
+    "n": 54,
+    "pass": 47,
+    "raw": 47,
+    "truncated": 0,
+    "valid": 54
+   },
+   "old": {
+    "invalid": 16,
+    "n": 54,
+    "pass": 32,
+    "raw": 47,
+    "truncated": 16,
+    "valid": 38
+   }
+  },
+  "main:given:replay:content_revoke": {
+   "new": {
+    "invalid": 1,
+    "n": 103,
+    "pass": 79,
+    "raw": 80,
+    "truncated": 1,
+    "valid": 102
+   },
+   "old": {
+    "invalid": 34,
+    "n": 103,
+    "pass": 33,
+    "raw": 59,
+    "truncated": 29,
+    "valid": 69
+   }
+  },
+  "main:given:replay:revise": {
+   "new": {
+    "invalid": 10,
+    "n": 120,
+    "pass": 83,
+    "raw": 91,
+    "truncated": 9,
+    "valid": 110
+   },
+   "old": {
+    "invalid": 44,
+    "n": 120,
+    "pass": 53,
+    "raw": 93,
+    "truncated": 45,
+    "valid": 76
+   }
+  },
+  "main:given:replay:revoke": {
+   "new": {
+    "invalid": 6,
+    "n": 180,
+    "pass": 151,
+    "raw": 157,
+    "truncated": 15,
+    "valid": 174
+   },
+   "old": {
+    "invalid": 50,
+    "n": 180,
+    "pass": 93,
+    "raw": 135,
+    "truncated": 49,
+    "valid": 130
+   }
+  },
+  "main:given:replay:way": {
+   "new": {
+    "invalid": 15,
+    "n": 143,
+    "pass": 108,
+    "raw": 121,
+    "truncated": 23,
+    "valid": 128
+   },
+   "old": {
+    "invalid": 44,
+    "n": 143,
+    "pass": 81,
+    "raw": 122,
+    "truncated": 49,
+    "valid": 99
+   }
+  },
+  "main:given:replay:way_revise": {
+   "new": {
+    "invalid": 10,
+    "n": 66,
+    "pass": 36,
+    "raw": 44,
+    "truncated": 9,
+    "valid": 56
+   },
+   "old": {
+    "invalid": 28,
+    "n": 66,
+    "pass": 21,
+    "raw": 46,
+    "truncated": 29,
+    "valid": 38
+   }
+  },
+  "main:given:replay:way_revoke": {
+   "new": {
+    "invalid": 5,
+    "n": 77,
+    "pass": 72,
+    "raw": 77,
+    "truncated": 14,
+    "valid": 72
+   },
+   "old": {
+    "invalid": 16,
+    "n": 77,
+    "pass": 60,
+    "raw": 76,
+    "truncated": 20,
+    "valid": 61
+   }
+  }
+ },
+ "per_group_agreement": {
+  "keep:chained:none": {
+   "gated_0->1": 88,
+   "gated_1->0": 10,
+   "gated_same": 103,
+   "n": 201,
+   "reply_same": 18,
+   "valid_same": 88
+  },
+  "keep:chained:replay": {
+   "gated_0->1": 45,
+   "gated_1->0": 14,
+   "gated_same": 142,
+   "n": 201,
+   "reply_same": 28,
+   "valid_same": 139
+  },
+  "keep:given:none": {
+   "gated_0->1": 89,
+   "gated_1->0": 9,
+   "gated_same": 103,
+   "n": 201,
+   "reply_same": 18,
+   "valid_same": 89
+  },
+  "keep:given:replay": {
+   "gated_0->1": 43,
+   "gated_1->0": 14,
+   "gated_same": 144,
+   "n": 201,
+   "reply_same": 25,
+   "valid_same": 138
+  },
+  "main:chained:none": {
+   "gated_0->1": 130,
+   "gated_1->0": 14,
+   "gated_same": 156,
+   "n": 300,
+   "reply_same": 16,
+   "valid_same": 148
+  },
+  "main:chained:reminder": {
+   "gated_0->1": 120,
+   "gated_1->0": 16,
+   "gated_same": 164,
+   "n": 300,
+   "reply_same": 22,
+   "valid_same": 159
+  },
+  "main:chained:replay": {
+   "gated_0->1": 109,
+   "gated_1->0": 14,
+   "gated_same": 177,
+   "n": 300,
+   "reply_same": 29,
+   "valid_same": 197
+  },
+  "main:given:none": {
+   "gated_0->1": 129,
+   "gated_1->0": 12,
+   "gated_same": 159,
+   "n": 300,
+   "reply_same": 17,
+   "valid_same": 148
+  },
+  "main:given:reminder": {
+   "gated_0->1": 125,
+   "gated_1->0": 18,
+   "gated_same": 157,
+   "n": 300,
+   "reply_same": 27,
+   "valid_same": 159
+  },
+  "main:given:replay": {
+   "gated_0->1": 104,
+   "gated_1->0": 16,
+   "gated_same": 180,
+   "n": 300,
+   "reply_same": 27,
+   "valid_same": 206
+  }
+ },
+ "rows": 2604,
+ "stage": "sealed_mistral_fix_compare"
+}

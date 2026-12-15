@@ -23,7 +23,12 @@ def load_old_rows(root: Path):
     base = root / "rows" / "mistral"
     for f in sorted(base.glob("*/*/*.json")):
         row = json.loads(f.read_bytes())
-        key = f"{row['set']}::{row['mode']}::{row['item_id']}::{row['condition']}"
+        # Key by the prompt condition, using the file's method field.  Some
+        # no-link-fallback attention rows (CICM/ours/V-Steer) also carry
+        # condition="none"; keying by ``condition`` let those rows overwrite
+        # the old prompt none row for the same item.
+        method = row.get("method", row.get("condition"))
+        key = f"{row['set']}::{row['mode']}::{row['item_id']}::{method}"
         out[key] = row
     return out
 

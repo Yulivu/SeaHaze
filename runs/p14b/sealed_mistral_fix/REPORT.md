@@ -41,17 +41,17 @@
 | main | given | reminder | revise | 120 | 30 | 59 | +29 | 54 | 108 | 66 | 12 | 69 | 10 |
 | main | given | reminder | T1 | 75 | 19 | 42 | +23 | 51 | 69 | 24 | 6 | 20 | 1 |
 | main | given | reminder | T8 | 82 | 20 | 56 | +36 | 40 | 78 | 42 | 4 | 43 | 4 |
-| main | chained | none | all | 300 | 80 | 185 | +105 | 155 | 261 | 145 | 39 | 161 | 35 |
-| main | chained | none | content | 157 | 39 | 100 | +61 | 95 | 147 | 62 | 10 | 66 | 7 |
-| main | chained | none | content_revoke | 103 | 17 | 63 | +46 | 65 | 94 | 38 | 9 | 40 | 6 |
-| main | chained | none | content_revise | 54 | 22 | 37 | +15 | 30 | 53 | 24 | 1 | 26 | 1 |
-| main | chained | none | way | 143 | 41 | 85 | +44 | 60 | 114 | 83 | 29 | 95 | 28 |
-| main | chained | none | way_revoke | 77 | 31 | 59 | +28 | 35 | 62 | 42 | 15 | 50 | 15 |
+| main | chained | none | all | 300 | 69 | 185 | +116 | 139 | 261 | 161 | 39 | 177 | 35 |
+| main | chained | none | content | 157 | 31 | 100 | +69 | 82 | 147 | 75 | 10 | 78 | 7 |
+| main | chained | none | content_revoke | 103 | 10 | 63 | +53 | 53 | 94 | 50 | 9 | 51 | 6 |
+| main | chained | none | content_revise | 54 | 21 | 37 | +16 | 29 | 53 | 25 | 1 | 27 | 1 |
+| main | chained | none | way | 143 | 38 | 85 | +47 | 57 | 114 | 86 | 29 | 99 | 28 |
+| main | chained | none | way_revoke | 77 | 28 | 59 | +31 | 32 | 62 | 45 | 15 | 54 | 15 |
 | main | chained | none | way_revise | 66 | 10 | 26 | +16 | 25 | 52 | 41 | 14 | 45 | 13 |
-| main | chained | none | revoke | 180 | 48 | 122 | +74 | 100 | 156 | 80 | 24 | 90 | 21 |
-| main | chained | none | revise | 120 | 32 | 63 | +31 | 55 | 105 | 65 | 15 | 71 | 14 |
-| main | chained | none | T1 | 75 | 19 | 45 | +26 | 53 | 70 | 22 | 5 | 23 | 2 |
-| main | chained | none | T8 | 82 | 20 | 55 | +35 | 42 | 77 | 40 | 5 | 43 | 5 |
+| main | chained | none | revoke | 180 | 38 | 122 | +84 | 85 | 156 | 95 | 24 | 105 | 21 |
+| main | chained | none | revise | 120 | 31 | 63 | +32 | 54 | 105 | 66 | 15 | 72 | 14 |
+| main | chained | none | T1 | 75 | 18 | 45 | +27 | 50 | 70 | 25 | 5 | 26 | 2 |
+| main | chained | none | T8 | 82 | 13 | 55 | +42 | 32 | 77 | 50 | 5 | 52 | 5 |
 | main | chained | replay | all | 300 | 132 | 227 | +95 | 195 | 282 | 105 | 18 | 104 | 23 |
 | main | chained | replay | content | 157 | 61 | 121 | +60 | 105 | 155 | 52 | 2 | 47 | 2 |
 | main | chained | replay | content_revoke | 103 | 31 | 76 | +45 | 67 | 101 | 36 | 2 | 31 | 2 |
@@ -96,17 +96,17 @@
 | keep | given | replay | revise | 79 | 25 | 45 | +20 | 48 | 75 | 31 | 4 | 35 | 2 |
 | keep | given | replay | T1 | 47 | 13 | 23 | +10 | 26 | 46 | 21 | 1 | 21 | 2 |
 | keep | given | replay | T8 | 59 | 20 | 30 | +10 | 42 | 57 | 17 | 2 | 21 | 2 |
-| keep | chained | none | all | 201 | 55 | 126 | +71 | 89 | 182 | 112 | 19 | 122 | 17 |
-| keep | chained | none | content | 106 | 26 | 66 | +40 | 46 | 93 | 60 | 13 | 61 | 10 |
-| keep | chained | none | content_revoke | 71 | 20 | 45 | +25 | 37 | 65 | 34 | 6 | 35 | 6 |
+| keep | chained | none | all | 201 | 48 | 126 | +78 | 81 | 182 | 120 | 19 | 133 | 17 |
+| keep | chained | none | content | 106 | 21 | 66 | +45 | 40 | 93 | 66 | 13 | 69 | 10 |
+| keep | chained | none | content_revoke | 71 | 15 | 45 | +30 | 31 | 65 | 40 | 6 | 43 | 6 |
 | keep | chained | none | content_revise | 35 | 6 | 21 | +15 | 9 | 28 | 26 | 7 | 26 | 4 |
-| keep | chained | none | way | 95 | 29 | 60 | +31 | 43 | 89 | 52 | 6 | 61 | 7 |
-| keep | chained | none | way_revoke | 51 | 16 | 33 | +17 | 22 | 48 | 29 | 3 | 31 | 3 |
+| keep | chained | none | way | 95 | 27 | 60 | +33 | 41 | 89 | 54 | 6 | 64 | 7 |
+| keep | chained | none | way_revoke | 51 | 14 | 33 | +19 | 20 | 48 | 31 | 3 | 34 | 3 |
 | keep | chained | none | way_revise | 44 | 13 | 27 | +14 | 21 | 41 | 23 | 3 | 30 | 4 |
-| keep | chained | none | revoke | 122 | 36 | 78 | +42 | 59 | 113 | 63 | 9 | 66 | 9 |
+| keep | chained | none | revoke | 122 | 29 | 78 | +49 | 51 | 113 | 71 | 9 | 77 | 9 |
 | keep | chained | none | revise | 79 | 19 | 48 | +29 | 30 | 69 | 49 | 10 | 56 | 8 |
-| keep | chained | none | T1 | 47 | 6 | 30 | +24 | 15 | 44 | 32 | 3 | 33 | 2 |
-| keep | chained | none | T8 | 59 | 20 | 36 | +16 | 31 | 49 | 28 | 10 | 28 | 8 |
+| keep | chained | none | T1 | 47 | 6 | 30 | +24 | 14 | 44 | 33 | 3 | 35 | 2 |
+| keep | chained | none | T8 | 59 | 15 | 36 | +21 | 26 | 49 | 33 | 10 | 34 | 8 |
 | keep | chained | replay | all | 201 | 71 | 102 | +31 | 134 | 190 | 67 | 11 | 75 | 11 |
 | keep | chained | replay | content | 106 | 34 | 55 | +21 | 67 | 100 | 39 | 6 | 43 | 7 |
 | keep | chained | replay | content_revoke | 71 | 22 | 33 | +11 | 46 | 68 | 25 | 3 | 27 | 3 |
@@ -135,7 +135,7 @@
 | 1 | given | reminder | revise | 41 | 14 | 13 | -1 |
 | 1 | given | reminder | content_revoke | 32 | 6 | 21 | +15 |
 | 1 | given | reminder | content_revise | 19 | 10 | 9 | -1 |
-| 1 | chained | none | revoke | 58 | 15 | 35 | +20 |
+| 1 | chained | none | revoke | 58 | 13 | 35 | +22 |
 | 1 | chained | none | revise | 41 | 12 | 13 | +1 |
 | 1 | chained | none | content_revoke | 32 | 5 | 17 | +12 |
 | 1 | chained | none | content_revise | 19 | 9 | 10 | +1 |
@@ -159,9 +159,9 @@
 | 4 | given | reminder | revise | 37 | 8 | 23 | +15 |
 | 4 | given | reminder | content_revoke | 37 | 8 | 25 | +17 |
 | 4 | given | reminder | content_revise | 16 | 5 | 11 | +6 |
-| 4 | chained | none | revoke | 64 | 21 | 42 | +21 |
+| 4 | chained | none | revoke | 64 | 18 | 42 | +24 |
 | 4 | chained | none | revise | 37 | 12 | 24 | +12 |
-| 4 | chained | none | content_revoke | 37 | 7 | 22 | +15 |
+| 4 | chained | none | content_revoke | 37 | 4 | 22 | +18 |
 | 4 | chained | none | content_revise | 16 | 7 | 13 | +6 |
 | 4 | chained | replay | revoke | 64 | 32 | 52 | +20 |
 | 4 | chained | replay | revise | 37 | 19 | 26 | +7 |
@@ -183,10 +183,10 @@
 | 8 | given | reminder | revise | 42 | 8 | 23 | +15 |
 | 8 | given | reminder | content_revoke | 34 | 3 | 21 | +18 |
 | 8 | given | reminder | content_revise | 19 | 7 | 11 | +4 |
-| 8 | chained | none | revoke | 58 | 12 | 45 | +33 |
-| 8 | chained | none | revise | 42 | 8 | 26 | +18 |
-| 8 | chained | none | content_revoke | 34 | 5 | 24 | +19 |
-| 8 | chained | none | content_revise | 19 | 6 | 14 | +8 |
+| 8 | chained | none | revoke | 58 | 7 | 45 | +38 |
+| 8 | chained | none | revise | 42 | 7 | 26 | +19 |
+| 8 | chained | none | content_revoke | 34 | 1 | 24 | +23 |
+| 8 | chained | none | content_revise | 19 | 5 | 14 | +9 |
 | 8 | chained | replay | revoke | 58 | 21 | 47 | +26 |
 | 8 | chained | replay | revise | 42 | 8 | 28 | +20 |
 | 8 | chained | replay | content_revoke | 34 | 5 | 25 | +20 |
@@ -200,15 +200,15 @@
 
 | 集合 | 位置 | 方法 | n | 回复完全相同 | 通过判定相同 | 有效判定相同 | 旧0→新1 | 旧1→新0 |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| keep | chained | none | 201 | 32 | 110 | 96 | 81 | 10 |
+| keep | chained | none | 201 | 18 | 103 | 88 | 88 | 10 |
 | keep | chained | replay | 201 | 28 | 142 | 139 | 45 | 14 |
 | keep | given | none | 201 | 18 | 103 | 89 | 89 | 9 |
 | keep | given | replay | 201 | 25 | 144 | 138 | 43 | 14 |
-| main | chained | none | 300 | 33 | 167 | 164 | 119 | 14 |
+| main | chained | none | 300 | 16 | 156 | 148 | 130 | 14 |
 | main | chained | reminder | 300 | 22 | 164 | 159 | 120 | 16 |
 | main | chained | replay | 300 | 29 | 177 | 197 | 109 | 14 |
 | main | given | none | 300 | 17 | 159 | 148 | 129 | 12 |
 | main | given | reminder | 300 | 27 | 157 | 159 | 125 | 18 |
 | main | given | replay | 300 | 27 | 180 | 206 | 104 | 16 |
 
-- 总行数：2604；回复完全一致：258；通过判定一致：1503；有效判定一致：1495。
+- 总行数：2604；回复完全一致：227；通过判定一致：1485；有效判定一致：1471。

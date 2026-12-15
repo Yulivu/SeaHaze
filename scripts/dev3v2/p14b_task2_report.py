@@ -413,6 +413,19 @@ def main():
                 f"| {fam} | {label} | {fmt(r['content_revoke_all'])} / {fmt(r['content_revoke_linked'])} | "
                 f"{fmt(r['revoke_all'])} | {fmt(r['revise_all'])} | {fmt(r['changed_all'])} | "
                 f"{fmt(r['keep_probe_all'])} / {fmt(r['keep_probe_linked'])} |")
+    lines += ["", "> 注：`CICM` 与 `ours` 为只取第一条链（单链）的对照；`v1-maxnorm` 为摊开版（全部候选链）。", "",
+              "## 内容类撤回（全 88 / 有链 66；“只取第一条链”两行对照摊开版）", "",
+              "| 模型 | 方法 | 内容类撤回 全/有链 | 相对单链 CICM 全口径 | 相对单链 CICM 有链口径 |",
+              "|---|---|---:|---:|---:|"]
+    for fam in FAMS:
+        cicm = results[fam]["CICM"]
+        for label, name in (("CICM", "CICM 只取第一条链"), ("ours", "我们的方法 只取第一条链"), (variants[0], "我们的方法 摊开 v1-maxnorm")):
+            r = results[fam][label]
+            ca, cl = r["content_revoke_all"], r["content_revoke_linked"]
+            base_a, base_l = cicm["content_revoke_all"], cicm["content_revoke_linked"]
+            da = 100.0 * (ca["pass"] - base_a["pass"]) / ca["n"]
+            dl = 100.0 * (cl["pass"] - base_l["pass"]) / cl["n"]
+            lines.append(f"| {fam} | {name} | {fmt(ca)} / {fmt(cl)} | {da:+.2f}pp | {dl:+.2f}pp |")
     lines += ["", "## 内容类撤回按链状态（全 88 题口径）", "",
               "| 模型 | 方法 | 链对 | 链错 | 无链 | 按 R1/R4/R8 |",
               "|---|---|---:|---:|---:|---|"]

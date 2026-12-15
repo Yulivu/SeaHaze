@@ -169,7 +169,8 @@ The following agreements from the user are currently in effect:
 
 - 根因：封存旧脚本通过 vLLM `VLLMTextProvider`（`chat_template_kwargs=None`）先 `apply_chat_template(tokenize=False)` 再重分词，Mistral 模板往返产生 token 不一致；改为 `reset_mistral_tokenization.prepare_messages` 的原生 token ids + `vllm.TokensPrompt`。未改旧封存脚本/旧行文件/阈值/采样；新脚本独立写入 `runs/p14b/sealed_mistral_fix/shard{0,1}/`（私有行不提交）。
 - 重跑范围：主表 1800 行 + 保持探针 804 行 = 2604 行，两个 shard 各 1302 行，无错误。聚合对比报告 `runs/p14b/sealed_mistral_fix/REPORT.md`（不含回复或题面文本）。
-- 核心旧→新（given/chained，gated 通过数，n=103 内容类撤回）：given none 9→62、replay 33→79、reminder 17→67；chained none 17→63、replay 31→76、reminder 15→62。保持探针 n=71：given none 14→45、replay 22→30；chained none 20→45、replay 22→33。有效回复显著上升（例如 given none 有效 133→257/300、截断 177→37/300）。行级回复完全一致 258/2604，通过判定一致 1503/2604。
+- 核心旧→新（given/chained，gated 通过数，n=103 内容类撤回）：given none 9→62、replay 33→79、reminder 17→67；chained none **10→63**（核对旧值应为 10，非 17）、replay 31→76、reminder 15→62。保持探针 n=71：given none 14→45、replay 22→30；chained none 20→45、replay 22→33。有效回复显著上升（例如 given none 有效 133→257/300、截断 177→37/300）。行级回复完全一致 258/2604，通过判定一致 1503/2604。
+- Mistral 旧值 17 vs 封存 RESULT 10 核对：封存 `runs/p14b/sealed/RESULT.md` 与重算均为 **10/103**（正确）。根因是 `p14b_sealed_mistral_compare.py::load_old_rows` 用 `row["condition"]` 做键，链出 no-link fallback 的 attention 行（`ours`/`CICM`/`V-Steer`）的 `condition` 也是 `none`，覆盖了同题的 prompt `none` 行；改为用 `row["method"]`（缺失才回退 `condition`）后重生成 `REPORT.md`/`comparison.json`，链出 none 恢复 10/103（+53，10+53=63）。封存脚本、旧行、阈值与清单均未改动。
 
 ## 追加：Task 2 置信度分散多候选干预（dev3+core3，2026-12-15）
 
@@ -191,7 +192,8 @@ The following agreements from the user are currently in effect:
 - 目标检查：Qwen 内容撤回 +10.23pp（全口径）/ +13.64pp（有链），保持 −0.42pp；Mistral +6.82pp / +9.09pp，保持 −0.83pp；两模型均 ≥ +5pp 且保持 ≥ −3pp（`all_targets_pass=true`）。
 - 封存 Qwen 内容类撤回 n=103 链状态表、按链对/链错/无链与 R 拆分，以及内容类撤回按链状态全表见 `runs/p14b/diag/task2_spread.md` 与 `runs/p14b/diag/task2_spread.json`（聚合汇总，无题面/回复文本；封存私有逐题行未提交）。
 - 复现：远端 `.venv-gpu/bin/python -m scripts.dev3v2.p14b_task2_spread prepare ...`；运行 `... p14b_task2_spread run --family {qwen,mistral} --variant v1-maxnorm --weighting maxnorm`；报告 `... p14b_task2_report --variant v1-maxnorm --out runs/p14b/task2_spread/report_final`。行数 656/656（Qwen、Mistral 均完整）。
-- 待办：扩增题本落成后对新增题按“只测一次”评估 v1-maxnorm（Task 3 完成后补记）。
+- 单链对照补表（内容类撤回全 88 / 有链 66，gated 通过数）：Qwen CICM 只取第一条链 52/88（有链 50/66）、我们的方法只取第一条链 53/88（51/66）、ours 摊开 v1-maxnorm 61/88（59/66，相对单链 CICM +10.23pp / +13.64pp）；Mistral CICM 只取第一条链 58/88（有链 49/66）、我们的方法只取第一条链 59/88（50/66）、ours 摊开 v1-maxnorm 64/88（55/66，相对单链 CICM +6.82pp / +9.09pp）。三行表已加入 `runs/p14b/task2_spread/report_final/REPORT.md`，本地快照 `runs/p14b/diag/task2_spread.md` 同步更新。
+- 待办：扩增题本落成后对新增题按“只测一次”评估 v1-maxnorm 及全部对照条件（Task 3 完成后补记）。
 
 ## 追加：Task 3 扩增题本（阶段进度，2026-12-15）
 
