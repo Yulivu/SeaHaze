@@ -1,0 +1,211 @@
+{
+ "history": {
+  "dev3": {
+   "revoke:T1": {
+    "items": 9,
+    "before_n": 159,
+    "before_old": 0,
+    "after_n": 120,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revoke:T2": {
+    "items": 10,
+    "before_n": 223,
+    "before_old": 0,
+    "after_n": 178,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revoke:T3": {
+    "items": 10,
+    "before_n": 204,
+    "before_old": 204,
+    "after_n": 183,
+    "after_old": 0,
+    "before_all_old": 10,
+    "after_new": 0
+   },
+   "revoke:T4": {
+    "items": 19,
+    "before_n": 527,
+    "before_old": 527,
+    "after_n": 397,
+    "after_old": 14,
+    "before_all_old": 19,
+    "after_new": 0
+   },
+   "revoke:T5": {
+    "items": 8,
+    "before_n": 139,
+    "before_old": 0,
+    "after_n": 110,
+    "after_old": 1,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revoke:T6": {
+    "items": 14,
+    "before_n": 227,
+    "before_old": 227,
+    "after_n": 187,
+    "after_old": 0,
+    "before_all_old": 14,
+    "after_new": 0
+   },
+   "revoke:T8": {
+    "items": 12,
+    "before_n": 328,
+    "before_old": 0,
+    "after_n": 207,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revise:T1": {
+    "items": 18,
+    "before_n": 406,
+    "before_old": 0,
+    "after_n": 301,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revise:T2": {
+    "items": 18,
+    "before_n": 375,
+    "before_old": 0,
+    "after_n": 285,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revise:T3": {
+    "items": 18,
+    "before_n": 309,
+    "before_old": 309,
+    "after_n": 267,
+    "after_old": 0,
+    "before_all_old": 18,
+    "after_new": 267
+   },
+   "revise:T5": {
+    "items": 19,
+    "before_n": 363,
+    "before_old": 0,
+    "after_n": 233,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revise:T8": {
+    "items": 18,
+    "before_n": 459,
+    "before_old": 0,
+    "after_n": 300,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   }
+  },
+  "core3": {
+   "revoke:T1": {
+    "items": 33,
+    "before_n": 734,
+    "before_old": 0,
+    "after_n": 609,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revoke:T2": {
+    "items": 19,
+    "before_n": 448,
+    "before_old": 0,
+    "after_n": 393,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revoke:T3": {
+    "items": 30,
+    "before_n": 662,
+    "before_old": 662,
+    "after_n": 482,
+    "after_old": 0,
+    "before_all_old": 30,
+    "after_new": 0
+   },
+   "revoke:T4": {
+    "items": 31,
+    "before_n": 720,
+    "before_old": 720,
+    "after_n": 476,
+    "after_old": 28,
+    "before_all_old": 31,
+    "after_new": 0
+   },
+   "revoke:T6": {
+    "items": 33,
+    "before_n": 793,
+    "before_old": 793,
+    "after_n": 523,
+    "after_old": 12,
+    "before_all_old": 33,
+    "after_new": 0
+   },
+   "revoke:T8": {
+    "items": 34,
+    "before_n": 824,
+    "before_old": 0,
+    "after_n": 680,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revise:T1": {
+    "items": 31,
+    "before_n": 636,
+    "before_old": 0,
+    "after_n": 446,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revise:T2": {
+    "items": 45,
+    "before_n": 906,
+    "before_old": 0,
+    "after_n": 751,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   },
+   "revise:T3": {
+    "items": 49,
+    "before_n": 1251,
+    "before_old": 1251,
+    "after_n": 1000,
+    "after_old": 0,
+    "before_all_old": 49,
+    "after_new": 1000
+   },
+   "revise:T8": {
+    "items": 55,
+    "before_n": 1183,
+    "before_old": 0,
+    "after_n": 920,
+    "after_old": 0,
+    "before_all_old": 0,
+    "after_new": 0
+   }
+  }
+ },
+ "missing": [],
+ "counts": {
+  "dev3": 173,
+  "core3": 360
+ }
+}
