@@ -164,3 +164,9 @@ The following agreements from the user are currently in effect:
   - 在线链出位置：Qwen none 27、replay 52、reminder 56、CICM 79、V-Steer 72、ours 76、最强提示(combined) 64；Mistral none 10、replay 31、reminder 15、CICM 76、V-Steer 76、ours 76、最强提示(replay) 31；Gemma none 51、replay 69、reminder 55、最强提示(combined) 78、CICM 73、ours 74；gpt-oss none 24、replay 40、reminder 35、最强提示(combined) 55。
 - 无效/截断照实计入（如 Mistral 给定位置 none 有效 133/300、截断 177；报告逐格列出有效/无效/截断）。报告包含按 R=1/4/8 拆分、保持探针按源操作拆分、最强提示表，以及按 `base_id` 源对话聚类重抽样 2,000 次的 95% CI。
 - 运行结束后已移除 `runs/p14b/pause_idle`，空闲保护进程 PID `473466` 继续运行；两张 GPU 当前空闲（利用率 0%，显存已释放）。
+
+## 追加：封存 Mistral 提示行修复（Task 1，2026-12-15）
+
+- 根因：封存旧脚本通过 vLLM `VLLMTextProvider`（`chat_template_kwargs=None`）先 `apply_chat_template(tokenize=False)` 再重分词，Mistral 模板往返产生 token 不一致；改为 `reset_mistral_tokenization.prepare_messages` 的原生 token ids + `vllm.TokensPrompt`。未改旧封存脚本/旧行文件/阈值/采样；新脚本独立写入 `runs/p14b/sealed_mistral_fix/shard{0,1}/`（私有行不提交）。
+- 重跑范围：主表 1800 行 + 保持探针 804 行 = 2604 行，两个 shard 各 1302 行，无错误。聚合对比报告 `runs/p14b/sealed_mistral_fix/REPORT.md`（不含回复或题面文本）。
+- 核心旧→新（given/chained，gated 通过数，n=103 内容类撤回）：given none 9→62、replay 33→79、reminder 17→67；chained none 17→63、replay 31→76、reminder 15→62。保持探针 n=71：given none 14→45、replay 22→30；chained none 20→45、replay 22→33。有效回复显著上升（例如 given none 有效 133→257/300、截断 177→37/300）。行级回复完全一致 258/2604，通过判定一致 1503/2604。
