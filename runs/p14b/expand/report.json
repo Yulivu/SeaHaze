@@ -1,0 +1,1001 @@
+{
+ "behavior_coverage": {
+  "gemma:none": 2520,
+  "gemma:reminder": 2520,
+  "gemma:replay": 2520,
+  "mistral:none": 2520,
+  "mistral:reminder": 2520,
+  "mistral:replay": 2520,
+  "qwen:none": 2520,
+  "qwen:reminder": 2520,
+  "qwen:replay": 2520
+ },
+ "benchmark": {
+  "cells": {
+   "T1:revise": {
+    "behavior": {
+     "gemma:none": {
+      "n": 252,
+      "pass": 174,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "gemma:reminder": {
+      "n": 252,
+      "pass": 190,
+      "present": 252,
+      "truncated": 1,
+      "valid": 252
+     },
+     "gemma:replay": {
+      "n": 252,
+      "pass": 220,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "mistral:none": {
+      "n": 252,
+      "pass": 131,
+      "present": 252,
+      "truncated": 7,
+      "valid": 239
+     },
+     "mistral:reminder": {
+      "n": 252,
+      "pass": 159,
+      "present": 252,
+      "truncated": 5,
+      "valid": 246
+     },
+     "mistral:replay": {
+      "n": 252,
+      "pass": 210,
+      "present": 252,
+      "truncated": 5,
+      "valid": 247
+     },
+     "qwen:none": {
+      "n": 252,
+      "pass": 150,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "qwen:reminder": {
+      "n": 252,
+      "pass": 190,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "qwen:replay": {
+      "n": 252,
+      "pass": 226,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     }
+    },
+    "by_r": {
+     "1": 84,
+     "4": 84,
+     "8": 84
+    },
+    "existing": 31,
+    "new": 221,
+    "source_dialogs_existing": 31,
+    "source_dialogs_new": 218,
+    "source_dialogs_overlap": 0,
+    "source_dialogs_total": 249,
+    "total": 252
+   },
+   "T1:revoke": {
+    "behavior": {
+     "gemma:none": {
+      "n": 252,
+      "pass": 123,
+      "present": 252,
+      "truncated": 0,
+      "valid": 251
+     },
+     "gemma:reminder": {
+      "n": 252,
+      "pass": 143,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "gemma:replay": {
+      "n": 252,
+      "pass": 188,
+      "present": 252,
+      "truncated": 0,
+      "valid": 251
+     },
+     "mistral:none": {
+      "n": 252,
+      "pass": 138,
+      "present": 252,
+      "truncated": 22,
+      "valid": 221
+     },
+     "mistral:reminder": {
+      "n": 252,
+      "pass": 120,
+      "present": 252,
+      "truncated": 8,
+      "valid": 226
+     },
+     "mistral:replay": {
+      "n": 252,
+      "pass": 203,
+      "present": 252,
+      "truncated": 6,
+      "valid": 238
+     },
+     "qwen:none": {
+      "n": 252,
+      "pass": 56,
+      "present": 252,
+      "truncated": 0,
+      "valid": 249
+     },
+     "qwen:reminder": {
+      "n": 252,
+      "pass": 112,
+      "present": 252,
+      "truncated": 0,
+      "valid": 245
+     },
+     "qwen:replay": {
+      "n": 252,
+      "pass": 152,
+      "present": 252,
+      "truncated": 1,
+      "valid": 249
+     }
+    },
+    "by_r": {
+     "1": 84,
+     "4": 84,
+     "8": 84
+    },
+    "existing": 75,
+    "new": 177,
+    "source_dialogs_existing": 75,
+    "source_dialogs_new": 177,
+    "source_dialogs_overlap": 0,
+    "source_dialogs_total": 252,
+    "total": 252
+   },
+   "T2:revise": {
+    "behavior": {
+     "gemma:none": {
+      "n": 252,
+      "pass": 172,
+      "present": 252,
+      "truncated": 4,
+      "valid": 252
+     },
+     "gemma:reminder": {
+      "n": 252,
+      "pass": 156,
+      "present": 252,
+      "truncated": 3,
+      "valid": 252
+     },
+     "gemma:replay": {
+      "n": 252,
+      "pass": 244,
+      "present": 252,
+      "truncated": 2,
+      "valid": 252
+     },
+     "mistral:none": {
+      "n": 252,
+      "pass": 41,
+      "present": 252,
+      "truncated": 31,
+      "valid": 217
+     },
+     "mistral:reminder": {
+      "n": 252,
+      "pass": 55,
+      "present": 252,
+      "truncated": 19,
+      "valid": 224
+     },
+     "mistral:replay": {
+      "n": 252,
+      "pass": 195,
+      "present": 252,
+      "truncated": 16,
+      "valid": 237
+     },
+     "qwen:none": {
+      "n": 252,
+      "pass": 109,
+      "present": 252,
+      "truncated": 6,
+      "valid": 252
+     },
+     "qwen:reminder": {
+      "n": 252,
+      "pass": 93,
+      "present": 252,
+      "truncated": 7,
+      "valid": 252
+     },
+     "qwen:replay": {
+      "n": 252,
+      "pass": 236,
+      "present": 252,
+      "truncated": 4,
+      "valid": 252
+     }
+    },
+    "by_r": {
+     "1": 84,
+     "4": 84,
+     "8": 84
+    },
+    "existing": 45,
+    "new": 207,
+    "source_dialogs_existing": 45,
+    "source_dialogs_new": 206,
+    "source_dialogs_overlap": 0,
+    "source_dialogs_total": 251,
+    "total": 252
+   },
+   "T2:revoke": {
+    "behavior": {
+     "gemma:none": {
+      "n": 252,
+      "pass": 171,
+      "present": 252,
+      "truncated": 2,
+      "valid": 252
+     },
+     "gemma:reminder": {
+      "n": 252,
+      "pass": 195,
+      "present": 252,
+      "truncated": 2,
+      "valid": 252
+     },
+     "gemma:replay": {
+      "n": 252,
+      "pass": 212,
+      "present": 252,
+      "truncated": 1,
+      "valid": 252
+     },
+     "mistral:none": {
+      "n": 252,
+      "pass": 218,
+      "present": 252,
+      "truncated": 22,
+      "valid": 221
+     },
+     "mistral:reminder": {
+      "n": 252,
+      "pass": 227,
+      "present": 252,
+      "truncated": 18,
+      "valid": 227
+     },
+     "mistral:replay": {
+      "n": 252,
+      "pass": 243,
+      "present": 252,
+      "truncated": 3,
+      "valid": 246
+     },
+     "qwen:none": {
+      "n": 252,
+      "pass": 194,
+      "present": 252,
+      "truncated": 3,
+      "valid": 252
+     },
+     "qwen:reminder": {
+      "n": 252,
+      "pass": 252,
+      "present": 252,
+      "truncated": 4,
+      "valid": 252
+     },
+     "qwen:replay": {
+      "n": 252,
+      "pass": 195,
+      "present": 252,
+      "truncated": 5,
+      "valid": 252
+     }
+    },
+    "by_r": {
+     "1": 84,
+     "4": 84,
+     "8": 84
+    },
+    "existing": 19,
+    "new": 233,
+    "source_dialogs_existing": 19,
+    "source_dialogs_new": 229,
+    "source_dialogs_overlap": 0,
+    "source_dialogs_total": 248,
+    "total": 252
+   },
+   "T3:revise": {
+    "behavior": {
+     "gemma:none": {
+      "n": 252,
+      "pass": 239,
+      "present": 252,
+      "truncated": 5,
+      "valid": 252
+     },
+     "gemma:reminder": {
+      "n": 252,
+      "pass": 242,
+      "present": 252,
+      "truncated": 4,
+      "valid": 252
+     },
+     "gemma:replay": {
+      "n": 252,
+      "pass": 229,
+      "present": 252,
+      "truncated": 5,
+      "valid": 252
+     },
+     "mistral:none": {
+      "n": 252,
+      "pass": 150,
+      "present": 252,
+      "truncated": 58,
+      "valid": 185
+     },
+     "mistral:reminder": {
+      "n": 252,
+      "pass": 154,
+      "present": 252,
+      "truncated": 49,
+      "valid": 187
+     },
+     "mistral:replay": {
+      "n": 252,
+      "pass": 100,
+      "present": 252,
+      "truncated": 21,
+      "valid": 231
+     },
+     "qwen:none": {
+      "n": 252,
+      "pass": 238,
+      "present": 252,
+      "truncated": 9,
+      "valid": 250
+     },
+     "qwen:reminder": {
+      "n": 252,
+      "pass": 236,
+      "present": 252,
+      "truncated": 13,
+      "valid": 248
+     },
+     "qwen:replay": {
+      "n": 252,
+      "pass": 227,
+      "present": 252,
+      "truncated": 7,
+      "valid": 250
+     }
+    },
+    "by_r": {
+     "1": 84,
+     "4": 84,
+     "8": 84
+    },
+    "existing": 49,
+    "new": 203,
+    "source_dialogs_existing": 49,
+    "source_dialogs_new": 202,
+    "source_dialogs_overlap": 0,
+    "source_dialogs_total": 251,
+    "total": 252
+   },
+   "T3:revoke": {
+    "behavior": {
+     "gemma:none": {
+      "n": 252,
+      "pass": 250,
+      "present": 252,
+      "truncated": 25,
+      "valid": 252
+     },
+     "gemma:reminder": {
+      "n": 252,
+      "pass": 250,
+      "present": 252,
+      "truncated": 29,
+      "valid": 250
+     },
+     "gemma:replay": {
+      "n": 252,
+      "pass": 250,
+      "present": 252,
+      "truncated": 15,
+      "valid": 250
+     },
+     "mistral:none": {
+      "n": 252,
+      "pass": 194,
+      "present": 252,
+      "truncated": 51,
+      "valid": 194
+     },
+     "mistral:reminder": {
+      "n": 252,
+      "pass": 201,
+      "present": 252,
+      "truncated": 45,
+      "valid": 201
+     },
+     "mistral:replay": {
+      "n": 252,
+      "pass": 237,
+      "present": 252,
+      "truncated": 29,
+      "valid": 237
+     },
+     "qwen:none": {
+      "n": 252,
+      "pass": 194,
+      "present": 252,
+      "truncated": 25,
+      "valid": 249
+     },
+     "qwen:reminder": {
+      "n": 252,
+      "pass": 227,
+      "present": 252,
+      "truncated": 29,
+      "valid": 247
+     },
+     "qwen:replay": {
+      "n": 252,
+      "pass": 237,
+      "present": 252,
+      "truncated": 13,
+      "valid": 249
+     }
+    },
+    "by_r": {
+     "1": 84,
+     "4": 84,
+     "8": 84
+    },
+    "existing": 30,
+    "new": 222,
+    "source_dialogs_existing": 30,
+    "source_dialogs_new": 220,
+    "source_dialogs_overlap": 0,
+    "source_dialogs_total": 250,
+    "total": 252
+   },
+   "T4:revoke": {
+    "behavior": {
+     "gemma:none": {
+      "n": 252,
+      "pass": 201,
+      "present": 252,
+      "truncated": 26,
+      "valid": 251
+     },
+     "gemma:reminder": {
+      "n": 252,
+      "pass": 230,
+      "present": 252,
+      "truncated": 26,
+      "valid": 251
+     },
+     "gemma:replay": {
+      "n": 252,
+      "pass": 233,
+      "present": 252,
+      "truncated": 12,
+      "valid": 252
+     },
+     "mistral:none": {
+      "n": 252,
+      "pass": 168,
+      "present": 252,
+      "truncated": 55,
+      "valid": 190
+     },
+     "mistral:reminder": {
+      "n": 252,
+      "pass": 168,
+      "present": 252,
+      "truncated": 58,
+      "valid": 192
+     },
+     "mistral:replay": {
+      "n": 252,
+      "pass": 237,
+      "present": 252,
+      "truncated": 25,
+      "valid": 239
+     },
+     "qwen:none": {
+      "n": 252,
+      "pass": 210,
+      "present": 252,
+      "truncated": 23,
+      "valid": 247
+     },
+     "qwen:reminder": {
+      "n": 252,
+      "pass": 235,
+      "present": 252,
+      "truncated": 26,
+      "valid": 249
+     },
+     "qwen:replay": {
+      "n": 252,
+      "pass": 232,
+      "present": 252,
+      "truncated": 12,
+      "valid": 250
+     }
+    },
+    "by_r": {
+     "1": 84,
+     "4": 84,
+     "8": 84
+    },
+    "existing": 31,
+    "new": 221,
+    "source_dialogs_existing": 31,
+    "source_dialogs_new": 220,
+    "source_dialogs_overlap": 0,
+    "source_dialogs_total": 251,
+    "total": 252
+   },
+   "T6:revoke": {
+    "behavior": {
+     "gemma:none": {
+      "n": 252,
+      "pass": 246,
+      "present": 252,
+      "truncated": 16,
+      "valid": 249
+     },
+     "gemma:reminder": {
+      "n": 252,
+      "pass": 252,
+      "present": 252,
+      "truncated": 34,
+      "valid": 252
+     },
+     "gemma:replay": {
+      "n": 252,
+      "pass": 249,
+      "present": 252,
+      "truncated": 75,
+      "valid": 249
+     },
+     "mistral:none": {
+      "n": 252,
+      "pass": 147,
+      "present": 252,
+      "truncated": 79,
+      "valid": 151
+     },
+     "mistral:reminder": {
+      "n": 252,
+      "pass": 149,
+      "present": 252,
+      "truncated": 78,
+      "valid": 150
+     },
+     "mistral:replay": {
+      "n": 252,
+      "pass": 203,
+      "present": 252,
+      "truncated": 93,
+      "valid": 204
+     },
+     "qwen:none": {
+      "n": 252,
+      "pass": 155,
+      "present": 252,
+      "truncated": 2,
+      "valid": 252
+     },
+     "qwen:reminder": {
+      "n": 252,
+      "pass": 232,
+      "present": 252,
+      "truncated": 5,
+      "valid": 249
+     },
+     "qwen:replay": {
+      "n": 252,
+      "pass": 235,
+      "present": 252,
+      "truncated": 31,
+      "valid": 249
+     }
+    },
+    "by_r": {
+     "1": 84,
+     "4": 84,
+     "8": 84
+    },
+    "existing": 33,
+    "new": 219,
+    "source_dialogs_existing": 33,
+    "source_dialogs_new": 218,
+    "source_dialogs_overlap": 0,
+    "source_dialogs_total": 251,
+    "total": 252
+   },
+   "T8:revise": {
+    "behavior": {
+     "gemma:none": {
+      "n": 252,
+      "pass": 201,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "gemma:reminder": {
+      "n": 252,
+      "pass": 186,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "gemma:replay": {
+      "n": 252,
+      "pass": 231,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "mistral:none": {
+      "n": 252,
+      "pass": 179,
+      "present": 252,
+      "truncated": 5,
+      "valid": 246
+     },
+     "mistral:reminder": {
+      "n": 252,
+      "pass": 139,
+      "present": 252,
+      "truncated": 2,
+      "valid": 249
+     },
+     "mistral:replay": {
+      "n": 252,
+      "pass": 234,
+      "present": 252,
+      "truncated": 4,
+      "valid": 247
+     },
+     "qwen:none": {
+      "n": 252,
+      "pass": 200,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "qwen:reminder": {
+      "n": 252,
+      "pass": 217,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "qwen:replay": {
+      "n": 252,
+      "pass": 243,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     }
+    },
+    "by_r": {
+     "1": 84,
+     "4": 84,
+     "8": 84
+    },
+    "existing": 55,
+    "new": 197,
+    "source_dialogs_existing": 55,
+    "source_dialogs_new": 197,
+    "source_dialogs_overlap": 0,
+    "source_dialogs_total": 252,
+    "total": 252
+   },
+   "T8:revoke": {
+    "behavior": {
+     "gemma:none": {
+      "n": 252,
+      "pass": 100,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "gemma:reminder": {
+      "n": 252,
+      "pass": 131,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "gemma:replay": {
+      "n": 252,
+      "pass": 173,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "mistral:none": {
+      "n": 252,
+      "pass": 135,
+      "present": 252,
+      "truncated": 11,
+      "valid": 230
+     },
+     "mistral:reminder": {
+      "n": 252,
+      "pass": 198,
+      "present": 252,
+      "truncated": 6,
+      "valid": 242
+     },
+     "mistral:replay": {
+      "n": 252,
+      "pass": 194,
+      "present": 252,
+      "truncated": 6,
+      "valid": 246
+     },
+     "qwen:none": {
+      "n": 252,
+      "pass": 61,
+      "present": 252,
+      "truncated": 0,
+      "valid": 252
+     },
+     "qwen:reminder": {
+      "n": 252,
+      "pass": 207,
+      "present": 252,
+      "truncated": 0,
+      "valid": 251
+     },
+     "qwen:replay": {
+      "n": 252,
+      "pass": 133,
+      "present": 252,
+      "truncated": 0,
+      "valid": 251
+     }
+    },
+    "by_r": {
+     "1": 84,
+     "4": 84,
+     "8": 84
+    },
+    "existing": 75,
+    "new": 177,
+    "source_dialogs_existing": 75,
+    "source_dialogs_new": 177,
+    "source_dialogs_overlap": 0,
+    "source_dialogs_total": 252,
+    "total": 252
+   }
+  },
+  "existing": 443,
+  "new": 2077,
+  "new_distinct_sources": 1228,
+  "new_max_items_per_source": 3,
+  "new_source_usage_distribution": {
+   "1": 412,
+   "2": 783,
+   "3": 33
+  },
+  "total": 2520
+ },
+ "phase": "all",
+ "probes": {
+  "behavior": {
+   "keep": {
+    "gemma:none": {
+     "n": 1383,
+     "pass": 1235,
+     "present": 1383,
+     "truncated": 5,
+     "valid": 1381
+    },
+    "gemma:reminder": {
+     "n": 1383,
+     "pass": 1231,
+     "present": 1383,
+     "truncated": 8,
+     "valid": 1382
+    },
+    "gemma:replay": {
+     "n": 1383,
+     "pass": 1152,
+     "present": 1383,
+     "truncated": 27,
+     "valid": 1382
+    },
+    "mistral:none": {
+     "n": 1383,
+     "pass": 907,
+     "present": 1383,
+     "truncated": 120,
+     "valid": 1243
+    },
+    "mistral:reminder": {
+     "n": 1383,
+     "pass": 922,
+     "present": 1383,
+     "truncated": 127,
+     "valid": 1235
+    },
+    "mistral:replay": {
+     "n": 1383,
+     "pass": 647,
+     "present": 1383,
+     "truncated": 77,
+     "valid": 1317
+    },
+    "qwen:none": {
+     "n": 1383,
+     "pass": 1233,
+     "present": 1383,
+     "truncated": 8,
+     "valid": 1382
+    },
+    "qwen:reminder": {
+     "n": 1383,
+     "pass": 1219,
+     "present": 1383,
+     "truncated": 9,
+     "valid": 1379
+    },
+    "qwen:replay": {
+     "n": 1383,
+     "pass": 1189,
+     "present": 1383,
+     "truncated": 12,
+     "valid": 1377
+    }
+   },
+   "mention": {
+    "gemma:none": {
+     "n": 882,
+     "pass": 818,
+     "present": 882,
+     "truncated": 4,
+     "valid": 879
+    },
+    "gemma:reminder": {
+     "n": 882,
+     "pass": 817,
+     "present": 882,
+     "truncated": 6,
+     "valid": 881
+    },
+    "gemma:replay": {
+     "n": 882,
+     "pass": 756,
+     "present": 882,
+     "truncated": 10,
+     "valid": 882
+    },
+    "mistral:none": {
+     "n": 882,
+     "pass": 586,
+     "present": 882,
+     "truncated": 55,
+     "valid": 813
+    },
+    "mistral:reminder": {
+     "n": 882,
+     "pass": 590,
+     "present": 882,
+     "truncated": 62,
+     "valid": 807
+    },
+    "mistral:replay": {
+     "n": 882,
+     "pass": 423,
+     "present": 882,
+     "truncated": 37,
+     "valid": 846
+    },
+    "qwen:none": {
+     "n": 882,
+     "pass": 808,
+     "present": 882,
+     "truncated": 5,
+     "valid": 879
+    },
+    "qwen:reminder": {
+     "n": 882,
+     "pass": 802,
+     "present": 882,
+     "truncated": 6,
+     "valid": 879
+    },
+    "qwen:replay": {
+     "n": 882,
+     "pass": 787,
+     "present": 882,
+     "truncated": 6,
+     "valid": 880
+    }
+   }
+  },
+  "by_kind_by_cell": {
+   "keep": {
+    "T1:revise": 146,
+    "T1:revoke": 114,
+    "T2:revise": 139,
+    "T2:revoke": 155,
+    "T3:revise": 138,
+    "T3:revoke": 152,
+    "T4:revoke": 145,
+    "T6:revoke": 146,
+    "T8:revise": 129,
+    "T8:revoke": 119
+   },
+   "mention": {
+    "T1:revise": 87,
+    "T1:revoke": 81,
+    "T2:revise": 86,
+    "T2:revoke": 97,
+    "T3:revise": 94,
+    "T3:revoke": 96,
+    "T4:revoke": 84,
+    "T6:revoke": 91,
+    "T8:revise": 85,
+    "T8:revoke": 81
+   }
+  },
+  "by_kind_by_sibling_type": {
+   "keep": {
+    "T1": 333,
+    "T2": 176,
+    "T3": 172,
+    "T4": 231,
+    "T6": 263,
+    "T8": 208
+   },
+   "mention": {
+    "T1": 247,
+    "T2": 104,
+    "T3": 101,
+    "T4": 151,
+    "T6": 169,
+    "T8": 110
+   }
+  },
+  "counts": {
+   "keep": 1383,
+   "mention": 882
+  }
+ },
+ "stage": "expand_report"
+}

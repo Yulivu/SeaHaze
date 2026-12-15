@@ -201,4 +201,8 @@ The following agreements from the user are currently in effect:
 - 其他阶段（T2/T3 revoke+revise，T4/T6 revoke）：计划 1834 题，结算接受 1826；curated 新增 1305 题，来源对话 1222 个；现有 207 + 新增 1305 = 每格 **252**（R1/R4/R8 各 84）。逐格：T2 revoke 252（19+233）、T2 revise 252（45+207）、T3 revoke 252（30+222）、T3 revise 252（49+203）、T4 revoke 252（31+221）、T6 revoke 252（33+219）；未触碰 T4/T6 revise。
 - 汇总合并（`release_private.json`）：现有 443 + 新增 2077 = **2520 题**，10 个已有 type×operation 格全部 ≥250（均 252）；新增去重来源对话 1228 个，单来源最多 3 题（分布 1 题 412 来源、2 题 783、3 题 33）。新增来源排除了封存 300、dev3/demo/core3/content-extra、item7 long8k 及 `pippa|000479`。
 - 探针：内容新历史 keep 508 / mention 334；全部新历史 keep 1383 / mention 882（按 sibling 类型与来源格汇总见最终报告）。
-- 行为（Task 1 原生 token 路径；Qwen/Gemma/Mistral × none/replay/reminder）：内容阶段与两阶段行为正在 GPU0/GPU1 并行运行；探针行为随后运行；完成后补最终聚合表。
+- 行为（Task 1 原生 token 路径；Qwen/Gemma/Mistral × none/replay/reminder）：**全部完成**。行为行 `runs/p14b/expand/behavior/{qwen,gemma,mistral}/rows_{none,replay,reminder}.json` 每模型每条件 2520 行（合计 22,680 行，无重复冲突）；探针行为合并 `runs/p14b/expand/behavior_probes/` 每模型每条件 2265 行（keep 1383 + mention 882）。
+- 最终聚合报告：`runs/p14b/expand/REPORT.md`、`runs/p14b/expand/report.json`（仅聚合计数，无题面/回复文本；私有逐题行只在远端，不提交）。复现命令：`.venv-gpu/bin/python -m scripts.dev3v2.p14b_expand_report --out runs/p14b/expand`。
+- 行为合计（present/pass/valid/truncated）：qwen none 2520/1567/2507/68、replay 2520/2116/2506/73、reminder 2520/2001/2497/84；gemma none 2520/1877/2515/78、replay 2520/2229/2514/110、reminder 2520/1975/2517/99；mistral none 2520/1501/2094/341、replay 2520/2056/2372/208、reminder 2520/1570/2144/288。
+- 探针行为（pass/总）：keep n=1383 qwen none 1233、replay 1189、reminder 1219；gemma 1235/1152/1231；mistral 907/647/922。mention n=882 qwen 808/787/802；gemma 818/756/817；mistral 586/423/590。
+- 在线链前向（冻结阈值 `{0:0.147638,1:0.245085}`）：GPU1 顺序运行 shard1、shard0；完成后合并并核对 2077 题链路统计，然后启动 Qwen/Mistral 7 条件一次性评估（prompt 3 条件 + attention 4 条件）。
