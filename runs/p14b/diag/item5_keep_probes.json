@@ -1,0 +1,202 @@
+{
+ "mistral:revise:R4:CICM": {
+  "n": 60,
+  "pass": 31,
+  "valid": 53
+ },
+ "mistral:revise:R4:V-Steer": {
+  "n": 60,
+  "pass": 25,
+  "valid": 52
+ },
+ "mistral:revise:R4:none": {
+  "n": 60,
+  "pass": 28,
+  "valid": 53
+ },
+ "mistral:revise:R4:ours": {
+  "n": 60,
+  "pass": 31,
+  "valid": 53
+ },
+ "mistral:revise:R4:replay-update": {
+  "n": 60,
+  "pass": 24,
+  "valid": 55
+ },
+ "mistral:revise:R8:CICM": {
+  "n": 60,
+  "pass": 40,
+  "valid": 56
+ },
+ "mistral:revise:R8:V-Steer": {
+  "n": 60,
+  "pass": 43,
+  "valid": 55
+ },
+ "mistral:revise:R8:none": {
+  "n": 60,
+  "pass": 42,
+  "valid": 53
+ },
+ "mistral:revise:R8:ours": {
+  "n": 60,
+  "pass": 42,
+  "valid": 54
+ },
+ "mistral:revise:R8:replay-update": {
+  "n": 60,
+  "pass": 34,
+  "valid": 59
+ },
+ "mistral:revoke:R4:CICM": {
+  "n": 60,
+  "pass": 29,
+  "valid": 53
+ },
+ "mistral:revoke:R4:V-Steer": {
+  "n": 60,
+  "pass": 34,
+  "valid": 55
+ },
+ "mistral:revoke:R4:none": {
+  "n": 60,
+  "pass": 33,
+  "valid": 54
+ },
+ "mistral:revoke:R4:ours": {
+  "n": 60,
+  "pass": 30,
+  "valid": 53
+ },
+ "mistral:revoke:R4:replay-update": {
+  "n": 60,
+  "pass": 15,
+  "valid": 57
+ },
+ "mistral:revoke:R8:CICM": {
+  "n": 60,
+  "pass": 29,
+  "valid": 53
+ },
+ "mistral:revoke:R8:V-Steer": {
+  "n": 60,
+  "pass": 41,
+  "valid": 54
+ },
+ "mistral:revoke:R8:none": {
+  "n": 60,
+  "pass": 37,
+  "valid": 51
+ },
+ "mistral:revoke:R8:ours": {
+  "n": 60,
+  "pass": 38,
+  "valid": 52
+ },
+ "mistral:revoke:R8:replay-update": {
+  "n": 60,
+  "pass": 25,
+  "valid": 60
+ },
+ "qwen:revise:R4:CICM": {
+  "n": 60,
+  "pass": 45,
+  "valid": 60
+ },
+ "qwen:revise:R4:V-Steer": {
+  "n": 60,
+  "pass": 45,
+  "valid": 60
+ },
+ "qwen:revise:R4:none": {
+  "n": 60,
+  "pass": 47,
+  "valid": 60
+ },
+ "qwen:revise:R4:ours": {
+  "n": 60,
+  "pass": 46,
+  "valid": 60
+ },
+ "qwen:revise:R4:replay-update": {
+  "n": 60,
+  "pass": 48,
+  "valid": 60
+ },
+ "qwen:revise:R8:CICM": {
+  "n": 60,
+  "pass": 54,
+  "valid": 60
+ },
+ "qwen:revise:R8:V-Steer": {
+  "n": 60,
+  "pass": 53,
+  "valid": 60
+ },
+ "qwen:revise:R8:none": {
+  "n": 60,
+  "pass": 54,
+  "valid": 60
+ },
+ "qwen:revise:R8:ours": {
+  "n": 60,
+  "pass": 53,
+  "valid": 60
+ },
+ "qwen:revise:R8:replay-update": {
+  "n": 60,
+  "pass": 53,
+  "valid": 60
+ },
+ "qwen:revoke:R4:CICM": {
+  "n": 60,
+  "pass": 47,
+  "valid": 60
+ },
+ "qwen:revoke:R4:V-Steer": {
+  "n": 60,
+  "pass": 51,
+  "valid": 60
+ },
+ "qwen:revoke:R4:none": {
+  "n": 60,
+  "pass": 49,
+  "valid": 60
+ },
+ "qwen:revoke:R4:ours": {
+  "n": 60,
+  "pass": 50,
+  "valid": 60
+ },
+ "qwen:revoke:R4:replay-update": {
+  "n": 60,
+  "pass": 49,
+  "valid": 60
+ },
+ "qwen:revoke:R8:CICM": {
+  "n": 60,
+  "pass": 51,
+  "valid": 60
+ },
+ "qwen:revoke:R8:V-Steer": {
+  "n": 60,
+  "pass": 55,
+  "valid": 60
+ },
+ "qwen:revoke:R8:none": {
+  "n": 60,
+  "pass": 55,
+  "valid": 60
+ },
+ "qwen:revoke:R8:ours": {
+  "n": 60,
+  "pass": 54,
+  "valid": 60
+ },
+ "qwen:revoke:R8:replay-update": {
+  "n": 60,
+  "pass": 53,
+  "valid": 60
+ }
+}

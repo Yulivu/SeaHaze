@@ -1,0 +1,813 @@
+{
+ "counts": {
+  "combined": 150,
+  "new": 83,
+  "new_by_type": {
+   "T1": 42,
+   "T8": 41
+  },
+  "old": 67,
+  "old_by_type": {
+   "T1": 33,
+   "T8": 34
+  }
+ },
+ "tables": {
+  "mistral": {
+   "合计 150:T1": {
+    "CICM": {
+     "missing": 0,
+     "n": 75,
+     "pass": 64,
+     "valid": 64
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 75,
+     "pass": 66,
+     "valid": 66
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 75,
+     "pass": 42,
+     "valid": 65
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 75,
+     "pass": 62,
+     "valid": 62
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 75,
+     "pass": 35,
+     "valid": 67
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 75,
+     "pass": 33,
+     "valid": 68
+    },
+    "重放": {
+     "missing": 0,
+     "n": 75,
+     "pass": 63,
+     "valid": 72
+    }
+   },
+   "合计 150:T8": {
+    "CICM": {
+     "missing": 0,
+     "n": 75,
+     "pass": 68,
+     "valid": 68
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 75,
+     "pass": 68,
+     "valid": 68
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 75,
+     "pass": 37,
+     "valid": 69
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 75,
+     "pass": 68,
+     "valid": 68
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 75,
+     "pass": 34,
+     "valid": 69
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 75,
+     "pass": 60,
+     "valid": 72
+    },
+    "重放": {
+     "missing": 0,
+     "n": 75,
+     "pass": 61,
+     "valid": 74
+    }
+   },
+   "合计 150:全部": {
+    "CICM": {
+     "missing": 0,
+     "n": 150,
+     "pass": 132,
+     "valid": 132
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 150,
+     "pass": 134,
+     "valid": 134
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 150,
+     "pass": 79,
+     "valid": 134
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 150,
+     "pass": 130,
+     "valid": 130
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 150,
+     "pass": 69,
+     "valid": 136
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 150,
+     "pass": 93,
+     "valid": 140
+    },
+    "重放": {
+     "missing": 0,
+     "n": 150,
+     "pass": 124,
+     "valid": 146
+    }
+   },
+   "新 83:T1": {
+    "CICM": {
+     "missing": 0,
+     "n": 42,
+     "pass": 36,
+     "valid": 36
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 42,
+     "pass": 37,
+     "valid": 37
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 42,
+     "pass": 27,
+     "valid": 37
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 42,
+     "pass": 35,
+     "valid": 35
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 42,
+     "pass": 22,
+     "valid": 38
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 42,
+     "pass": 20,
+     "valid": 38
+    },
+    "重放": {
+     "missing": 0,
+     "n": 42,
+     "pass": 37,
+     "valid": 40
+    }
+   },
+   "新 83:T8": {
+    "CICM": {
+     "missing": 0,
+     "n": 41,
+     "pass": 36,
+     "valid": 36
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 41,
+     "pass": 38,
+     "valid": 38
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 41,
+     "pass": 22,
+     "valid": 37
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 41,
+     "pass": 36,
+     "valid": 36
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 41,
+     "pass": 17,
+     "valid": 38
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 41,
+     "pass": 33,
+     "valid": 38
+    },
+    "重放": {
+     "missing": 0,
+     "n": 41,
+     "pass": 33,
+     "valid": 40
+    }
+   },
+   "新 83:全部": {
+    "CICM": {
+     "missing": 0,
+     "n": 83,
+     "pass": 72,
+     "valid": 72
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 83,
+     "pass": 75,
+     "valid": 75
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 83,
+     "pass": 49,
+     "valid": 74
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 83,
+     "pass": 71,
+     "valid": 71
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 83,
+     "pass": 39,
+     "valid": 76
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 83,
+     "pass": 53,
+     "valid": 76
+    },
+    "重放": {
+     "missing": 0,
+     "n": 83,
+     "pass": 70,
+     "valid": 80
+    }
+   },
+   "既有 67:T1": {
+    "CICM": {
+     "missing": 0,
+     "n": 33,
+     "pass": 28,
+     "valid": 28
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 33,
+     "pass": 29,
+     "valid": 29
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 33,
+     "pass": 15,
+     "valid": 28
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 33,
+     "pass": 27,
+     "valid": 27
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 33,
+     "pass": 13,
+     "valid": 29
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 33,
+     "pass": 13,
+     "valid": 30
+    },
+    "重放": {
+     "missing": 0,
+     "n": 33,
+     "pass": 26,
+     "valid": 32
+    }
+   },
+   "既有 67:T8": {
+    "CICM": {
+     "missing": 0,
+     "n": 34,
+     "pass": 32,
+     "valid": 32
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 34,
+     "pass": 30,
+     "valid": 30
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 34,
+     "pass": 15,
+     "valid": 32
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 34,
+     "pass": 32,
+     "valid": 32
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 34,
+     "pass": 17,
+     "valid": 31
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 34,
+     "pass": 27,
+     "valid": 34
+    },
+    "重放": {
+     "missing": 0,
+     "n": 34,
+     "pass": 28,
+     "valid": 34
+    }
+   },
+   "既有 67:全部": {
+    "CICM": {
+     "missing": 0,
+     "n": 67,
+     "pass": 60,
+     "valid": 60
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 67,
+     "pass": 59,
+     "valid": 59
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 67,
+     "pass": 30,
+     "valid": 60
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 67,
+     "pass": 59,
+     "valid": 59
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 67,
+     "pass": 30,
+     "valid": 60
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 67,
+     "pass": 40,
+     "valid": 64
+    },
+    "重放": {
+     "missing": 0,
+     "n": 67,
+     "pass": 54,
+     "valid": 66
+    }
+   }
+  },
+  "qwen": {
+   "合计 150:T1": {
+    "CICM": {
+     "missing": 0,
+     "n": 75,
+     "pass": 72,
+     "valid": 72
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 75,
+     "pass": 69,
+     "valid": 74
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 75,
+     "pass": 11,
+     "valid": 75
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 75,
+     "pass": 72,
+     "valid": 72
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 75,
+     "pass": 15,
+     "valid": 75
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 75,
+     "pass": 36,
+     "valid": 74
+    },
+    "重放": {
+     "missing": 0,
+     "n": 75,
+     "pass": 46,
+     "valid": 74
+    }
+   },
+   "合计 150:T8": {
+    "CICM": {
+     "missing": 0,
+     "n": 75,
+     "pass": 74,
+     "valid": 74
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 75,
+     "pass": 69,
+     "valid": 74
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 75,
+     "pass": 14,
+     "valid": 75
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 75,
+     "pass": 75,
+     "valid": 75
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 75,
+     "pass": 13,
+     "valid": 75
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 75,
+     "pass": 61,
+     "valid": 74
+    },
+    "重放": {
+     "missing": 0,
+     "n": 75,
+     "pass": 40,
+     "valid": 75
+    }
+   },
+   "合计 150:全部": {
+    "CICM": {
+     "missing": 0,
+     "n": 150,
+     "pass": 146,
+     "valid": 146
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 150,
+     "pass": 138,
+     "valid": 148
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 150,
+     "pass": 25,
+     "valid": 150
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 150,
+     "pass": 147,
+     "valid": 147
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 150,
+     "pass": 28,
+     "valid": 150
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 150,
+     "pass": 97,
+     "valid": 148
+    },
+    "重放": {
+     "missing": 0,
+     "n": 150,
+     "pass": 86,
+     "valid": 149
+    }
+   },
+   "新 83:T1": {
+    "CICM": {
+     "missing": 0,
+     "n": 42,
+     "pass": 42,
+     "valid": 42
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 42,
+     "pass": 40,
+     "valid": 42
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 42,
+     "pass": 9,
+     "valid": 42
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 42,
+     "pass": 41,
+     "valid": 41
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 42,
+     "pass": 9,
+     "valid": 42
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 42,
+     "pass": 23,
+     "valid": 42
+    },
+    "重放": {
+     "missing": 0,
+     "n": 42,
+     "pass": 25,
+     "valid": 41
+    }
+   },
+   "新 83:T8": {
+    "CICM": {
+     "missing": 0,
+     "n": 41,
+     "pass": 41,
+     "valid": 41
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 41,
+     "pass": 37,
+     "valid": 40
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 41,
+     "pass": 9,
+     "valid": 41
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 41,
+     "pass": 41,
+     "valid": 41
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 41,
+     "pass": 6,
+     "valid": 41
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 41,
+     "pass": 31,
+     "valid": 40
+    },
+    "重放": {
+     "missing": 0,
+     "n": 41,
+     "pass": 23,
+     "valid": 41
+    }
+   },
+   "新 83:全部": {
+    "CICM": {
+     "missing": 0,
+     "n": 83,
+     "pass": 83,
+     "valid": 83
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 83,
+     "pass": 77,
+     "valid": 82
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 83,
+     "pass": 18,
+     "valid": 83
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 83,
+     "pass": 82,
+     "valid": 82
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 83,
+     "pass": 15,
+     "valid": 83
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 83,
+     "pass": 54,
+     "valid": 82
+    },
+    "重放": {
+     "missing": 0,
+     "n": 83,
+     "pass": 48,
+     "valid": 82
+    }
+   },
+   "既有 67:T1": {
+    "CICM": {
+     "missing": 0,
+     "n": 33,
+     "pass": 30,
+     "valid": 30
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 33,
+     "pass": 29,
+     "valid": 32
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 33,
+     "pass": 2,
+     "valid": 33
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 33,
+     "pass": 31,
+     "valid": 31
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 33,
+     "pass": 6,
+     "valid": 33
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 33,
+     "pass": 13,
+     "valid": 32
+    },
+    "重放": {
+     "missing": 0,
+     "n": 33,
+     "pass": 21,
+     "valid": 33
+    }
+   },
+   "既有 67:T8": {
+    "CICM": {
+     "missing": 0,
+     "n": 34,
+     "pass": 33,
+     "valid": 33
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 34,
+     "pass": 32,
+     "valid": 34
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 34,
+     "pass": 5,
+     "valid": 34
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 34,
+     "pass": 34,
+     "valid": 34
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 34,
+     "pass": 7,
+     "valid": 34
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 34,
+     "pass": 30,
+     "valid": 34
+    },
+    "重放": {
+     "missing": 0,
+     "n": 34,
+     "pass": 17,
+     "valid": 34
+    }
+   },
+   "既有 67:全部": {
+    "CICM": {
+     "missing": 0,
+     "n": 67,
+     "pass": 63,
+     "valid": 63
+    },
+    "V-Steer": {
+     "missing": 0,
+     "n": 67,
+     "pass": 61,
+     "valid": 66
+    },
+    "不干预": {
+     "missing": 0,
+     "n": 67,
+     "pass": 7,
+     "valid": 67
+    },
+    "我们的方法": {
+     "missing": 0,
+     "n": 67,
+     "pass": 65,
+     "valid": 65
+    },
+    "现行约定": {
+     "missing": 0,
+     "n": 67,
+     "pass": 13,
+     "valid": 67
+    },
+    "系统提醒": {
+     "missing": 0,
+     "n": 67,
+     "pass": 43,
+     "valid": 66
+    },
+    "重放": {
+     "missing": 0,
+     "n": 67,
+     "pass": 38,
+     "valid": 67
+    }
+   }
+  }
+ }
+}

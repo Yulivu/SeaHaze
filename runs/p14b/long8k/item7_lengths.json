@@ -1,0 +1,56 @@
+{
+ "combined_long_bins": {
+  "revise:8-16K": 56,
+  "revise:>=16K": 4,
+  "revoke:8-16K": 49,
+  "revoke:>=16K": 11
+ },
+ "core3_bins": {
+  "revise:4-8K": 66,
+  "revise:8-16K": 31,
+  "revise:<4K": 82,
+  "revise:>=16K": 1,
+  "revoke:4-8K": 77,
+  "revoke:8-16K": 23,
+  "revoke:<4K": 76,
+  "revoke:>=16K": 4
+ },
+ "core3_long": {
+  "revise": 32,
+  "revoke": 27
+ },
+ "core3_long_lengths": {
+  "min": null
+ },
+ "needed": {
+  "revise": 28,
+  "revoke": 33
+ },
+ "selected": {
+  "revise": 28,
+  "revoke": 33
+ },
+ "selected_items": 61,
+ "selected_revise_lengths": {
+  "max": 31746,
+  "min": 8124,
+  "n": 28
+ },
+ "selected_revoke_lengths": {
+  "max": 24141,
+  "min": 8078,
+  "n": 33
+ },
+ "stage": "item7_eval",
+ "supplement_accepted_long": {
+  "revise": 32,
+  "revoke": 43
+ },
+ "supplement_selected_bins": {
+  "revise:8-16K": 25,
+  "revise:>=16K": 3,
+  "revoke:8-16K": 26,
+  "revoke:>=16K": 7
+ },
+ "threshold_tokens": 8000
+}
