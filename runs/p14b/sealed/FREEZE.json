@@ -1,0 +1,154 @@
+{
+ "code_commit": "9c350bbae83150aa32d206f9a42ff0275626da65",
+ "created_utc": "2026-12-15T07:57:36+00:00",
+ "frozen_scripts_sha256": {
+  "scripts/dev3v2/p14b_core3.py": "61e46afdd436727c105cfa3bfe060a534ce9764b498f03265b673199c072d3d3",
+  "scripts/dev3v2/p14b_core3_swap.py": "33bbe4296f66e668ce5a8a31c66684298f5f73fa7a50cce656603c6b46769c25",
+  "scripts/dev3v2/p14b_gemma_content.py": "181fa333a1e7d53b5daf928d9a315d14552a98558e1fcd904b5f2d1f20f1414a",
+  "scripts/dev3v2/p14b_item8_behavior.py": "a57c3d34cbe4b5859f17437e51fea0c6714b1337c8efb6a1380d7d985a4dc9f5",
+  "scripts/dev3v2/p14b_item8_chain.py": "855e74e983e1dc79f3f045e13d3c4ebf15ac9e8eeecd317eed3e81e411b9f2ff",
+  "scripts/dev3v2/p14b_probe_items.py": "2b77c988d9d0800bfef6fe09232e3e42a61812e68be59781a6eb42c895f7d97e",
+  "scripts/dev3v2/p14b_prompt_rescue.py": "890476dc80e5cd4e47c61f1d28b15cf6371c51cce5fae2f25cced370cab3775e",
+  "scripts/dev3v2/p14b_rehearsal.py": "bc7c6ab9703dde5ee726cb214895bd4ddf4892374a79864e56b6867e692b42ea",
+  "scripts/dev3v2/p14b_sealed_chain.py": "29ab07e03a156d1c918ca6d1222de7710e402a9b981636b8c43df37c99a0e28d",
+  "scripts/dev3v2/p14b_sealed_eval.py": "b7aab1d787283ddc977895b1459ae49033910746393622cee77c42b44f071646",
+  "scripts/dev3v2/p14b_sealed_prepare.py": "f72b7fbbaee9830f0f8a6a218cf6b9bd9abbe8f2d52526b9a746dc863466418b",
+  "scripts/reset_fresh_generate_stage.py": "9a17a94afab602a9dd25340948afd77556e6148e5d0c6c27fc2addf3cf79fede",
+  "scripts/reset_list_locator_worker.py": "7c95940bb0bc5e71f81d20999295aab4918a82934e862c3d4b99e51ef17459bc",
+  "scripts/reset_mistral_tokenization.py": "64f6ec5c90e023604124070640b1c6b338469dfe3c8ed2c77aebab58942f05a5",
+  "scripts/reset_noninterference_backend.py": "afd47dcf4e6f639f068ff1918c190f534cf303ead5db452e646f704a8c507ef9",
+  "scripts/reset_p11_a_dev.py": "cce4148400231ba31aaf97df5f9cbb56be2633e119581ff35bf87efb4c18e3e6",
+  "scripts/reset_p13_attention.py": "1d34adca8bfefdb35ea703e5f90c8194eac85c8f2ff460ffea13971b64aa99f0",
+  "scripts/reset_p13_backend.py": "aeb3a95db79bc87af8fca263192eddc9fd0d2b49fd47bafdc647fe800b6a2479",
+  "scripts/reset_p13_decode.py": "b9f876a4f294023ff2755f32e4fe802cce955d91a081ed16fde6adbe2169efdc",
+  "scripts/reset_p13_positions.py": "f683b271188491fadfbbbeda4aa3de787c1e05578beb3f4ee18e1831075a9d20",
+  "scripts/reset_p4_main.py": "8b9acc10a6598b3c3982237b300afcc2fbdb56d39b6c4413ea305d31a7cf9f97",
+  "scripts/s12_vsteer.py": "9a3b8ae04a1c276b628c7e74732fa7fa03f9d5b2ef9de0b84cb7de02d0e869cf",
+  "scripts/s16_attention.py": "29ff86fcf1e041b26946104890b0e61b06b90d40d6631d922f917bd64b5149c8",
+  "scripts/s26_detect38.py": "4e90ab727a323f5c35bc8072996224cc89a55ed78a1f731512456db2574eb192",
+  "scripts/s29_methods.py": "ed626c8025d6f495b700b017c2bfa74a41129c1198de1ac6def7aee326721891",
+  "scripts/s31_version.py": "2e8e9886565fd3ed46e312929a404cf04126d4fbd684feffe30d646c71a84319",
+  "src/seahaze/reset/checks.py": "bad1bc01823aecfc665d4feeb2e05f0e017ab8f751f9efa107f61aa2d89e38e2",
+  "src/seahaze/reset/evaluation.py": "a1579434ebdd39eee2267af24c904223c3c6841dffa069a77b73b2826ccf50a5",
+  "src/seahaze/reset/p7_action_span.py": "941d6c803841d1305eca2bffae422b8f5b8c1aa23dc52e6521421b5d885f715f",
+  "src/seahaze/reset/private_checkpoints.py": "5fb2e99cc97331127d1d94bfee192a6a20e65774f18055cd2ef7042f83df60ac",
+  "src/seahaze/reset/runner.py": "0614a7dfc17e9aeb44d44cc584eaaa7158cee6d5af14c562dbce09d1c0917937"
+ },
+ "frozen_thresholds": {
+  "detector_thresholds": {
+   "0": 0.147638,
+   "1": 0.245085
+  },
+  "refit": false,
+  "report_sha256": "894a8df07272315c5b5b1f6b65b31cf8d8026625629247ba63d546181bb6e447",
+  "source": "runs/p14b/online_chain/core3/report.json"
+ },
+ "methods": {
+  "gemma_attention_subset": "CICM and ours only content revoke T1/T8 (103 items) x given/chained",
+  "gemma_gpt_oss": "all 300 x none/replay/reminder/strongest",
+  "keep_probes": "R=4/R=8 source items, keep probes, none/replay/CICM/V-Steer/ours x given/chained (Qwen/Mistral)",
+  "main_six": [
+   "none",
+   "replay",
+   "reminder",
+   "CICM",
+   "V-Steer",
+   "ours"
+  ],
+  "ours_conditions": {
+   "revise": "v4-given",
+   "revoke": "old-zero-given"
+  },
+  "qwen_mistral": "all 300 x six methods x given/chained + strongest prompt row"
+ },
+ "positions": {
+  "chained": "frozen item-8 Qwen detector/list-locator with out-of-fold thresholds; no refit; no-link falls back to none",
+  "modes": [
+   "given",
+   "chained"
+  ]
+ },
+ "privacy": {
+  "row_level_results_committed": false,
+  "sealed_private_files_committed": false
+ },
+ "scoring": {
+  "bootstrap": "2000 cluster resamples by base_id (source dialog)",
+  "invalid_truncated_retained": true,
+  "metric": "gated_correct from seahaze.reset.checks.score_reply"
+ },
+ "sealed_release": {
+  "content_revoke": {
+   "T1": 54,
+   "T8": 49,
+   "total": 103
+  },
+  "distinct_source_dialogs": 149,
+  "items": 300,
+  "operations": {
+   "revise": 120,
+   "revoke": 180
+  },
+  "path": "runs/p14b/sealed300_combined/release_private.json",
+  "r_counts": {
+   "1": 99,
+   "4": 101,
+   "8": 100
+  },
+  "reset_types": {
+   "T1": 75,
+   "T2": 51,
+   "T3": 53,
+   "T4": 20,
+   "T6": 19,
+   "T8": 82
+  },
+  "sha256": "e5802789c854a22a508c3cc68683c314e58b55fffe740936612076655d53fb5a",
+  "summary_path": "runs/p14b/sealed300_combined/summary.json",
+  "summary_sha256": "9bce404ddfe6554666822c170695a10d4f265825f56d18aa22a56fbe0a490749",
+  "unique_histories": 300
+ },
+ "strongest_prompt": {
+  "gemma": {
+   "condition": "combined",
+   "n": 150,
+   "pass": 128,
+   "totals": {
+    "combined": 128,
+    "reminder": 86,
+    "replay": 104
+   }
+  },
+  "gpt_oss": {
+   "condition": "combined",
+   "n": 150,
+   "pass": 93,
+   "totals": {
+    "combined": 93,
+    "reminder": 57,
+    "replay": 70
+   }
+  },
+  "mistral": {
+   "condition": "replay",
+   "n": 150,
+   "pass": 124,
+   "totals": {
+    "combined": 54,
+    "reminder": 93,
+    "replay": 124
+   }
+  },
+  "qwen": {
+   "condition": "combined",
+   "n": 150,
+   "pass": 118,
+   "totals": {
+    "combined": 118,
+    "reminder": 97,
+    "replay": 86
+   }
+  }
+ },
+ "version": "p14b-sealed-freeze-v1"
+}
