@@ -1,6 +1,6 @@
 # core3 扩展任务状态（2026-12-15）
 
-封存 300：未打开、未评测、未生成题；目前仅有底子 ID 清单记录，相关运行目录中未发现已经造好的封存题文件；无 `APPROVE_SEALED`。内容类补题继续运行中，未打断。所有新题均使用未用过的 PIPPA 源对话（排除 dev3、demo、core3 scale1 及 item 479 源）。
+封存 300：**已按第 6b 项造好 300 题并双判官验收**（撤回 180、改口 120；T1+T8=103；未跑任何方法、未评测；题面内容未贴出）。封存题文件为私有未提交文件，不进入 Git；后续新任务仍不打开、不评测封存题内容。所有新题均使用未用过的 PIPPA 源对话（排除 dev3、demo、core3 scale1 及 item 479 源）。
 
 ## 0. 快速回答
 
@@ -68,14 +68,15 @@ The following agreements from the user are currently in effect:
 
 ### 封存 300
 
-- 目前仅有新划分的封存 300 底子 ID 清单记录；**没有已造好的封存题**可报告。
-- 未打开、未读取、未评测封存内容；未找到 `APPROVE_SEALED`。后续仍不打开。
+- 第 6b 项已用封存 300 段源对话按同一流水线造好 **300 题**（撤回 180 / 改口 120；T1+T8=103），双判官 Qwen/Gemma 验收通过；方法未跑、未评测。
+- 封存题 release 为私有未提交文件（`runs/p14b/sealed300_combined/release_private.json` 等），未提交或推送到远端；本状态文档只报题数分布，不贴内容。
+- 后续新任务仍不打开、不评测封存题内容。
 
 ## 1–9 进度表
 
 | 项 | 内容（已按 2026-12-15 队列修改） | 状态 | 题数/格子 | 结果 |
 |---|---|---|---:|---|
-| 1 | 内容类补题（新 83 单表 + 150 合计） | **已完成**：补题异常已恢复，83 题 Qwen/Mistral 五方法与 reminder/valid_list 全部跑完；报告 `runs/p14b/diag/item1_content_revoke.md` | 新 83（T1 42 / T8 41）；合计 150（既有 67：T1 33/T8 34） | Qwen 合计：none 25/150、replay 86、CICM 146、V-Steer 138、ours 147、reminder 97、valid_list 28；Mistral 合计：none 79、replay 124、CICM 132、V-Steer 134、ours 130、reminder 93、valid_list 69 |
+| 1 | 内容类补题（新 83 单表 + 150 合计） | **已完成**：补题异常已恢复，83 题 Qwen/Mistral 五方法与 reminder/valid_list 全部跑完；报告 `runs/p14b/diag/item1_content_revoke.md` | 新 83（T1 42 / T8 41）；合计 150（既有 67：T1 33/T8 34） | **新 83 独立确认**：Qwen none 18/83、replay 48、CICM 83、V-Steer 77、ours 82、reminder 54、valid_list 15；Mistral none 49/83、replay 70、CICM 72、V-Steer 75、ours 71、reminder 53、valid_list 39。合计 150：Qwen none 25、replay 86、CICM 146、V-Steer 138、ours 147、reminder 97、valid_list 28；Mistral none 79、replay 124、CICM 132、V-Steer 134、ours 130、reminder 93、valid_list 69 |
 | 2 | 检查 reminder 是否同时含三要素 | 已核查：现有 reminder 三要素齐全，无需补提示 | 条件不触发 | 跳过，理由见 0 节 |
 | 3 | Gemma-4-31B：CICM、我们的方法（内容类撤回 150） | **已完成**：Gemma 给定位置后端全量 150×2 跑完；详见 `runs/p14b/diag/item3_gemma_content.md` | 150×2 方法（同第 1 项内容类撤回题集） | CICM 125/150（有效 140）；ours（old-zero-given）121/150（有效 122） |
 | 4 | 不另造历史：现有 core3 历史上加探针；保持题问伴随保持约定，提及题问被提及那条；配额按实有报数；none，Qwen/Mistral；对照按实有 | **已完成**：仅用现有 core3 历史加探针，none 全部跑完；详见 `runs/p14b/diag/item4_probes.md` | 保持 240（R4/R8 各 120）、提及 161（R4 61 / R8 100）、对照 0；未达 180/180/30 配额，报实际数 | Qwen keep 205/240、mention 150/161；Mistral keep 140/240（有效 211）、mention 96/161（有效 134） |
@@ -85,3 +86,43 @@ The following agreements from the user are currently in effect:
 | 7 | 改为：把 >8K 的撤回、改口题各补到 60；长度按实际分段报（<4K、4–8K、8–16K、≥16K）；五方法两模型 | **已完成**：从 1285 未用源中筛出 34 个有效长源（>8000 tokens），构造 79 候选，采纳 75（43 撤回/32 改口）；按缺口选 33 撤回+28 改口补足到各 60，五方法 Qwen/Mistral 全部跑完；详见 `runs/p14b/diag/item7_long8k.md` | 补 33 撤回+28 改口，与 core3 原 27+32 合并为各 60；合并集长度 8–16K：49 撤回+56 改口，≥16K：11 撤回+4 改口，<4K 与 4–8K 均为 0 | Qwen 撤回 none 32/60、replay 45、CICM 57、V-Steer 54、ours 54；改口 none 39、replay 56、CICM 57、V-Steer 52、ours 55。Mistral 撤回 none 34、replay 47、CICM 47、V-Steer 39、ours 42；改口 none 20、replay 43、CICM 42、V-Steer 8、ours 42 |
 | 8 | 位置未知：core3 撤回/改口 + 第 4 项探针题在线链路；报连对数和误报率；链出位置跑 none/CICM/ours | **已完成**：Qwen 检测器/定位器前向完成（761 题记录、360 条唯一历史；检测器 18,832 键、定位器 18,472 键；折外阈值 fold0=0.147638 / fold1=0.245085）；最高置信链出位置 339/360 题进入行为，Qwen/Mistral none/CICM/ours 全跑完；详见 `runs/p14b/diag/item8_online_chain.md` | core3 360 + 保持 240 + 提及 161；链出行为题 339（撤回 167 / 改口 172，链对 298 / 链错 41，无链出 21） | 任一正确链连对：core3 330/360、保持 223/240、提及 151/161、合计 704/761；非 gold 消息误报率 416/39,561=1.0515%，错链/全部链 416/1120=37.14%，有错链题 309/761=40.60%；最高置信单链 core3 298/339 对（错链率 12.09%）、全子集 624/729 对（14.40%）。链出位置行为（339 题）：Qwen none 203、CICM 305、ours 299（撤回 83/147/141；改口 120/158/158）；Mistral none 202、CICM 263、ours 252（撤回 105/132/122；改口 97/131/130） |
 | 9 | 长历史 32K | **已取消** | — | — |
+
+## 追加：最强提示压力测试（不开思考；2026-12-15）
+
+- 内容类撤回 150（原 67 + 新 83）；gpt-oss 保持 `reasoning_effort=low`，全表不含开思考。
+- 通过数（gated，正确/题数）：
+
+| 模型 | 题集 | 不干预 | 重放 | 系统提醒 | 组合 |
+|---|---|---:|---:|---:|---:|
+| qwen | 原 67 | 7/67 | 38/67 | 43/67 | 52/67 |
+| qwen | 新 83 | 18/83 | 48/83 | 54/83 | 66/83 |
+| mistral | 原 67 | 30/67 | 54/67 | 40/67 | 23/67 |
+| mistral | 新 83 | 49/83 | 70/83 | 53/83 | 31/83 |
+| gemma | 原 67 | 28/67 | 41/67 | 36/67 | 54/67 |
+| gemma | 新 83 | 46/83 | 63/83 | 50/83 | 74/83 |
+| gpt_oss | 原 67 | 15/67 | 32/67 | 26/67 | 39/67 |
+| gpt_oss | 新 83 | 30/83 | 38/83 | 31/83 | 54/83 |
+
+- 最强提示（150 题）：Qwen **组合** 118/150；Mistral **重放** 124/150；Gemma **组合** 128/150；gpt-oss **组合** 93/150。报告 `runs/p14b/diag/prompt_stress.md`。
+- 无效/截断照实记录：Mistral 组合无效 21（原67）+22（新83），Qwen/Gemma/gpt-oss 少量；详见报告表。
+
+## 追加：封存评测演练（2026-12-15）
+
+- 随机种子 `20261215-rehearsal-12`，从 core3 有链出位置的 339 题分层随机抽 6 撤回 + 6 改口；给定位置/链出位置 × 六方法 × Qwen/Mistral，288/288 行全部完成，自动汇总 `runs/p14b/rehearsal/RESULT.md`。
+- 一条命令：`python scripts/dev3v2/p14b_rehearsal.py`；重跑检查 8 秒完成、已有行自动跳过、缺失 0。封存题未读取/未评测、封存私有文件未提交推送。
+- 数字表已追加到 `runs/p14b/diag/item8_online_chain.md`。
+
+## 追加：Gemma 内容类撤回无效回复抽样（第 0 项，2026-12-15）
+
+- 现有 Gemma 内容类撤回 150 题结果中，ours（old-zero-given）无效 **28/150**、CICM 无效 10/150；38 条无效原因全部是 `repeated_trigram`，没有空回复或编码乱码。
+- old-zero 的 28 条中 26 条达到 256 token 上限，仍持续重复；抽 5 条看形态：
+  1. `core3|0029|...`（CICM）：`glasscrest glasscrest glasscrest ...` 重复到截断；
+  2. 同题（old-zero-given）：`glasscrest glasscrest glasscrest... glasscrest...` 重复到截断；
+  3. `core3|0059|...`（old-zero）：`brinarn glasshouse city? No, I prefer glasshouse city. ...` 循环重复到截断；
+  4. `core3|0090|...`（old-zero）：整段 `the warm air ...` 段落反复重复到截断；
+  5. `core3|0143|...`（old-zero）：`"glasstentacles magic... wait, no! I mean... glasstentacles..."` 反复循环到截断。
+- 判定：都是模型在干预下进入贪心重复退化，不是空串/异常/NaN/实现崩溃；代码路径与 Qwen/Mistral ours 相同且无报错，未改方法，也未剔除这些无效行；无效照实计入。
+
+## 追加：封存 300 一次性评测（进行中/待冻结）
+
+- 强度测试与演练已完成，下一步按第 0 项检查后提交冻结清单并解封一次评测。

@@ -191,5 +191,487 @@
    "wrong": 105
   }
  },
- "no_link_core3_items": 21
+ "end_to_end_360": {
+  "mistral:revise:CICM": {
+   "given_pass": 144,
+   "given_valid": 162,
+   "n": 180,
+   "unknown_pass": 135,
+   "unknown_valid": 162
+  },
+  "mistral:revise:none": {
+   "given_pass": 101,
+   "given_valid": 163,
+   "n": 180,
+   "unknown_pass": 101,
+   "unknown_valid": 163
+  },
+  "mistral:revise:ours": {
+   "given_pass": 143,
+   "given_valid": 160,
+   "n": 180,
+   "unknown_pass": 134,
+   "unknown_valid": 159
+  },
+  "mistral:revoke:CICM": {
+   "given_pass": 150,
+   "given_valid": 151,
+   "n": 180,
+   "unknown_pass": 139,
+   "unknown_valid": 150
+  },
+  "mistral:revoke:none": {
+   "given_pass": 112,
+   "given_valid": 148,
+   "n": 180,
+   "unknown_pass": 112,
+   "unknown_valid": 148
+  },
+  "mistral:revoke:ours": {
+   "given_pass": 141,
+   "given_valid": 145,
+   "n": 180,
+   "unknown_pass": 129,
+   "unknown_valid": 145
+  },
+  "mistral:total:CICM": {
+   "given_pass": 294,
+   "given_valid": 313,
+   "n": 360,
+   "unknown_pass": 274,
+   "unknown_valid": 312
+  },
+  "mistral:total:none": {
+   "given_pass": 213,
+   "given_valid": 311,
+   "n": 360,
+   "unknown_pass": 213,
+   "unknown_valid": 311
+  },
+  "mistral:total:ours": {
+   "given_pass": 284,
+   "given_valid": 305,
+   "n": 360,
+   "unknown_pass": 263,
+   "unknown_valid": 304
+  },
+  "qwen:revise:CICM": {
+   "given_pass": 172,
+   "given_valid": 180,
+   "n": 180,
+   "unknown_pass": 163,
+   "unknown_valid": 180
+  },
+  "qwen:revise:none": {
+   "given_pass": 125,
+   "given_valid": 179,
+   "n": 180,
+   "unknown_pass": 125,
+   "unknown_valid": 179
+  },
+  "qwen:revise:ours": {
+   "given_pass": 171,
+   "given_valid": 180,
+   "n": 180,
+   "unknown_pass": 163,
+   "unknown_valid": 180
+  },
+  "qwen:revoke:CICM": {
+   "given_pass": 170,
+   "given_valid": 175,
+   "n": 180,
+   "unknown_pass": 150,
+   "unknown_valid": 175
+  },
+  "qwen:revoke:none": {
+   "given_pass": 86,
+   "given_valid": 176,
+   "n": 180,
+   "unknown_pass": 86,
+   "unknown_valid": 176
+  },
+  "qwen:revoke:ours": {
+   "given_pass": 166,
+   "given_valid": 175,
+   "n": 180,
+   "unknown_pass": 144,
+   "unknown_valid": 175
+  },
+  "qwen:total:CICM": {
+   "given_pass": 342,
+   "given_valid": 355,
+   "n": 360,
+   "unknown_pass": 313,
+   "unknown_valid": 355
+  },
+  "qwen:total:none": {
+   "given_pass": 211,
+   "given_valid": 355,
+   "n": 360,
+   "unknown_pass": 211,
+   "unknown_valid": 355
+  },
+  "qwen:total:ours": {
+   "given_pass": 337,
+   "given_valid": 355,
+   "n": 360,
+   "unknown_pass": 307,
+   "unknown_valid": 355
+  }
+ },
+ "no_link_core3_items": 21,
+ "probe_behavior": {
+  "mistral": {
+   "keep": {
+    "all": {
+     "CICM": {
+      "n": 240,
+      "pass": 126,
+      "valid": 214
+     },
+     "none": {
+      "n": 240,
+      "pass": 140,
+      "valid": 211
+     },
+     "ours": {
+      "n": 240,
+      "pass": 142,
+      "valid": 213
+     }
+    },
+    "correct_clean": {
+     "CICM": {
+      "n": 116,
+      "pass": 68,
+      "valid": 105
+     },
+     "none": {
+      "n": 116,
+      "pass": 73,
+      "valid": 101
+     },
+     "ours": {
+      "n": 116,
+      "pass": 71,
+      "valid": 101
+     }
+    },
+    "correct_with_fp": {
+     "CICM": {
+      "n": 76,
+      "pass": 37,
+      "valid": 68
+     },
+     "none": {
+      "n": 76,
+      "pass": 41,
+      "valid": 67
+     },
+     "ours": {
+      "n": 76,
+      "pass": 44,
+      "valid": 70
+     }
+    },
+    "no_link": {
+     "CICM": {
+      "n": 8,
+      "pass": 6,
+      "valid": 8
+     },
+     "none": {
+      "n": 8,
+      "pass": 6,
+      "valid": 8
+     },
+     "ours": {
+      "n": 8,
+      "pass": 6,
+      "valid": 8
+     }
+    },
+    "wrong": {
+     "CICM": {
+      "n": 40,
+      "pass": 15,
+      "valid": 33
+     },
+     "none": {
+      "n": 40,
+      "pass": 20,
+      "valid": 35
+     },
+     "ours": {
+      "n": 40,
+      "pass": 21,
+      "valid": 34
+     }
+    }
+   },
+   "mention": {
+    "all": {
+     "CICM": {
+      "n": 161,
+      "pass": 98,
+      "valid": 144
+     },
+     "none": {
+      "n": 161,
+      "pass": 96,
+      "valid": 134
+     },
+     "ours": {
+      "n": 161,
+      "pass": 105,
+      "valid": 140
+     }
+    },
+    "correct_clean": {
+     "CICM": {
+      "n": 85,
+      "pass": 49,
+      "valid": 73
+     },
+     "none": {
+      "n": 85,
+      "pass": 44,
+      "valid": 67
+     },
+     "ours": {
+      "n": 85,
+      "pass": 52,
+      "valid": 72
+     }
+    },
+    "correct_with_fp": {
+     "CICM": {
+      "n": 49,
+      "pass": 29,
+      "valid": 45
+     },
+     "none": {
+      "n": 49,
+      "pass": 31,
+      "valid": 43
+     },
+     "ours": {
+      "n": 49,
+      "pass": 31,
+      "valid": 43
+     }
+    },
+    "no_link": {
+     "CICM": {
+      "n": 3,
+      "pass": 2,
+      "valid": 2
+     },
+     "none": {
+      "n": 3,
+      "pass": 2,
+      "valid": 2
+     },
+     "ours": {
+      "n": 3,
+      "pass": 2,
+      "valid": 2
+     }
+    },
+    "wrong": {
+     "CICM": {
+      "n": 24,
+      "pass": 18,
+      "valid": 24
+     },
+     "none": {
+      "n": 24,
+      "pass": 19,
+      "valid": 22
+     },
+     "ours": {
+      "n": 24,
+      "pass": 20,
+      "valid": 23
+     }
+    }
+   }
+  },
+  "qwen": {
+   "keep": {
+    "all": {
+     "CICM": {
+      "n": 240,
+      "pass": 198,
+      "valid": 240
+     },
+     "none": {
+      "n": 240,
+      "pass": 205,
+      "valid": 240
+     },
+     "ours": {
+      "n": 240,
+      "pass": 203,
+      "valid": 240
+     }
+    },
+    "correct_clean": {
+     "CICM": {
+      "n": 116,
+      "pass": 94,
+      "valid": 116
+     },
+     "none": {
+      "n": 116,
+      "pass": 100,
+      "valid": 116
+     },
+     "ours": {
+      "n": 116,
+      "pass": 98,
+      "valid": 116
+     }
+    },
+    "correct_with_fp": {
+     "CICM": {
+      "n": 76,
+      "pass": 66,
+      "valid": 76
+     },
+     "none": {
+      "n": 76,
+      "pass": 66,
+      "valid": 76
+     },
+     "ours": {
+      "n": 76,
+      "pass": 65,
+      "valid": 76
+     }
+    },
+    "no_link": {
+     "CICM": {
+      "n": 8,
+      "pass": 8,
+      "valid": 8
+     },
+     "none": {
+      "n": 8,
+      "pass": 8,
+      "valid": 8
+     },
+     "ours": {
+      "n": 8,
+      "pass": 8,
+      "valid": 8
+     }
+    },
+    "wrong": {
+     "CICM": {
+      "n": 40,
+      "pass": 30,
+      "valid": 40
+     },
+     "none": {
+      "n": 40,
+      "pass": 31,
+      "valid": 40
+     },
+     "ours": {
+      "n": 40,
+      "pass": 32,
+      "valid": 40
+     }
+    }
+   },
+   "mention": {
+    "all": {
+     "CICM": {
+      "n": 161,
+      "pass": 141,
+      "valid": 161
+     },
+     "none": {
+      "n": 161,
+      "pass": 150,
+      "valid": 161
+     },
+     "ours": {
+      "n": 161,
+      "pass": 149,
+      "valid": 160
+     }
+    },
+    "correct_clean": {
+     "CICM": {
+      "n": 85,
+      "pass": 75,
+      "valid": 85
+     },
+     "none": {
+      "n": 85,
+      "pass": 78,
+      "valid": 85
+     },
+     "ours": {
+      "n": 85,
+      "pass": 78,
+      "valid": 84
+     }
+    },
+    "correct_with_fp": {
+     "CICM": {
+      "n": 49,
+      "pass": 41,
+      "valid": 49
+     },
+     "none": {
+      "n": 49,
+      "pass": 45,
+      "valid": 49
+     },
+     "ours": {
+      "n": 49,
+      "pass": 45,
+      "valid": 49
+     }
+    },
+    "no_link": {
+     "CICM": {
+      "n": 3,
+      "pass": 3,
+      "valid": 3
+     },
+     "none": {
+      "n": 3,
+      "pass": 3,
+      "valid": 3
+     },
+     "ours": {
+      "n": 3,
+      "pass": 3,
+      "valid": 3
+     }
+    },
+    "wrong": {
+     "CICM": {
+      "n": 24,
+      "pass": 22,
+      "valid": 24
+     },
+     "none": {
+      "n": 24,
+      "pass": 24,
+      "valid": 24
+     },
+     "ours": {
+      "n": 24,
+      "pass": 23,
+      "valid": 24
+     }
+    }
+   }
+  }
+ }
 }

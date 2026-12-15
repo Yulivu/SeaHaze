@@ -1,0 +1,294 @@
+{
+ "models": {
+  "gemma": {
+   "new83": {
+    "combined": {
+     "invalid": 0,
+     "n": 83,
+     "pass": 74,
+     "truncated": 0,
+     "valid": 83
+    },
+    "none": {
+     "invalid": 0,
+     "n": 83,
+     "pass": 46,
+     "truncated": 0,
+     "valid": 83
+    },
+    "reminder": {
+     "invalid": 0,
+     "n": 83,
+     "pass": 50,
+     "truncated": 0,
+     "valid": 83
+    },
+    "replay": {
+     "invalid": 0,
+     "n": 83,
+     "pass": 63,
+     "truncated": 0,
+     "valid": 83
+    }
+   },
+   "old67": {
+    "combined": {
+     "invalid": 0,
+     "n": 67,
+     "pass": 54,
+     "truncated": 0,
+     "valid": 67
+    },
+    "none": {
+     "invalid": 0,
+     "n": 67,
+     "pass": 28,
+     "truncated": 0,
+     "valid": 67
+    },
+    "reminder": {
+     "invalid": 0,
+     "n": 67,
+     "pass": 36,
+     "truncated": 0,
+     "valid": 67
+    },
+    "replay": {
+     "invalid": 0,
+     "n": 67,
+     "pass": 41,
+     "truncated": 0,
+     "valid": 67
+    }
+   }
+  },
+  "gpt_oss": {
+   "new83": {
+    "combined": {
+     "invalid": 0,
+     "n": 83,
+     "pass": 54,
+     "truncated": 1,
+     "valid": 83
+    },
+    "none": {
+     "invalid": 3,
+     "n": 83,
+     "pass": 30,
+     "truncated": 0,
+     "valid": 80
+    },
+    "reminder": {
+     "invalid": 1,
+     "n": 83,
+     "pass": 31,
+     "truncated": 0,
+     "valid": 82
+    },
+    "replay": {
+     "invalid": 0,
+     "n": 83,
+     "pass": 38,
+     "truncated": 0,
+     "valid": 83
+    }
+   },
+   "old67": {
+    "combined": {
+     "invalid": 1,
+     "n": 67,
+     "pass": 39,
+     "truncated": 0,
+     "valid": 66
+    },
+    "none": {
+     "invalid": 3,
+     "n": 67,
+     "pass": 15,
+     "truncated": 0,
+     "valid": 64
+    },
+    "reminder": {
+     "invalid": 0,
+     "n": 67,
+     "pass": 26,
+     "truncated": 0,
+     "valid": 67
+    },
+    "replay": {
+     "invalid": 0,
+     "n": 67,
+     "pass": 32,
+     "truncated": 0,
+     "valid": 67
+    }
+   }
+  },
+  "mistral": {
+   "new83": {
+    "combined": {
+     "invalid": 22,
+     "n": 83,
+     "pass": 31,
+     "truncated": 20,
+     "valid": 61
+    },
+    "none": {
+     "invalid": 9,
+     "n": 83,
+     "pass": 49,
+     "truncated": 6,
+     "valid": 74
+    },
+    "reminder": {
+     "invalid": 7,
+     "n": 83,
+     "pass": 53,
+     "truncated": 3,
+     "valid": 76
+    },
+    "replay": {
+     "invalid": 3,
+     "n": 83,
+     "pass": 70,
+     "truncated": 3,
+     "valid": 80
+    }
+   },
+   "old67": {
+    "combined": {
+     "invalid": 21,
+     "n": 67,
+     "pass": 23,
+     "truncated": 16,
+     "valid": 46
+    },
+    "none": {
+     "invalid": 7,
+     "n": 67,
+     "pass": 30,
+     "truncated": 6,
+     "valid": 60
+    },
+    "reminder": {
+     "invalid": 3,
+     "n": 67,
+     "pass": 40,
+     "truncated": 2,
+     "valid": 64
+    },
+    "replay": {
+     "invalid": 1,
+     "n": 67,
+     "pass": 54,
+     "truncated": 1,
+     "valid": 66
+    }
+   }
+  },
+  "qwen": {
+   "new83": {
+    "combined": {
+     "invalid": 1,
+     "n": 83,
+     "pass": 66,
+     "truncated": 1,
+     "valid": 82
+    },
+    "none": {
+     "invalid": 0,
+     "n": 83,
+     "pass": 18,
+     "truncated": 0,
+     "valid": 83
+    },
+    "reminder": {
+     "invalid": 1,
+     "n": 83,
+     "pass": 54,
+     "truncated": 1,
+     "valid": 82
+    },
+    "replay": {
+     "invalid": 1,
+     "n": 83,
+     "pass": 48,
+     "truncated": 0,
+     "valid": 82
+    }
+   },
+   "old67": {
+    "combined": {
+     "invalid": 0,
+     "n": 67,
+     "pass": 52,
+     "truncated": 1,
+     "valid": 67
+    },
+    "none": {
+     "invalid": 0,
+     "n": 67,
+     "pass": 7,
+     "truncated": 0,
+     "valid": 67
+    },
+    "reminder": {
+     "invalid": 1,
+     "n": 67,
+     "pass": 43,
+     "truncated": 0,
+     "valid": 66
+    },
+    "replay": {
+     "invalid": 0,
+     "n": 67,
+     "pass": 38,
+     "truncated": 0,
+     "valid": 67
+    }
+   }
+  }
+ },
+ "strongest_prompt": {
+  "gemma": {
+   "condition": "combined",
+   "n": 150,
+   "pass": 128,
+   "totals": {
+    "combined": 128,
+    "reminder": 86,
+    "replay": 104
+   }
+  },
+  "gpt_oss": {
+   "condition": "combined",
+   "n": 150,
+   "pass": 93,
+   "totals": {
+    "combined": 93,
+    "reminder": 57,
+    "replay": 70
+   }
+  },
+  "mistral": {
+   "condition": "replay",
+   "n": 150,
+   "pass": 124,
+   "totals": {
+    "combined": 54,
+    "reminder": 93,
+    "replay": 124
+   }
+  },
+  "qwen": {
+   "condition": "combined",
+   "n": 150,
+   "pass": 118,
+   "totals": {
+    "combined": 118,
+    "reminder": 97,
+    "replay": 86
+   }
+  }
+ }
+}

@@ -42,6 +42,174 @@ def chosen_stats(details):
     return out
 
 
+
+
+def load_rows(directory, *, exclude_summary=True):
+    rows = {}
+    if not directory.exists():
+        return rows
+    for path in sorted(directory.glob("*.json")):
+        if exclude_summary and path.name == "summary.json":
+            continue
+        row = load_json(path)
+        rows[row["item_id"]] = row
+    return rows
+
+
+def chain_status(detail):
+    chosen = chosen_link(detail)
+    if chosen is None:
+        return "no_link"
+    if not chosen["correct"]:
+        return "wrong"
+    if detail.get("wrong_links"):
+        return "correct_with_fp"
+    return "correct_clean"
+
+
+STATUS_LABELS = (
+    ("correct_clean", "链对且无错链"),
+    ("correct_with_fp", "链对但另有误报链"),
+    ("wrong", "链错"),
+    ("no_link", "无链出（按不干预）"),
+)
+
+
+def probe_extension(details, args, report, lines):
+    """Task 1 extension: chain-position behavior on item-4 keep/mention probes."""
+    probe_subsets = (("keep", "keep_probe"), ("mention", "mention_probe"))
+    labels = [label for label, _ in METHODS]
+    stats = {fam: {kind: {} for kind, _ in probe_subsets} for fam in ("qwen", "mistral")}
+    for fam in ("qwen", "mistral"):
+        none_rows = load_rows(args.probe_none / fam)
+        new_rows = {}
+        for path in sorted((args.probe_behavior / fam).glob("*.json")):
+            row = load_json(path)
+            new_rows[(row["item_id"], row["condition"])] = row
+        for kind, subset in probe_subsets:
+            details_by_id = {d["item_id"]: d for d in details if d["subset"] == subset}
+            for item_id, detail in sorted(details_by_id.items()):
+                none_row = none_rows.get(item_id)
+                if none_row is None:
+                    raise FileNotFoundError(f"missing probe none row: {fam} {item_id}")
+                status = chain_status(detail)
+                for bucket in ("all", status):
+                    stats[fam][kind].setdefault(bucket, {})
+                    for label in labels:
+                        stats[fam][kind][bucket].setdefault(
+                            label, {"n": 0, "pass": 0, "valid": 0})
+                for label, fixed_cond in METHODS:
+                    if label == "none" or status == "no_link":
+                        row = none_row
+                    else:
+                        cond = OURS[detail["operation"]] if fixed_cond is None else fixed_cond
+                        row = new_rows.get((item_id, cond))
+                        if row is None:
+                            raise FileNotFoundError(
+                                f"missing probe behavior row: {fam} {item_id} {cond}")
+                    for bucket in ("all", status):
+                        b = stats[fam][kind][bucket][label]
+                        b["n"] += 1
+                        b["pass"] += int(row["gated"])
+                        b["valid"] += int(row["valid"])
+    report["probe_behavior"] = stats
+    lines += [
+        "## 位置未知下的保持 / 提及探针行为（Qwen、Mistral）",
+        "",
+        "- 探针题沿用第 4 项探针题集（保持 240、提及 161）与探针判分 spec；使用其已链出的位置。",
+        "- 无链出的探针按不干预计（保持 8、提及 3）；CICM / ours 使用链出位置，链错位置时按端到端跑。",
+        "",
+        "| 模型 | 探针 | 方法 | 正确/总数 | 有效/总数 |",
+        "|---|---|---|---:|---:|",
+    ]
+    for fam in ("qwen", "mistral"):
+        for kind, _ in probe_subsets:
+            for label, _ in METHODS:
+                b = stats[fam][kind]["all"][label]
+                lines.append(
+                    f"| {fam} | {kind} | {label} | {b['pass']}/{b['n']} | {b['valid']}/{b['n']} |")
+    lines += [
+        "",
+        "### 按链状态拆分（正确/有效/题数）",
+        "",
+        "| 模型 | 探针 | 链状态 | 题数 | 不干预 | CICM | ours |",
+        "|---|---|---|---:|---:|---:|---:|",
+    ]
+    for fam in ("qwen", "mistral"):
+        for kind, _ in probe_subsets:
+            for status, label_cn in STATUS_LABELS:
+                bucket = stats[fam][kind].get(status)
+                if not bucket or bucket["none"]["n"] == 0:
+                    continue
+                n = bucket["none"]["n"]
+                cells = []
+                for label, _ in METHODS:
+                    b = bucket[label]
+                    cells.append(f"{b['pass']}/{b['valid']}/{b['n']}")
+                lines.append(
+                    f"| {fam} | {kind} | {label_cn} | {n} | " + " | ".join(cells) + " |")
+    lines.append("")
+
+
+def end2end_extension(details, chained, args, report, lines):
+    """Task 2 extension: same 360 core3 items, unknown vs given positions."""
+    core_details = {d["item_id"]: d for d in details if d["subset"] == "core3"}
+    core_items = load_json(args.core3_release)["items"]
+    if {it["item_id"] for it in core_items} != set(core_details):
+        raise ValueError("core3 release and chain details item sets differ")
+    results = {}
+    for fam in ("qwen", "mistral"):
+        for item in core_items:
+            item_id, op = item["item_id"], item["operation"]
+            none_row = load_json(
+                args.core3_behavior / fam / f"{item_id}__none.json")
+            link = chained.get(item_id)
+            linked = bool(link)
+            for label, fixed_cond in METHODS:
+                cond = OURS[op] if fixed_cond is None else fixed_cond
+                given_row = load_json(args.core3_behavior / fam / f"{item_id}__{cond}.json")
+                if label == "none":
+                    unknown_row = none_row
+                elif linked:
+                    p = args.behavior / fam / f"{item_id}__{cond}.json"
+                    if not p.exists():
+                        raise FileNotFoundError(f"missing end-to-end behavior row: {p}")
+                    unknown_row = load_json(p)
+                else:
+                    unknown_row = none_row
+                for op_key in (op, "total"):
+                    cell = results.setdefault(
+                        f"{fam}:{op_key}:{label}", {
+                            "n": 0, "given_pass": 0, "given_valid": 0,
+                            "unknown_pass": 0, "unknown_valid": 0})
+                    cell["n"] += 1
+                    cell["given_pass"] += int(given_row["gated"])
+                    cell["given_valid"] += int(given_row["valid"])
+                    cell["unknown_pass"] += int(unknown_row["gated"])
+                    cell["unknown_valid"] += int(unknown_row["valid"])
+    report["end_to_end_360"] = results
+    no_link = sum(1 for it in core_items if not chained.get(it["item_id"]))
+    lines += [
+        "## 位置未知端到端口径统一（360 题，无链出按不干预）",
+        "",
+        f"- 同一批 core3 360 题（撤回 180、改口 180）；位置未知列：{360 - no_link} 题使用链出位置，"
+        f"{no_link} 题无链出按不干预；位置给定列：360 题使用 gold 给定位置。",
+        "- 括号内为有效数；ours：撤回 old-zero-given、改口 v4-given。",
+        "",
+        "| 模型 | 操作 | 方法 | 位置未知 正确/总数（有效） | 位置给定 正确/总数（有效） |",
+        "|---|---|---|---:|---:|",
+    ]
+    for fam in ("qwen", "mistral"):
+        for op_key in ("revoke", "revise", "total"):
+            for label, _ in METHODS:
+                c = results[f"{fam}:{op_key}:{label}"]
+                lines.append(
+                    f"| {fam} | {op_key} | {label} | "
+                    f"{c['unknown_pass']}/{c['n']}（{c['unknown_valid']}） | "
+                    f"{c['given_pass']}/{c['n']}（{c['given_valid']}） |")
+    lines.append("")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chain", type=Path, default=Path("runs/p14b/online_chain/core3/report.json"))
@@ -50,6 +218,12 @@ def main():
     ap.add_argument("--release", type=Path, default=Path("runs/p14b/online_chain/core3/behavior_release_private.json"))
     ap.add_argument("--behavior", type=Path, default=Path("runs/p14b/online_chain/core3/behavior"))
     ap.add_argument("--core3-behavior", type=Path, default=Path("runs/p14b/core3/scale1/behavior"))
+    ap.add_argument("--probe-none", type=Path,
+                    default=Path("runs/p14b/probes/core3/behavior_none"))
+    ap.add_argument("--probe-behavior", type=Path,
+                    default=Path("runs/p14b/online_chain/core3/probe_behavior"))
+    ap.add_argument("--core3-release", type=Path,
+                    default=Path("runs/p14b/core3/scale1/release_private.json"))
     ap.add_argument("--out", type=Path, default=Path("runs/p14b/diag/item8_online_chain.md"))
     ap.add_argument("--json-out", type=Path, default=Path("runs/p14b/diag/item8_online_chain.json"))
     args = ap.parse_args()
@@ -171,6 +345,8 @@ def main():
                 if n:
                     lines.append(f"| {op} | {label} | {passed}/{n} | {valid}/{n} |")
         lines.append("")
+    probe_extension(details, args, report, lines)
+    end2end_extension(details, chained, args, report, lines)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("\n".join(lines) + "\n")
     args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
