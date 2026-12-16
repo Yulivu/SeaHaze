@@ -240,3 +240,11 @@ The following agreements from the user are currently in effect:
 - attention 速度排查（GPU1 独立短基准，`--family qwen --tier a --limit 5 --save-every 1`）：第 1 个 item 的 `prepare=15.1s`（含模型加载/预热），后续 4 个 item 平均 `prepare≈2.0s/item`、每 item 四条件合计约 8.6s，稳态约 10.6s/item = **22.7 行/分钟**（按条件行计）；首 5 项累计因含启动约 12.6 行/分钟。生产 tier a 运行 20 item 后累计 15.96 行/分钟（`prepare` 累计 52.6s、`cicm_top1` 49.6s、`cicm_spread` 38.5s、`ours_top1` 72.5s、`ours_spread` 74.0s），即 4 条件均摊约 2–4s/item/条件。
 - 结论：6–10 行/分钟主要来自短跑计入加载/预热的固定开销，以及本题每组需跑 4 条件（2 个 CICM + 2 个 ours，封存为 3 方法）与更长引文；稳态与封存 20 行/分钟同量级。cache 每次 deepcopy 与自定义注意力不是异常瓶颈（prepare 稳态仅约 2s/item）；未改模型、候选、权重、阈值、评分或 attention 语义。
 - attention 生产已于 2026-12-16 02:33 UTC 启动 Qwen tier a（GPU1，305 个 linked item，日志 `runs/p14b/expand/eval_new/logs/attention_qwen_a.log`）；02:53 UTC Qwen prompt 结束后在 GPU0 自动启动 Mistral tier a（305 个 linked item，日志 `attention_mistral_a.log`）。每档完成后运行 `p14b_expand_eval_report.py --tier {a,b,c,d}` 生成对应聚合，最后补 `--tier all`。
+
+## Task 4 发布包与全新空目录 GPU demo（2026-12-16）
+
+- 已构建 P14b 发布包 `ACL_SeaHaze_P14b_repro_20261216.tar.gz`（92,039,862 bytes，14,170 files，源码快照 `12d3bf5`；私有受控包，不含封存题/封存逐题行/权重/凭据）。
+- 清单：`docs/project/P14B_PACKAGE_INVENTORY_20261216.md`；README/复现说明：`docs/project/P14B_PACKAGE_README_20261216.md`、`docs/project/P14B_PACKAGE_REPRODUCTION_20261216.md`。
+- 全新空目录解压后只用包内源码与 demo 题，按官方协议（贪心、关思考、最多 64 token）跑 Qwen 条件 none 与 v4-given：一次跑通（RC=0），墙钟 125s（runner total 122.13s，加载 14.67s）；汇总 none 10/20、v4-given 19/20，逐题与主表完全一致（`all_match=true`）。验证报告：`docs/project/P14B_PACKAGE_DEMO_VALIDATION_20261216.md`。
+- 同一全新解压目录 CPU 重算 core3 主表、Task 2 五方法报告、Task 3 扩展题本报告均与包内保存完全一致。
+- Task 3 新题注意力仍按档位运行：Qwen tier a 进行中，Mistral tier a 进行中；未将不完整注意力行纳入发布包。
