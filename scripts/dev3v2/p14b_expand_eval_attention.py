@@ -27,7 +27,8 @@ from pathlib import Path
 
 from scripts.dev3v2.p14b_core3 import MISTRAL, QWEN
 from scripts.dev3v2.p14b_expand_eval_common import (
-    ATTENTION_CONDITIONS, dump, load, load_eval_items, row_meta, score_reply_row,
+    ATTENTION_CONDITIONS, TIERS, dump, load, load_eval_items, row_meta,
+    score_reply_row, select_eval_items,
 )
 
 
@@ -311,6 +312,7 @@ def main():
     ap.add_argument("--shard-count", type=int, default=1)
     ap.add_argument("--save-every", type=int, default=5)
     ap.add_argument("--validate-only", action="store_true")
+    ap.add_argument("--tier", choices=TIERS, default="all")
     args = ap.parse_args()
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(args.gpu))
     conditions = [x.strip() for x in args.conditions.split(",") if x.strip()]
@@ -318,6 +320,7 @@ def main():
         if condition not in ATTENTION_CONDITIONS:
             raise ValueError(condition)
     items = load_eval_items(args.release, args.probes, args.details)
+    items = select_eval_items(items, args.tier)
     items.sort(key=lambda x: x["item_id"])
     if args.shard_count > 1:
         items = [it for number, it in enumerate(items)
@@ -327,8 +330,8 @@ def main():
     linked = [it for it in items if it["top_link"] is not None]
     if args.validate_only:
         print(json.dumps({"stage": "expand_eval_attention_validate",
-                          "family": args.family, "items": len(items),
-                          "linked_items": len(linked),
+                          "family": args.family, "tier": args.tier,
+                          "items": len(items), "linked_items": len(linked),
                           "no_chain_items": len(items) - len(linked),
                           "conditions": conditions}), flush=True)
         return
@@ -345,26 +348,35 @@ def main():
     pending = [it for it in linked
                if any(it["item_id"] not in rows_by_cond[c] for c in conditions)]
     print(json.dumps({"stage": "expand_eval_attention_start", "family": args.family,
-                      "items": len(items), "linked_items": len(linked),
-                      "pending_items": len(pending), "conditions": conditions}), flush=True)
+                      "tier": args.tier, "items": len(items),
+                      "linked_items": len(linked), "pending_items": len(pending),
+                      "conditions": conditions}), flush=True)
     model = QWEN if args.family == "qwen" else MISTRAL
     guard = MemoryGuard(str(args.gpu))
     guard.thread.start()
     started = time.time()
     last_save = started
     done = 0
+    timing_seconds = {"prepare": 0.0, "item_total": 0.0,
+                      **{c: 0.0 for c in conditions}}
     try:
+        ensure_gpu_headroom(str(args.gpu))
         backend = build_backend(model, args.family)
+        ensure_gpu_headroom(str(args.gpu))
         try:
             for item in pending:
                 need = [c for c in conditions if item["item_id"] not in rows_by_cond[c]]
                 if not need:
                     continue
                 ensure_gpu_headroom(str(args.gpu))
+                item_started = time.time()
                 backend.prepare_item(item, item["candidate_links"])
+                timing_seconds["prepare"] += time.time() - item_started
                 try:
                     for condition in need:
+                        cond_started = time.time()
                         ids, reply = backend.generate_condition(condition)
+                        timing_seconds[condition] += time.time() - cond_started
                         row = row_meta(item, args.family, condition)
                         row.update(score_reply_row(item, reply))
                         row.update({
@@ -384,6 +396,7 @@ def main():
                         rows_by_cond[condition][item["item_id"]] = row
                 finally:
                     backend.finish_item()
+                timing_seconds["item_total"] += time.time() - item_started
                 done += 1
                 now = time.time()
                 if done % args.save_every == 0 or now - last_save >= 60:
@@ -391,9 +404,15 @@ def main():
                         dump(out / f"rows_{condition}.json", rows_by_cond[condition])
                     last_save = now
                     print(json.dumps({"stage": "expand_eval_attention",
-                                      "family": args.family, "done": done,
-                                      "total": len(pending),
-                                      "elapsed_seconds": round(now - started, 1)}),
+                                      "family": args.family, "tier": args.tier,
+                                      "done": done, "total": len(pending),
+                                      "elapsed_seconds": round(now - started, 1),
+                                      "rows_per_min": round(
+                                          done * len(conditions) * 60.0
+                                          / max(now - started, 1e-9), 2),
+                                      "timing_seconds": {
+                                          k: round(v, 1)
+                                          for k, v in timing_seconds.items()}}),
                           flush=True)
         finally:
             backend.close()
@@ -404,7 +423,8 @@ def main():
     summary = summarize(rows_by_cond, args.family, items)
     dump(out / "summary.json", summary)
     print(json.dumps({"stage": "expand_eval_attention_done", "family": args.family,
-                      "items": len(items), "linked_items": len(linked),
+                      "tier": args.tier, "items": len(items),
+                      "linked_items": len(linked),
                       "rows": {c: len(rows_by_cond[c]) for c in conditions},
                       "pass": {c: sum(int(r.get("gated")) for r in rows_by_cond[c].values())
                                for c in conditions}}), flush=True)

@@ -19,8 +19,8 @@ from pathlib import Path
 
 from scripts.dev3v2.p14b_core3 import MISTRAL, QWEN
 from scripts.dev3v2.p14b_expand_eval_common import (
-    PROMPT_CONDITIONS, dump, load, load_eval_items, prompt_condition_messages,
-    row_meta, score_reply_row,
+    PROMPT_CONDITIONS, TIERS, dump, load, load_eval_items,
+    prompt_condition_messages, row_meta, score_reply_row, select_eval_items,
 )
 
 MODELS = {"qwen": QWEN, "mistral": MISTRAL}
@@ -75,6 +75,7 @@ def main():
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--validate-only", action="store_true")
+    ap.add_argument("--tier", choices=TIERS, default="all")
     args = ap.parse_args()
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", str(args.gpu))
     conditions = [x.strip() for x in args.conditions.split(",") if x.strip()]
@@ -82,6 +83,7 @@ def main():
         if condition not in PROMPT_CONDITIONS:
             raise ValueError(condition)
     items = load_eval_items(args.release, args.probes, args.details)
+    items = select_eval_items(items, args.tier)
     items.sort(key=lambda x: x["item_id"])
     if args.limit:
         items = items[:args.limit]
@@ -103,7 +105,8 @@ def main():
                 counts["jobs"] += 1
                 counts["max_tokens"] = max(counts["max_tokens"], len(ids))
                 counts["fallback_no_chain"] += int(fallback)
-        print(json.dumps({"stage": "expand_eval_prompt_validate", "family": args.family,
+        print(json.dumps({"stage": "expand_eval_prompt_validate",
+                          "family": args.family, "tier": args.tier,
                           **counts}), flush=True)
         return
 
@@ -111,7 +114,8 @@ def main():
     # process conditions in order and build each pending list just before it
     # runs, so ``none`` (typically first) is complete before copying fallback.
     print(json.dumps({"stage": "expand_eval_prompt_loaded", "family": args.family,
-                      "items": len(items), "conditions": conditions,
+                      "tier": args.tier, "items": len(items),
+                      "conditions": conditions,
                       "existing_rows": {c: len(rows_by_cond[c]) for c in PROMPT_CONDITIONS}}),
           flush=True)
     llm = None
@@ -161,6 +165,7 @@ def main():
                     max_num_seqs=args.max_num_seqs,
                     max_model_len=args.max_model_len,
                 )
+                ensure_gpu_headroom(str(args.gpu))
             for start in range(0, len(todo), args.batch):
                 chunk = todo[start:start + args.batch]
                 ensure_gpu_headroom(str(args.gpu))

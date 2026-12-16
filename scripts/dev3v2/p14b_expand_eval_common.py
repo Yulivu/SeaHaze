@@ -17,6 +17,7 @@ positions are carried only for post-hoc chain-status reporting.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -39,6 +40,70 @@ def dump(path, value):
     tmp.write_text(json.dumps(value, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     os.chmod(tmp, 0o600)
     os.replace(tmp, path)
+
+
+TIERS = ("all", "a", "b", "c", "d")
+TIER_SEED = "20261216-task3-tiers"
+
+
+def select_eval_items(items, tier="all", *, keep_tier_size=600):
+    """Select a priority tier from the loaded evaluation items.
+
+    Tiers (attention four-condition priority order):
+      all : no filtering (2077 changed + 1383 keep probes).
+      a   : new content-class revoke (T1/T8 revoke) changed items, all.
+      b   : new-history keep probes, stratified sample of ``keep_tier_size``
+            (default 600) across the 10 type x operation cells, 60 per cell
+            when 600/10 is exact.  Within each cell, selection is deterministic
+            by sha256(seed, cell, item_id), independent of input ordering.
+      c   : new content-class revise (T1/T8 revise) changed items, all.
+      d   : new way-class changed items (all remaining T2/T3/T4/T6 cells).
+    """
+    if tier in (None, "all"):
+        return list(items)
+    if tier not in TIERS:
+        raise ValueError(f"unknown tier {tier}")
+    if tier == "a":
+        return [it for it in items
+                if it.get("scope") == "changed"
+                and it.get("reset_type") in CONTENT_TYPES
+                and it.get("operation") == "revoke"]
+    if tier == "c":
+        return [it for it in items
+                if it.get("scope") == "changed"
+                and it.get("reset_type") in CONTENT_TYPES
+                and it.get("operation") == "revise"]
+    if tier == "d":
+        return [it for it in items
+                if it.get("scope") == "changed"
+                and it.get("reset_type") not in CONTENT_TYPES]
+    # Tier b: stratified keep-probe sample.
+    keep = [it for it in items if it.get("scope") == "keep_probe"]
+    cells = {}
+    for it in keep:
+        cells.setdefault((it.get("reset_type"), it.get("operation")), []).append(it)
+    if len(cells) != 10:
+        raise ValueError(f"expected 10 keep-probe cells, got {len(cells)}")
+    base_quota, remainder = divmod(int(keep_tier_size), len(cells))
+    chosen = []
+    for cell in sorted(cells):
+        def rank(it):
+            key = f"{TIER_SEED}:{cell[0]}:{cell[1]}:{it['item_id']}".encode()
+            return hashlib.sha256(key).hexdigest(), it["item_id"]
+        pool = sorted(cells[cell], key=rank)
+        chosen.extend(pool[:base_quota])
+    # Distribute any remainder deterministically across cells if size not
+    # divisible by 10 (600 is exactly 60 per cell).
+    if remainder:
+        extra_pool = []
+        for cell in sorted(cells):
+            def rank(it):
+                key = f"{TIER_SEED}:{cell[0]}:{cell[1]}:{it['item_id']}".encode()
+                return hashlib.sha256(key).hexdigest(), it["item_id"]
+            pool = sorted(cells[cell], key=rank)
+            extra_pool.append(pool[base_quota:base_quota + 1])
+        chosen.extend(it for group in extra_pool[:remainder] for it in group)
+    return sorted(chosen, key=lambda it: it["item_id"])
 
 
 def valid_links(item, links):

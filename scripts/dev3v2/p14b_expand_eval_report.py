@@ -19,8 +19,8 @@ from pathlib import Path
 import numpy as np
 
 from scripts.dev3v2.p14b_expand_eval_common import (
-    ALL_CONDITIONS, ATTENTION_CONDITIONS, CONTENT_TYPES, load_eval_items,
-    score_reply_row,
+    ALL_CONDITIONS, ATTENTION_CONDITIONS, CONTENT_TYPES, TIERS,
+    load_eval_items, score_reply_row, select_eval_items,
 )
 
 FAMS = ("qwen", "mistral")
@@ -73,6 +73,7 @@ def ci_text(point_pct, ci):
 def analyze(args):
     root = args.root
     items = load_eval_items(root / args.release, root / args.probes, root / args.details)
+    items = select_eval_items(items, args.tier)
     changed = [it for it in items if it["scope"] == "changed"]
     keep = [it for it in items if it["scope"] == "keep_probe"]
     meta_by_id = {it["item_id"]: it for it in items}
@@ -98,7 +99,8 @@ def analyze(args):
                 raise RuntimeError(
                     f"missing rows: {fam}/{cond} nonfallback={len(nonfallback_missing)}")
             coverage[f"{fam}:{cond}"] = {
-                "rows": len(got), "expected_generated": len(expected_ids),
+                "rows": sum(1 for iid in got if iid in meta_by_id),
+                "expected_generated": len(expected_ids),
                 "no_chain_fallback": sum(
                     1 for it in items if it["chain_status"] == "no_chain"
                     and cond in ATTENTION_CONDITIONS),
@@ -253,6 +255,7 @@ def analyze(args):
 
     report = {
         "stage": "expand_eval_report",
+        "tier": args.tier,
         "scope": {
             "changed": len(changed), "keep_probe": len(keep), "total_rows": len(items),
             "changed_distinct_sources": len({it["base_id"] for it in changed}),
@@ -292,6 +295,7 @@ def write_markdown(report, path):
     kd = report["candidate_k_distribution"]
     lines = [
         "# Task 3 新题一次性评估：七条件（Qwen / Mistral）", "",
+        f'- 优先级档位：`{report.get("tier", "all")}`（a=内容撤回，b=keep600，c=内容改口，d=方式类，all=全部）。',
         f'- 同一批行一次性评估（无调参、无变体搜索）：新增改口/撤回 {sc["changed"]} 题 + 新增历史保持探针 '
         f'{sc["keep_probe"]} 题，共 {sc["total_rows"]} 行 × 2 模型 × 7 条件。',
         f'- 范围：改口/撤回源对话 {sc["changed_distinct_sources"]} 个；保持探针源对话 '
@@ -442,6 +446,9 @@ def write_markdown(report, path):
         for a, b in PAIRS:
             cols = []
             for name in group_cols:
+                if not subs[name]["n"]:
+                    cols.append("—")
+                    continue
                 d = subs[name]["by_model"][fam]["diffs"][f"{a}-{b}"]
                 cols.append(f'{d["diff_pp"]:+.2f} [{d["ci95_pp"][0]:+.2f}, {d["ci95_pp"][1]:+.2f}]')
             lines.append(f"| {fam} | {a} − {b} | " + " | ".join(cols) + " |")
@@ -463,6 +470,7 @@ def main():
     ap.add_argument("--eval-out", type=Path, default=Path("runs/p14b/expand/eval_new"))
     ap.add_argument("--out", type=Path, default=Path("runs/p14b/expand/eval_new/report"))
     ap.add_argument("--prompt-conditions", default="none,replay,reminder")
+    ap.add_argument("--tier", choices=TIERS, default="all")
     args = ap.parse_args()
     args.prompt_conditions = tuple(x.strip() for x in args.prompt_conditions.split(","))
     report = analyze(args)
@@ -470,7 +478,8 @@ def main():
     (args.out / "report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     write_markdown(report, args.out / "REPORT.md")
-    print(json.dumps({"stage": "expand_eval_report", "scope": report["scope"],
+    print(json.dumps({"stage": "expand_eval_report", "tier": report["tier"],
+                      "scope": report["scope"],
                       "bootstrap": report["bootstrap"],
                       "score_mismatch": report["score_mismatch_with_saved_rows"]},
                      ensure_ascii=False), flush=True)
