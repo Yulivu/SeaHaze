@@ -217,7 +217,7 @@ def main():
     print(json.dumps({"stage": "expand_eval_prompt_done", "family": args.family,
                       "rows": {c: len(rows_by_cond[c]) for c in PROMPT_CONDITIONS},
                       "pass": {c: sum(int(r.get("gated")) for r in rows_by_cond[c].values())
-                               for c in PROMPT_CONDITIONS}}, flush=True))
+                               for c in PROMPT_CONDITIONS}}), flush=True)
 
 
 if __name__ == "__main__":
