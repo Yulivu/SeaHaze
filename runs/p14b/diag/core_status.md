@@ -206,3 +206,30 @@ The following agreements from the user are currently in effect:
 - 行为合计（present/pass/valid/truncated）：qwen none 2520/1567/2507/68、replay 2520/2116/2506/73、reminder 2520/2001/2497/84；gemma none 2520/1877/2515/78、replay 2520/2229/2514/110、reminder 2520/1975/2517/99；mistral none 2520/1501/2094/341、replay 2520/2056/2372/208、reminder 2520/1570/2144/288。
 - 探针行为（pass/总）：keep n=1383 qwen none 1233、replay 1189、reminder 1219；gemma 1235/1152/1231；mistral 907/647/922。mention n=882 qwen 808/787/802；gemma 818/756/817；mistral 586/423/590。
 - 在线链前向（冻结阈值 `{0:0.147638,1:0.245085}`）：GPU1 顺序运行 shard1、shard0；完成后合并并核对 2077 题链路统计，然后启动 Qwen/Mistral 7 条件一次性评估（prompt 3 条件 + attention 4 条件）。
+
+## 追加：Task 2 CICM 摊开小测试（内容类撤回 88 + 保持探针 240，2026-12-16）
+
+- 范围：仅内容类撤回（T1/T8 revoke）与保持探针；候选与 `v1-maxnorm` 完全相同，权重 `w_l = confidence_l / max(confidence)`。CICM 扩展头偏置（multiplier=8、全部 full layers/heads）乘 `w_l` 累加到 update span、从 old action span 减去；撤回/改口均按 CICM 自身方式，无链按 none fallback。每模型 298 行（changed 66 + keep 232），Qwen/Mistral 各 100%（约 1409s / 990s）。
+- 五方法对照（gated 通过数；本表即 Task 2 小测试结果，对外报告 `runs/p14b/task2_spread/report_final/REPORT.md`、本地快照 `runs/p14b/diag/task2_spread.md`）：
+
+| 模型 | 方法 | 内容类撤回 全/有链 | 保持探针 全/有链 |
+|---|---|---:|---:|
+| qwen | none | 11/88 / 9/66 | 205/240 / 197/232 |
+| qwen | CICM 单链 | 52/88 / 50/66 | 198/240 / 190/232 |
+| qwen | CICM 摊开 | 59/88 / 57/66 | 195/240 / 187/232 |
+| qwen | ours 单链 | 53/88 / 51/66 | 203/240 / 195/232 |
+| qwen | ours 摊开 v1-maxnorm | 61/88 / 59/66 | 204/240 / 196/232 |
+| mistral | none | 40/88 / 31/66 | 140/240 / 134/232 |
+| mistral | CICM 单链 | 58/88 / 49/66 | 126/240 / 120/232 |
+| mistral | CICM 摊开 | 61/88 / 52/66 | 132/240 / 126/232 |
+| mistral | ours 单链 | 59/88 / 50/66 | 142/240 / 136/232 |
+| mistral | ours 摊开 v1-maxnorm | 64/88 / 55/66 | 138/240 / 132/232 |
+
+- 结论：摊开在 CICM 自身加权下也带来内容类撤回提升（qwen 52→59，mistral 58→61），但 `v1-maxnorm` 仍更高（61/64），且保持探针更好（204/138 vs 195/132）；`all_targets_pass=true` 保持。
+- 复现：`... p14b_task2_cicm_spread --family {qwen,mistral} --gpu 1 --out runs/p14b/task2_spread/cicm_spread_v1-maxnorm`；聚合 `... p14b_task2_report --variant v1-maxnorm --cicm-spread-root runs/p14b/task2_spread/cicm_spread_v1-maxnorm --out runs/p14b/task2_spread/report_final`。仅提交聚合报告/脚本，私有逐题行仅在远端。
+
+## 追加：Task 3 在线链合并与 7 条件启动（2026-12-16）
+
+- 在线链 shard0+shard1 合并完成：`items=2077`、`unique_histories=2077`、`detector_keys=126363`、`locator_keys=124286`、`with_chosen_link=1909`、`no_chosen_link=168`、`gold_correct=1804`、`wrong_links=1106`、`all_links=2910`；完整聚合口径下 linked 3196 / no_chain 264（correct 2681 / wrong 515 / no_chain 264）。分档：a 354（linked 305）、b 600（560）、c 418（398）、d 1305（1206）、all 3460（3196）。
+- prompt 3 条件（none/replay/reminder，Qwen/Mistral，tier all 3460 题，含 native token、Mistral `prepare_messages`+`TokensPrompt`、无链 none fallback）已于 2026-12-16 01:35 UTC 在 GPU0（Qwen）与 GPU1（Mistral）启动，持续运行中；日志 `runs/p14b/expand/eval_new/logs/prompt_{qwen,mistral}.log`。
+- 后续：prompt 完成后生成 7 条件聚合；attention 先做速度小基准（`--family qwen --tier a --limit 2` 读取 `timing_seconds` / `rows_per_min`），按 a→b→c→d 分档执行并在每档完成时出对应 `p14b_expand_eval_report.py --tier {a,b,c,d}` 聚合；最后补 `--tier all`。GPU0 仅使用空闲显存，未触碰其他项目进程。

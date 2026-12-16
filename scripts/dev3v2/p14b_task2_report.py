@@ -125,6 +125,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, default=Path("."))
     ap.add_argument("--variant", action="append", default=[])
+    ap.add_argument("--cicm-spread-root", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=Path("runs/p14b/task2_spread"))
     args = ap.parse_args()
     root = args.root
@@ -194,6 +195,10 @@ def main():
     probe_chain = {f: load_dir(root / f"runs/p14b/online_chain/core3/probe_behavior/{f}") for f in FAMS}
     spread = {v: {f: load_dir(root / f"runs/p14b/task2_spread/{v}/{f}") for f in FAMS}
               for v in variants}
+    cicm_spread_rows = None
+    if args.cicm_spread_root is not None:
+        cicm_spread_rows = {
+            f: load_dir(args.cicm_spread_root / f) for f in FAMS}
 
     def dev_none_row(fam, iid):
         row = dev_none[fam].get((iid, "none")) or dev_none[fam].get(iid)
@@ -237,18 +242,19 @@ def main():
                       if status[iid] != "no_chain"]
     linked_cr = [(d, iid, it) for d, iid, it in content_revoke if status[iid] != "no_chain"]
 
-    def agg_for_method(fam, variant_label, condition_label):
+    def agg_for_method(fam, variant_label, condition_label, spread_rows=None):
+        rows_map = spread_rows
+        if rows_map is None and variant_label is not None:
+            rows_map = spread[variant_label][fam]
         records = []
         # changed items
         for d, iid, item in all_changed:
             if d == "dev3":
-                if variant_label is not None:
-                    if condition_label == "none" and status[iid] == "no_chain":
-                        row = dev_none_row(fam, iid)
-                    elif status[iid] == "no_chain":
+                if rows_map is not None:
+                    if status[iid] == "no_chain":
                         row = dev_none_row(fam, iid)
                     else:
-                        row = spread[variant_label][fam].get(iid)
+                        row = rows_map.get(iid)
                 elif condition_label == "none":
                     row = dev_none_row(fam, iid)
                 elif status[iid] == "no_chain":
@@ -256,11 +262,11 @@ def main():
                 else:
                     row = dev_chain_row(fam, iid, condition_label)
             else:
-                if variant_label is not None:
+                if rows_map is not None:
                     if status[iid] == "no_chain":
                         row = core_none[fam].get((iid, "none")) or core_none[fam].get(iid)
                     else:
-                        row = spread[variant_label][fam].get(iid)
+                        row = rows_map.get(iid)
                 else:
                     row = core_row(fam, iid, condition_label)
             sc = score_changed(item, row)
@@ -270,8 +276,8 @@ def main():
                             "status": status[iid]})
         keep_records = []
         for iid, item in sorted(keep_items.items()):
-            if variant_label is not None:
-                row = keep_row(fam, iid, None, spread_rows=spread[variant_label][fam])
+            if rows_map is not None:
+                row = keep_row(fam, iid, None, spread_rows=rows_map)
             else:
                 row = keep_row(fam, iid, condition_label)
             sc = score_probe(item, row)
@@ -341,6 +347,9 @@ def main():
             res[label] = agg_for_method(fam, None, label)
         for var in variants:
             res[var] = agg_for_method(fam, var, "spread")
+        if cicm_spread_rows is not None:
+            res["CICM_spread"] = agg_for_method(
+                fam, None, "cicm_spread", spread_rows=cicm_spread_rows[fam])
         results[fam] = res
 
     # Target checks using same-scope CICM / none.
@@ -378,6 +387,7 @@ def main():
     report = {
         "stage": "task2_spread_report",
         "variants": variants,
+        "cicm_spread_root": str(args.cicm_spread_root) if args.cicm_spread_root else None,
         "scope": {
             "dev3_changed": len(dev_changed),
             "core3_changed": len(core_changed),
@@ -406,31 +416,55 @@ def main():
         "| 模型 | 方法 | 内容类撤回 全/有链 | 全部撤回 | 全部改口 | 全部改口+撤回 | 保持探针 全/有链 |",
         "|---|---|---:|---:|---:|---:|---:|",
     ]
+    main_labels = ["none", "CICM", "ours"] + list(variants)
+    if "CICM_spread" in results[FAMS[0]]:
+        main_labels.insert(2, "CICM_spread")
     for fam in FAMS:
-        for label in ("none", "CICM", "ours") + tuple(variants):
+        for label in main_labels:
             r = results[fam][label]
+            if label == "CICM_spread":
+                revoke_all = revise_all = changed_all = "—"
+            else:
+                revoke_all, revise_all = fmt(r["revoke_all"]), fmt(r["revise_all"])
+                changed_all = fmt(r["changed_all"])
             lines.append(
                 f"| {fam} | {label} | {fmt(r['content_revoke_all'])} / {fmt(r['content_revoke_linked'])} | "
-                f"{fmt(r['revoke_all'])} | {fmt(r['revise_all'])} | {fmt(r['changed_all'])} | "
+                f"{revoke_all} | {revise_all} | {changed_all} | "
                 f"{fmt(r['keep_probe_all'])} / {fmt(r['keep_probe_linked'])} |")
-    lines += ["", "> 注：`CICM` 与 `ours` 为只取第一条链（单链）的对照；`v1-maxnorm` 为摊开版（全部候选链）。", "",
+    lines += ["", "> 注：`CICM` 与 `ours` 为只取第一条链（单链）的对照；`CICM_spread` 与 `v1-maxnorm` 为摊开版（全部候选链、同一 maxnorm 权重）。`CICM_spread` 仅按本任务范围生成内容类撤回与保持探针行，其他列记 `—`（未生成，不作比较）。", "",
               "## 内容类撤回（全 88 / 有链 66；“只取第一条链”两行对照摊开版）", "",
               "| 模型 | 方法 | 内容类撤回 全/有链 | 相对单链 CICM 全口径 | 相对单链 CICM 有链口径 |",
               "|---|---|---:|---:|---:|"]
     for fam in FAMS:
         cicm = results[fam]["CICM"]
-        for label, name in (("CICM", "CICM 只取第一条链"), ("ours", "我们的方法 只取第一条链"), (variants[0], "我们的方法 摊开 v1-maxnorm")):
+        compare_rows = [("CICM", "CICM 只取第一条链"), ("ours", "我们的方法 只取第一条链")]
+        if "CICM_spread" in results[fam]:
+            compare_rows.append(("CICM_spread", "CICM 摊开（maxnorm）"))
+        compare_rows.append((variants[0], "我们的方法 摊开 v1-maxnorm"))
+        for label, name in compare_rows:
             r = results[fam][label]
             ca, cl = r["content_revoke_all"], r["content_revoke_linked"]
             base_a, base_l = cicm["content_revoke_all"], cicm["content_revoke_linked"]
             da = 100.0 * (ca["pass"] - base_a["pass"]) / ca["n"]
             dl = 100.0 * (cl["pass"] - base_l["pass"]) / cl["n"]
             lines.append(f"| {fam} | {name} | {fmt(ca)} / {fmt(cl)} | {da:+.2f}pp | {dl:+.2f}pp |")
+    if "CICM_spread" in results[FAMS[0]]:
+        lines += ["", "## 五方法对照（内容类撤回 全 88 / 有链 66；保持探针 全 240 / 有链 232）", "",
+                  "| 模型 | 方法 | 内容类撤回 全/有链 | 保持探针 全/有链 |",
+                  "|---|---|---:|---:|"]
+        for fam in FAMS:
+            for label, name in (("none", "none"), ("CICM", "CICM 单链"),
+                                ("CICM_spread", "CICM 摊开"), ("ours", "ours 单链"),
+                                (variants[0], "ours 摊开 v1-maxnorm")):
+                r = results[fam][label]
+                lines.append(
+                    f"| {fam} | {name} | {fmt(r['content_revoke_all'])} / {fmt(r['content_revoke_linked'])} | "
+                    f"{fmt(r['keep_probe_all'])} / {fmt(r['keep_probe_linked'])} |")
     lines += ["", "## 内容类撤回按链状态（全 88 题口径）", "",
               "| 模型 | 方法 | 链对 | 链错 | 无链 | 按 R1/R4/R8 |",
               "|---|---|---:|---:|---:|---|"]
     for fam in FAMS:
-        for label in ("none", "CICM", "ours") + tuple(variants):
+        for label in main_labels:
             r = results[fam][label]
             bs = r["content_revoke_by_status"]
             rr = r["content_revoke_by_r"]
@@ -441,7 +475,7 @@ def main():
               "| 模型 | 方法 | 链对 | 链错 | 无链 |",
               "|---|---|---:|---:|---:|"]
     for fam in FAMS:
-        for label in ("none", "CICM", "ours") + tuple(variants):
+        for label in main_labels:
             bs = results[fam][label]["keep_probe_by_status"]
             lines.append(f"| {fam} | {label} | {fmt(bs['correct'])} | {fmt(bs['wrong'])} | {fmt(bs['no_chain'])} |")
     lines += ["", "## 封存一次性评测：Qwen 内容类撤回 n=103 链状态表", "",

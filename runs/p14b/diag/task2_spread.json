@@ -21,6 +21,7 @@
    "keep_pass": true
   }
  },
+ "cicm_spread_root": "runs/p14b/task2_spread/cicm_spread_v1-maxnorm",
  "results": {
   "mistral": {
    "CICM": {
@@ -191,6 +192,176 @@
      "pass": 153,
      "present": 194,
      "valid": 162
+    }
+   },
+   "CICM_spread": {
+    "by_dataset": {
+     "core3": {
+      "n": 360,
+      "pass": 59,
+      "present": 80,
+      "valid": 67
+     },
+     "dev3": {
+      "n": 173,
+      "pass": 37,
+      "present": 82,
+      "valid": 58
+     }
+    },
+    "by_status": {
+     "correct": {
+      "n": 365,
+      "pass": 42,
+      "present": 51,
+      "valid": 42
+     },
+     "no_chain": {
+      "n": 109,
+      "pass": 44,
+      "present": 96,
+      "valid": 70
+     },
+     "wrong": {
+      "n": 59,
+      "pass": 10,
+      "present": 15,
+      "valid": 13
+     }
+    },
+    "changed_all": {
+     "n": 533,
+     "pass": 96,
+     "present": 162,
+     "valid": 125
+    },
+    "changed_linked": {
+     "n": 424,
+     "pass": 52,
+     "present": 66,
+     "valid": 55
+    },
+    "content_revoke_all": {
+     "n": 88,
+     "pass": 61,
+     "present": 88,
+     "valid": 75
+    },
+    "content_revoke_by_dataset": {
+     "core3": {
+      "n": 67,
+      "pass": 52,
+      "present": 67,
+      "valid": 58
+     },
+     "dev3": {
+      "n": 21,
+      "pass": 9,
+      "present": 21,
+      "valid": 17
+     }
+    },
+    "content_revoke_by_r": {
+     "1": {
+      "n": 33,
+      "pass": 20,
+      "present": 33,
+      "valid": 27
+     },
+     "4": {
+      "n": 28,
+      "pass": 19,
+      "present": 28,
+      "valid": 24
+     },
+     "8": {
+      "n": 27,
+      "pass": 22,
+      "present": 27,
+      "valid": 24
+     }
+    },
+    "content_revoke_by_status": {
+     "correct": {
+      "n": 51,
+      "pass": 42,
+      "present": 51,
+      "valid": 42
+     },
+     "no_chain": {
+      "n": 22,
+      "pass": 9,
+      "present": 22,
+      "valid": 20
+     },
+     "wrong": {
+      "n": 15,
+      "pass": 10,
+      "present": 15,
+      "valid": 13
+     }
+    },
+    "content_revoke_linked": {
+     "n": 66,
+     "pass": 52,
+     "present": 66,
+     "valid": 55
+    },
+    "keep_probe_all": {
+     "n": 240,
+     "pass": 132,
+     "present": 240,
+     "valid": 215
+    },
+    "keep_probe_by_status": {
+     "correct": {
+      "n": 192,
+      "pass": 110,
+      "present": 192,
+      "valid": 174
+     },
+     "no_chain": {
+      "n": 8,
+      "pass": 6,
+      "present": 8,
+      "valid": 8
+     },
+     "wrong": {
+      "n": 40,
+      "pass": 16,
+      "present": 40,
+      "valid": 33
+     }
+    },
+    "keep_probe_linked": {
+     "n": 232,
+     "pass": 126,
+     "present": 232,
+     "valid": 207
+    },
+    "revise_all": {
+     "n": 271,
+     "pass": 6,
+     "present": 28,
+     "valid": 21
+    },
+    "revise_linked": {
+     "n": 230,
+     "pass": 0,
+     "present": 0,
+     "valid": 0
+    },
+    "revoke_all": {
+     "n": 262,
+     "pass": 90,
+     "present": 134,
+     "valid": 104
+    },
+    "revoke_linked": {
+     "n": 194,
+     "pass": 52,
+     "present": 66,
+     "valid": 55
     }
    },
    "none": {
@@ -873,6 +1044,176 @@
      "pass": 168,
      "present": 194,
      "valid": 189
+    }
+   },
+   "CICM_spread": {
+    "by_dataset": {
+     "core3": {
+      "n": 360,
+      "pass": 60,
+      "present": 80,
+      "valid": 76
+     },
+     "dev3": {
+      "n": 173,
+      "pass": 31,
+      "present": 95,
+      "valid": 95
+     }
+    },
+    "by_status": {
+     "correct": {
+      "n": 365,
+      "pass": 48,
+      "present": 51,
+      "valid": 48
+     },
+     "no_chain": {
+      "n": 109,
+      "pass": 34,
+      "present": 109,
+      "valid": 108
+     },
+     "wrong": {
+      "n": 59,
+      "pass": 9,
+      "present": 15,
+      "valid": 15
+     }
+    },
+    "changed_all": {
+     "n": 533,
+     "pass": 91,
+     "present": 175,
+     "valid": 171
+    },
+    "changed_linked": {
+     "n": 424,
+     "pass": 57,
+     "present": 66,
+     "valid": 63
+    },
+    "content_revoke_all": {
+     "n": 88,
+     "pass": 59,
+     "present": 88,
+     "valid": 85
+    },
+    "content_revoke_by_dataset": {
+     "core3": {
+      "n": 67,
+      "pass": 53,
+      "present": 67,
+      "valid": 64
+     },
+     "dev3": {
+      "n": 21,
+      "pass": 6,
+      "present": 21,
+      "valid": 21
+     }
+    },
+    "content_revoke_by_r": {
+     "1": {
+      "n": 33,
+      "pass": 19,
+      "present": 33,
+      "valid": 30
+     },
+     "4": {
+      "n": 28,
+      "pass": 20,
+      "present": 28,
+      "valid": 28
+     },
+     "8": {
+      "n": 27,
+      "pass": 20,
+      "present": 27,
+      "valid": 27
+     }
+    },
+    "content_revoke_by_status": {
+     "correct": {
+      "n": 51,
+      "pass": 48,
+      "present": 51,
+      "valid": 48
+     },
+     "no_chain": {
+      "n": 22,
+      "pass": 2,
+      "present": 22,
+      "valid": 22
+     },
+     "wrong": {
+      "n": 15,
+      "pass": 9,
+      "present": 15,
+      "valid": 15
+     }
+    },
+    "content_revoke_linked": {
+     "n": 66,
+     "pass": 57,
+     "present": 66,
+     "valid": 63
+    },
+    "keep_probe_all": {
+     "n": 240,
+     "pass": 195,
+     "present": 240,
+     "valid": 240
+    },
+    "keep_probe_by_status": {
+     "correct": {
+      "n": 192,
+      "pass": 158,
+      "present": 192,
+      "valid": 192
+     },
+     "no_chain": {
+      "n": 8,
+      "pass": 8,
+      "present": 8,
+      "valid": 8
+     },
+     "wrong": {
+      "n": 40,
+      "pass": 29,
+      "present": 40,
+      "valid": 40
+     }
+    },
+    "keep_probe_linked": {
+     "n": 232,
+     "pass": 187,
+     "present": 232,
+     "valid": 232
+    },
+    "revise_all": {
+     "n": 271,
+     "pass": 12,
+     "present": 41,
+     "valid": 41
+    },
+    "revise_linked": {
+     "n": 230,
+     "pass": 0,
+     "present": 0,
+     "valid": 0
+    },
+    "revoke_all": {
+     "n": 262,
+     "pass": 79,
+     "present": 134,
+     "valid": 130
+    },
+    "revoke_linked": {
+     "n": 194,
+     "pass": 57,
+     "present": 66,
+     "valid": 63
     }
    },
    "none": {
